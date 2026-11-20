@@ -1,0 +1,216 @@
+import re
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.core.management import call_command
+from django.test import Client, TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from .models import AuditEvent, Registration
+
+User = get_user_model()
+
+
+class AccessTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.root = User.objects.create_superuser(
+            "admin",
+            "admin@example.test",
+            "Control-admin-913",
+            full_name="Администратор",
+            status=User.Status.ACTIVE,
+        )
+        cls.staff = User.objects.create_user(
+            "manager",
+            "manager@example.test",
+            "Control-staff-913",
+            is_staff=True,
+            status=User.Status.ACTIVE,
+        )
+        cls.data = {
+            "username": " ALICE ",
+            "password": "Telescope-821-Blue",
+            "email": "Alice@Example.Test",
+            "full_name": "Анна Мирова",
+            "birth_date": "2000-02-18",
+            "position": "",
+        }
+
+    def apply(self):
+        response = self.client.post(reverse("register"), self.data)
+        self.assertRedirects(response, reverse("verify"))
+        return self.latest_code()
+
+    def latest_code(self):
+        return re.search(r"\d{6}", mail.outbox[-1].body).group()
+
+    def enroll(self):
+        self.client.post(reverse("verify"), {"code": self.apply()})
+        return User.objects.get(username="alice")
+
+    def manager(self):
+        client = Client()
+        client.force_login(self.staff)
+        return client
+
+    def test_k01_repeat_code_normalized_identity_and_duplicate_post(self):
+        original = self.apply()
+        self.assertFalse(User.objects.filter(username="alice").exists())
+        self.client.post(reverse("verify"), {"action": "resend"})
+        self.assertEqual(len(mail.outbox), 1)
+        Registration.objects.update(sent_at=timezone.now() - timedelta(seconds=61))
+        self.client.post(reverse("verify"), {"action": "resend"})
+        replacement = self.latest_code()
+        self.assertNotEqual(original, replacement)
+        self.assertContains(
+            self.client.post(reverse("verify"), {"code": original}), "Код не подошёл"
+        )
+        self.assertRedirects(
+            self.client.post(reverse("verify"), {"code": replacement}),
+            reverse("profile"),
+        )
+        self.client.post(reverse("verify"), {"code": replacement})
+        user = User.objects.get(username="alice")
+        self.assertEqual(user.status, User.Status.WAITING)
+        self.assertEqual(user.email, "alice@example.test")
+        self.assertTrue(user.check_password(self.data["password"]))
+        guest = Client()
+        for field, value in [
+            ("email", "different@example.test"),
+            ("username", "different"),
+        ]:
+            self.assertContains(
+                guest.post(reverse("register"), {**self.data, field: value}),
+                "недоступен",
+            )
+        self.assertEqual(Registration.objects.count(), 0)
+
+    def test_k01_expiration_and_attempt_limit(self):
+        code = self.apply()
+        wrong = "111111" if code != "111111" else "222222"
+        for _ in range(5):
+            self.client.post(reverse("verify"), {"code": wrong})
+        self.assertContains(
+            self.client.post(reverse("verify"), {"code": code}), "Запросите новый код"
+        )
+        Registration.objects.update(
+            attempts=0, sent_at=timezone.now() - timedelta(minutes=11)
+        )
+        self.assertContains(
+            self.client.post(reverse("verify"), {"code": code}), "Запросите новый код"
+        )
+        self.assertFalse(User.objects.filter(username="alice").exists())
+
+    def test_mail_failure_can_retry(self):
+        with patch("accounts.services.deliver", return_value=False):
+            self.client.post(reverse("register"), self.data)
+        self.assertIsNone(Registration.objects.get().sent_at)
+        self.client.post(reverse("verify"), {"action": "resend"})
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_k02_activation_from_list_and_scanner(self):
+        user = self.enroll()
+        panel = reverse("account", args=[user.pk])
+        manager = self.manager()
+        self.assertContains(
+            manager.get(reverse("people"), {"status": "waiting"}), panel
+        )
+        self.assertRedirects(
+            manager.post(
+                reverse("scanner"),
+                {
+                    "code": settings.PUBLIC_ORIGIN
+                    + reverse("external_us", args=[user.pk])
+                },
+            ),
+            panel,
+        )
+        self.assertContains(self.client.get(reverse("personal_qr")), "<svg")
+        self.assertNotContains(
+            self.client.get(reverse("scanner")), "<video", status_code=403
+        )
+        self.assertEqual(self.client.get(reverse("workspace")).status_code, 403)
+        self.assertEqual(
+            self.client.post(panel, {"action": "activate"}).status_code, 403
+        )
+        manager.post(panel, {"action": "activate"})
+        self.assertNotContains(
+            manager.get(reverse("people"), {"status": "waiting"}), panel
+        )
+        self.assertEqual(self.client.get(reverse("workspace")).status_code, 200)
+
+    def test_k03_block_open_session_and_protect_root(self):
+        user = self.enroll()
+        panel = reverse("account", args=[user.pk])
+        manager = self.manager()
+        manager.post(panel, {"action": "activate"})
+        manager.post(panel, {"action": "promote"})
+        self.assertEqual(self.client.get(reverse("people")).status_code, 200)
+        manager.post(panel, {"action": "block", "reason": "Проверка профиля"})
+        self.assertContains(self.client.get(reverse("profile")), "Проверка профиля")
+        for route in ["people", "workspace", "scanner"]:
+            self.assertEqual(self.client.get(reverse(route)).status_code, 403)
+        for action in ("block", "edit", "demote", "reset"):
+            self.assertEqual(
+                manager.post(
+                    reverse("account", args=[self.root.pk]), {"action": action}
+                ).status_code,
+                403,
+            )
+        self.assertEqual(
+            AuditEvent.objects.filter(action="protected_denied").count(), 4
+        )
+        manager.post(panel, {"action": "activate"})
+        manager.post(panel, {"action": "demote"})
+        self.assertEqual(self.client.get(reverse("people")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("workspace")).status_code, 200)
+
+    def test_reset_expires_is_single_use_and_invalidates_session(self):
+        user = self.enroll()
+        panel = reverse("account", args=[user.pk])
+        manager = self.manager()
+        manager.post(panel, {"action": "reset"})
+        token = mail.outbox[-1].body.split("#")[1].split()[0]
+        payload = {
+            "token": token,
+            "new_password1": "Updated-Magnet-985",
+            "new_password2": "Updated-Magnet-985",
+        }
+        endpoint = reverse("link", args=["reset"])
+        guest = Client()
+        with self.settings(PASSWORD_RESET_TIMEOUT=-1):
+            self.assertEqual(guest.post(endpoint, payload).status_code, 400)
+        self.assertRedirects(guest.post(endpoint, payload), reverse("login"))
+        self.assertEqual(guest.post(endpoint, payload).status_code, 400)
+        self.assertEqual(self.client.get(reverse("profile")).status_code, 302)
+        self.assertTrue(
+            guest.login(username="alice", password=payload["new_password1"])
+        )
+
+    def test_email_change_requires_confirmation_and_revokes_old_link(self):
+        user = self.enroll()
+        panel = reverse("account", args=[user.pk])
+        manager = self.manager()
+        for address in ("first@example.test", "new@example.test"):
+            manager.post(panel, {**self.data, "email": address, "action": "edit"})
+        user.refresh_from_db()
+        self.assertEqual(user.email, "alice@example.test")
+        endpoint = reverse("link", args=["email"])
+        tokens = [m.body.split("#")[1].split()[0] for m in mail.outbox[-2:]]
+        guest = Client()
+        self.assertEqual(guest.post(endpoint, {"token": tokens[0]}).status_code, 400)
+        self.assertEqual(guest.post(endpoint, {"token": tokens[1]}).status_code, 302)
+        user.refresh_from_db()
+        self.assertEqual(user.email, "new@example.test")
+
+    def test_bootstrap_preserves_existing_login_and_password(self):
+        previous = self.root.password
+        call_command("bootstrap_admin")
+        self.root.refresh_from_db()
+        self.assertEqual(self.root.password, previous)
+        self.assertEqual(User.objects.filter(username="admin").count(), 1)

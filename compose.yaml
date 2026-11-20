@@ -1,0 +1,40 @@
+services:
+  db:
+    build: ./docker
+    environment:
+      MYSQL_DATABASE: qr
+      MYSQL_USER: qr
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?run scripts/setup_env.py}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?run scripts/setup_env.py}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=tcp -h 127.0.0.1 -u qr qr -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 4s
+      retries: 50
+  mail:
+    image: axllent/mailpit:v1.27.8
+    ports:
+      - "127.0.0.1:8025:8025"
+  web:
+    build: .
+    image: qr-workshop-web:local
+    command: sh -c "python manage.py migrate && python manage.py bootstrap_admin && exec python manage.py runserver 0.0.0.0:8000"
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?run scripts/setup_env.py}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?run scripts/setup_env.py}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
+      DJANGO_DEBUG: "1"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./app:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+volumes:
+  mysql_data:

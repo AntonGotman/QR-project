@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load static %}{% block title %}Сканер{% endblock %}{% block content %}
+<section class="sheet narrow"><h1>Сканер сотрудников</h1>
+{% if user.can_manage %}<p>Наведите камеру на персональную метку сотрудника.</p>
+<video id="camera" muted playsinline hidden></video><button id="scan" type="button">Включить камеру</button><p id="feedback" role="status"></p>
+<form id="result" method="post">{% csrf_token %}<input type="hidden" name="code"></form>
+<script src="{% static 'scanner.js' %}" type="module"></script><a href="{% url 'people' %}">Выбрать сотрудника из списка</a>
+{% else %}<p>Для проверки профилей необходим доступ активного администратора. Ваш статус — {{ user.get_status_display }}.</p>{% endif %}</section>{% endblock %}

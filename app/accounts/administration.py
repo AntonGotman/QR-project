@@ -1,0 +1,202 @@
+from functools import wraps
+from secrets import token_urlsafe
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import SetPasswordForm
+from django.core import signing
+from django.db import IntegrityError, transaction
+from django.http import Http404, HttpResponseBadRequest, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.crypto import constant_time_compare
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
+
+from .forms import ProfileForm
+from .models import AuditEvent, User
+from .services import deliver, digest
+from .views import form_page
+
+
+def manager_only(view):
+    @wraps(view)
+    @login_required
+    def checked(request, *args, **kwargs):
+        if not request.user.can_manage:
+            return HttpResponseForbidden("Требуются права активного администратора.")
+        return view(request, *args, **kwargs)
+
+    return checked
+
+
+@manager_only
+def people(request):
+    waiting = request.GET.get("status") == User.Status.WAITING
+    people = User.objects.order_by("full_name", "pk")
+    if waiting:
+        people = people.filter(status=User.Status.WAITING)
+    return render(request, "people.html", {"people": people, "waiting": waiting})
+
+
+def send_link(user, kind, address):
+    nonce = token_urlsafe(32)
+    token = signing.dumps([user.pk, kind, nonce], salt="account-link")
+    url = settings.PUBLIC_ORIGIN + reverse("link", args=[kind]) + "#" + token
+    subject = (
+        "Восстановление пароля" if kind == "reset" else "Подтверждение нового адреса"
+    )
+    if not deliver(address, subject, f"{url}\nСсылка действует 30 минут."):
+        return False
+    setattr(user, kind + "_nonce", digest(kind, nonce))
+    return True
+
+
+@manager_only
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def account(request, pk):
+    if request.method == "POST":
+        locked = {
+            u.pk: u
+            for u in User.objects.select_for_update()
+            .filter(pk__in=[request.user.pk, pk])
+            .order_by("pk")
+        }
+        actor = locked[request.user.pk]
+        if not actor.can_manage:
+            return HttpResponseForbidden()
+        subject = locked.get(pk)
+    else:
+        actor = request.user
+        subject = User.objects.filter(pk=pk).first()
+    if subject is None:
+        raise Http404
+    form = ProfileForm(initial=subject.__dict__, subject=subject)
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if subject.is_superuser and (
+            actor != subject or action not in ("edit", "reset")
+        ):
+            AuditEvent.objects.create(
+                actor=actor, subject=subject, action="protected_denied"
+            )
+            return HttpResponseForbidden("Учётная запись admin защищена.")
+        if action == "edit":
+            form = ProfileForm(request.POST, subject=subject)
+            if form.is_valid():
+                data = dict(form.cleaned_data)
+                email = data.pop("email")
+                if subject.is_superuser and data["username"] != "admin":
+                    AuditEvent.objects.create(
+                        actor=actor, subject=subject, action="protected_denied"
+                    )
+                    return HttpResponseForbidden()
+                if email != subject.email and not send_link(subject, "email", email):
+                    form.add_error("email", "Почта недоступна. Повторите сохранение.")
+                else:
+                    if email != subject.email:
+                        subject.pending_email = email
+                    else:
+                        subject.email_nonce = subject.pending_email = ""
+                    for field, value in data.items():
+                        setattr(subject, field, value)
+                    try:
+                        with transaction.atomic():
+                            subject.save()
+                    except IntegrityError:
+                        form.add_error(None, "Логин или адрес уже занят.")
+                    else:
+                        AuditEvent.objects.create(
+                            actor=actor, subject=subject, action="edit"
+                        )
+                        messages.success(request, "Профиль сохранён.")
+                        return redirect("account", pk=pk)
+        elif action in ("activate", "block", "promote", "demote", "reset"):
+            if action == "activate":
+                subject.status = User.Status.ACTIVE
+                subject.block_reason = ""
+            elif action == "block":
+                reason = request.POST.get("reason", "").strip()
+                if not reason or len(reason) > 240:
+                    return HttpResponseBadRequest(
+                        "Укажите причину длиной до 240 символов."
+                    )
+                subject.status, subject.block_reason = User.Status.BLOCKED, reason
+            elif action in ("promote", "demote"):
+                if subject.status != User.Status.ACTIVE:
+                    return HttpResponseBadRequest("Сначала активируйте пользователя.")
+                subject.is_staff = action == "promote"
+            elif not send_link(subject, "reset", subject.email):
+                messages.error(request, "Почта недоступна. Повторите отправку.")
+                return redirect("account", pk=pk)
+            subject.save()
+            AuditEvent.objects.create(
+                actor=actor,
+                subject=subject,
+                action=action,
+                detail=subject.block_reason if action == "block" else "",
+            )
+            messages.success(
+                request,
+                "Письмо отправлено." if action == "reset" else "Доступ обновлён.",
+            )
+            return redirect("account", pk=pk)
+        else:
+            return HttpResponseBadRequest("Неизвестное действие.")
+    return render(request, "account.html", {"person": subject, "form": form})
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def link(request, kind):
+    if kind not in ("reset", "email"):
+        return HttpResponseBadRequest()
+    title = "Новый пароль" if kind == "reset" else "Подтвердить новый адрес"
+    form = SetPasswordForm(None) if kind == "reset" else None
+    if request.method == "POST":
+        token = request.POST.get("token", "")
+        try:
+            pk, purpose, nonce = signing.loads(
+                token, salt="account-link", max_age=settings.PASSWORD_RESET_TIMEOUT
+            )
+        except signing.BadSignature:
+            return HttpResponseBadRequest(
+                "Ссылка недействительна или истекла. Обратитесь к администратору."
+            )
+        user = get_object_or_404(User.objects.select_for_update(), pk=pk)
+        if purpose != kind or not constant_time_compare(
+            getattr(user, kind + "_nonce"), digest(kind, nonce)
+        ):
+            return HttpResponseBadRequest("Ссылка уже использована или заменена.")
+        if kind == "reset":
+            form = SetPasswordForm(user, request.POST)
+            if form.is_valid():
+                user.reset_nonce = ""
+                form.save()  # Django invalidates existing sessions when the password hash changes.
+                AuditEvent.objects.create(
+                    actor=user, subject=user, action="password_set"
+                )
+                messages.success(request, "Пароль обновлён. Войдите с новым паролем.")
+                return redirect("login")
+        else:
+            user.email = user.pending_email
+            user.pending_email = user.email_nonce = user.reset_nonce = ""
+            try:
+                with transaction.atomic():
+                    user.save()
+            except IntegrityError:
+                return HttpResponseBadRequest("Адрес уже используется.")
+            AuditEvent.objects.create(actor=user, subject=user, action="email_verified")
+            messages.success(request, "Адрес обновлён.")
+            return redirect("profile")
+    return form_page(
+        request,
+        title,
+        form,
+        "Сохранить" if kind == "reset" else "Подтвердить",
+        link_step=True,
+        token=request.POST.get("token", ""),
+    )

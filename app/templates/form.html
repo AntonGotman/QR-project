@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="sheet narrow"><h1>{{ title }}</h1>
+{% if description %}<p>{{ description }}</p>{% endif %}
+<form method="post">{% csrf_token %}{{ form.as_div }}
+{% if link_step %}<input type="hidden" name="token" value="{{ token }}"><script src="{% static 'confirm.js' %}" defer></script>{% endif %}
+<button>{{ button }}</button></form>
+{% if verify %}<form method="post">{% csrf_token %}<button name="action" value="resend" class="secondary">Отправить код повторно</button></form>
+<a href="{% url 'register' %}">Начать регистрацию заново</a>{% endif %}
+{% if sign_in %}<p class="foot">Впервые в мастерской? <a href="{% url 'register' %}">Создать профиль</a></p>
+<p class="muted">Для восстановления доступа обратитесь к администратору.</p>{% endif %}</section>{% endblock %}

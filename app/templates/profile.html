@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Профиль{% endblock %}{% block content %}
+<h1>Мой профиль</h1><div class="grid"><section class="sheet"><span class="state">{{ user.get_status_display }}</span>
+<h2>{{ user.full_name }}</h2><dl>
+<dt>Логин</dt><dd>{{ user.username }}</dd><dt>Почта</dt><dd>{{ user.email }}</dd>
+{% if user.birth_date %}<dt>Дата рождения</dt><dd>{{ user.birth_date }}</dd>{% endif %}
+{% if user.position %}<dt>Должность</dt><dd>{{ user.position }}</dd>{% endif %}
+<dt>Права</dt><dd>{% if user.is_staff %}Администратор{% else %}Сотрудник{% endif %}</dd></dl>
+{% if user.block_reason %}<p class="notice">Причина блокировки: {{ user.block_reason }}</p>
+{% elif user.status == "waiting" %}<p>Администратор проверит заявку. Покажите ему персональную метку или сообщите свой номер US.</p>
+{% elif user.can_work %}<a class="button" href="{% url 'workspace' %}">Открыть рабочее место</a>{% endif %}</section>
+<section class="sheet label"><h2>Персональная метка</h2><img src="{% url 'personal_qr' %}" alt="Персональный QR пользователя {{ user.pk }}" width="200" height="200"><strong>US {{ user.pk }}</strong></section></div>{% endblock %}
