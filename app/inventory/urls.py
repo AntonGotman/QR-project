@@ -1,5 +1,12 @@
 from django.urls import path
-from . import catalog, notice_views, problem_views, transfer_views, views
+from . import (
+    catalog,
+    notice_views,
+    problem_views,
+    stocktake_views,
+    transfer_views,
+    views,
+)
 
 urlpatterns = [
     path("workspace/", views.search, name="workspace"),
@@ -83,4 +90,21 @@ urlpatterns += [
     path("people/<int:pk>/notices/", notice_views.send, name="send_notice"),
     path("notices/<int:pk>/ack/", notice_views.acknowledge, name="acknowledge"),
     path("notices/<int:pk>/release/", notice_views.release, name="release_notice"),
+]
+
+
+urlpatterns += [
+    path("stocktakes/", stocktake_views.index, name="stocktakes"),
+    path("stocktakes/<int:pk>/", stocktake_views.detail, name="stocktake"),
+    path(
+        "stocktakes/<int:pk>/summary/",
+        stocktake_views.summary,
+        name="stocktake_summary",
+    ),
+    path(
+        "stocktakes/<int:pk>/observations/<int:observation>/correct/",
+        stocktake_views.correction,
+        name="stocktake_correct",
+    ),
+    path("stocktakes/<int:pk>/report.pdf", stocktake_views.pdf, name="stocktake_pdf"),
 ]

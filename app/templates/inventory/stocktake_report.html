@@ -1,0 +1,11 @@
+<section><h2>Область и полнота</h2><p>{{ report.scope|join:"; " }}</p><p>{{ report.note }}</p>
+<p>{% if report.incomplete %}Неполный охват{% else %}Полный охват{% endif %}</p>
+{% for label,n in report.counts.items %}<span>{{ label }} · {{ n }}. </span>{% endfor %}</section>
+<h2>Ожидаемые размещения</h2><table><thead><tr><th>Экземпляр</th><th>Ожидаемое место</th><th>Версия</th><th>Итог</th></tr></thead><tbody>
+{% for r in report.rows %}<tr><td>{{ r.name }}</td><td>{{ r.expected }}</td><td>{{ r.version }}</td><td>{{ r.status }}</td></tr>{% empty %}<tr><td colspan="4">Ожидаемых размещений не было.</td></tr>{% endfor %}</tbody></table>
+{% if report.extra %}<h2>Обнаружено сверх ведомости</h2>{% for r in report.extra %}<p>{{ r.name }} · {{ r.expected }} · {{ r.status }}</p>{% endfor %}{% endif %}
+<h2>Протокол наблюдений и исправлений</h2>{% for o in report.observations %}<article>
+<strong>№ {{ o.id }} · {{ o.name }} · {{ o.result }}</strong><p>По учёту · {{ o.expected }}. Обход · {{ o.place }}. Версия {{ o.version }}.</p>
+<p>{{ o.method }} · {{ o.by }} · {{ o.time }}{% if o.note %} · {{ o.note }}{% endif %}</p>{% if o.correction %}<p>Исправление · {{ o.correction }}</p>{% endif %}</article>
+{% empty %}<p>Наблюдений нет.</p>{% endfor %}
+<h2>Движения во время сверки</h2>{% for m in report.movements %}<article><strong>№ {{ m.seq }} · {{ m.subject }} · {{ m.action }}</strong><p>{{ m.before }} → {{ m.after }} · {{ m.time }}</p></article>{% empty %}<p>Движений в области сверки не было.</p>{% endfor %}

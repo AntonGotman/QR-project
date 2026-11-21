@@ -1,2 +1,2 @@
 {% extends "base.html" %}{% block content %}<section class="sheet narrow"><h1>Операция отклонена</h1>
-<p role="alert">{{ message }}</p><a href="{% url 'item' item.pk %}">Открыть карточку</a></section>{% endblock %}
+<p role="alert">{{ message }}</p>{% if item %}<a href="{% url 'item' item.pk %}">Открыть карточку</a>{% elif audit_id %}<a href="{% url 'stocktake' audit_id %}">Вернуться к сверке</a>{% endif %}</section>{% endblock %}

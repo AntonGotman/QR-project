@@ -1,0 +1,6 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Сверка № {{ report.number }}</title>
+<style>@page { size: A4; margin: 17mm; @bottom-right { content: counter(page); } }
+body {font: 10pt "DejaVu Sans",sans-serif;color:#182824} h1{font-size:18pt}h2{font-size:13pt;margin-top:6mm} article,tr{break-inside:avoid} article{margin:4mm 0}p{margin:2mm 0}table{border-collapse:collapse;width:100%}td,th{border:1px solid #aaa;text-align:left;padding:2mm} th{background:#eee}</style>
+<h1>Инвентаризация № {{ report.number }} · {{ report.title }}</h1><p>Проверяющий · {{ report.inspector }}</p>
+<p>Начало · {{ report.opened }}. Окончание · {{ report.closed }}.</p><p>Завершил · {{ report.closed_by }}. Границы журнала · {{ report.start }}–{{ report.end }}.</p>
+{% include "inventory/stocktake_report.html" %}<p style="margin-top:12mm">Подпись проверяющего ____________________</p></html>

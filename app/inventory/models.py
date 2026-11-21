@@ -240,3 +240,34 @@ class Notice(models.Model):
         on_delete=models.PROTECT,
         related_name="released_notices",
     )
+
+
+class Stocktake(models.Model):
+    title = models.CharField(max_length=150)
+    inspector = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    note = models.CharField(max_length=240, blank=True)
+    places = models.ManyToManyField(Place)
+    scope = models.JSONField()
+    baseline = models.JSONField()
+    opened = models.DateTimeField(default=timezone.now)
+    start_sequence = models.PositiveBigIntegerField()
+    closed = models.DateTimeField(null=True)
+    snapshot = models.JSONField(null=True)
+    pdf = models.BinaryField(null=True)
+
+
+class Observation(models.Model):
+    stocktake = models.ForeignKey(
+        Stocktake, related_name="observations", on_delete=models.PROTECT
+    )
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    item = models.ForeignKey(Item, on_delete=models.PROTECT)
+    place = models.ForeignKey(Place, on_delete=models.PROTECT)
+    version = models.PositiveBigIntegerField()
+    expected = models.JSONField()
+    method = models.CharField(max_length=12)
+    result = models.CharField(max_length=12)
+    note = models.CharField(max_length=240, blank=True)
+    created = models.DateTimeField(default=timezone.now)
+    request_key = models.UUIDField(unique=True)
+    correction = models.ForeignKey(Event, null=True, on_delete=models.PROTECT)
