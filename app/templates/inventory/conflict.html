@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<section class="sheet narrow"><h1>Операция отклонена</h1>
+<p role="alert">{{ message }}</p><a href="{% url 'item' item.pk %}">Открыть карточку</a></section>{% endblock %}

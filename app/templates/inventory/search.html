@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Поиск{% endblock %}
+{% block content %}
+<div class="heading"><h1>Каталог мастерской</h1>{% if user.can_manage %}<a class="button" href="{% url 'new_item' %}">Создать предмет</a>{% endif %}</div>
+{% if user.can_manage %}<nav class="filters" aria-label="Управление каталогом"><a href="{% url 'directory' %}">Места и категории</a><a href="{% url 'in_use' %}">Предметы в работе</a><a href="{% url 'journal' %}">Журнал</a></nav>{% endif %}
+<form class="sheet search" method="get">
+<label>Название или полный номер<input type="search" name="q" value="{{ query }}" placeholder="Дрель, П-17 или М-2"></label>
+<label>Категория<select name="category"><option value="">Все категории</option>{% for c in categories %}<option value="{{ c.pk }}" {% if category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+<label>Место<select name="place"><option value="">Все места</option>{% for p in places %}<option value="{{ p.pk }}" {% if place == p.pk|stringformat:"s" %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+<label>Доступность<select name="state"><option value="">Все</option><option value="available" {% if state == 'available' %}selected{% endif %}>Можно получить</option><option value="busy" {% if state == 'busy' %}selected{% endif %}>У сотрудника</option><option value="unavailable" {% if state == 'unavailable' %}selected{% endif %}>Получение недоступно</option></select></label>
+<button>Найти</button></form>
+<h2>Предметы</h2>{% include "inventory/rows.html" %}
+{% if locations %}<h2>Места</h2><div class="sheet listing">{% for p in locations %}<a class="row" href="{% url 'place' p.pk %}">{{ p }} <small>{{ p.kind }}</small></a>{% endfor %}</div>{% endif %}
+{% endblock %}

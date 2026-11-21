@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% load static %}{% block title %}Этикетка {{ code }}{% endblock %}
+{% block content %}<h1 class="screen-only">Печать этикетки</h1>
+<div class="paper-label"><div><span>{{ type }}</span><strong>{{ code }}</strong><span>{{ object.name }}</span></div>
+<img width="160" height="160" src="{{ src }}" alt="QR {{ code }}"></div>
+<button id="print" class="screen-only">Распечатать</button><script src="{% static 'print.js' %}" defer></script>{% endblock %}

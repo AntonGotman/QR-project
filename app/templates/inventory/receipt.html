@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block content %}<section class="sheet narrow">
+{% if event %}<h1>Операция записана</h1><h2>{{ event.subject }}</h2><p>{{ event.before.label }} → {{ event.after.label }}</p>
+{% if event.reason %}<p>{{ event.reason }}</p>{% endif %}<a href="{% url 'item' event.item_id %}">Открыть карточку</a>
+{% else %}<h1>Запись пока не найдена</h1><p>Вернитесь на страницу подтверждения и повторите запрос с тем же номером.</p>{% endif %}
+<small class="key">Номер операции · {{ key }}</small></section>{% endblock %}

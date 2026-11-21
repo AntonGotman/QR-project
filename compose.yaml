@@ -27,6 +27,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?run scripts/setup_env.py}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
       DJANGO_DEBUG: "1"
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8000}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

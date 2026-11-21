@@ -1,22 +1,17 @@
+from inventory.labels import qr_svg
 from datetime import timedelta
-from io import BytesIO
 
-import qrcode
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
 from django.db import IntegrityError, transaction
-from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect, render
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
-from qrcode.image.svg import SvgPathImage
 
 from .forms import CodeForm, LoginForm, RegistrationForm, canonical
 from .models import Registration, User
@@ -165,44 +160,8 @@ def profile(request):
 @login_required
 @never_cache
 def personal_qr(request):
-    url = settings.PUBLIC_ORIGIN + reverse("external_us", args=[request.user.pk])
-    buffer = BytesIO()
-    qrcode.make(url, image_factory=SvgPathImage).save(buffer)
-    return HttpResponse(buffer.getvalue(), content_type="image/svg+xml")
-
-
-@login_required
-@never_cache
-def workspace(request):
-    if not request.user.can_work:
-        return HttpResponseForbidden("Рабочий раздел недоступен для текущего статуса.")
-    return render(request, "workspace.html")
+    return qr_svg("us", request.user.pk)
 
 
 def external_us(request, pk):
     return redirect("scanner")
-
-
-@login_required
-@require_http_methods(["GET", "POST"])
-def scanner(request):
-    if not request.user.can_manage:
-        return render(request, "scanner.html", status=403)
-    if request.method == "POST":
-        value = request.POST.get("code", "")
-        prefix = settings.PUBLIC_ORIGIN + reverse("external_us", args=[0]).removesuffix(
-            "0/"
-        )
-        number = value.removeprefix(prefix).removesuffix("/")
-        if (
-            value.startswith(prefix)
-            and number.isascii()
-            and number.isdigit()
-            and len(number) <= 18
-            and User.objects.filter(pk=int(number)).exists()
-        ):
-            return redirect("account", pk=int(number))
-        messages.error(
-            request, "Неизвестный персональный QR. Отсканируйте метку сотрудника."
-        )
-    return render(request, "scanner.html")

@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}{{ place }}{% endblock %}
+{% block content %}<h1>{{ place }}</h1><p>{{ place.kind }}{% if place.is_zone %} · Зона сдачи администратору{% endif %}</p>
+{% if user.can_manage %}<nav class="filters"><a href="{% url 'label_place' place.pk %}">Печать метки</a><a href="{% url 'edit_place' place.pk %}">Изменить место</a></nav>{% endif %}
+<h2>Зарегистрированные предметы</h2>{% include "inventory/rows.html" %}{% endblock %}

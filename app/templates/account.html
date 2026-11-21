@@ -6,7 +6,7 @@
 {% if not person.is_superuser %}
 {% if person.status != "active" %}<form method="post">{% csrf_token %}<button name="action" value="activate">Активировать профиль</button></form>
 {% else %}<form method="post">{% csrf_token %}{% if person.is_staff %}<button class="secondary" name="action" value="demote">Снять права администратора</button>{% else %}<button class="secondary" name="action" value="promote">Назначить администратором</button>{% endif %}</form>{% endif %}
-{% if person.status != "blocked" %}<details><summary>Заблокировать профиль</summary><form method="post">{% csrf_token %}<label for="reason">Причина блокировки</label><input id="reason" name="reason" maxlength="240" required><button name="action" value="block">Заблокировать</button></form></details>{% endif %}
+{% if person.status != "blocked" %}<details><summary>Заблокировать профиль</summary><form method="post">{% csrf_token %}<p>Закреплённые предметы останутся за сотрудником.</p><ul>{% for object in person.held_items.all %}<li><a href="{% url 'item' object.pk %}">{{ object }}</a></li>{% empty %}<li>Закреплений нет.</li>{% endfor %}</ul><label for="reason">Причина блокировки</label><input id="reason" name="reason" maxlength="240" required><button name="action" value="block">Заблокировать</button></form></details>{% endif %}
 {% endif %}
 {% if not person.is_superuser or user == person %}<form method="post">{% csrf_token %}<button class="secondary" name="action" value="reset">Отправить ссылку для восстановления</button></form>{% endif %}
 </section>{% if not person.is_superuser or user == person %}<section class="sheet"><h2>Данные профиля</h2>

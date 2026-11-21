@@ -1,0 +1,351 @@
+import re
+import uuid
+from functools import wraps
+from urllib.parse import urlencode
+
+from django.contrib.auth.decorators import login_required
+from django.core import signing
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
+from django.http import Http404, HttpResponse, HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
+
+from accounts.administration import manager_only
+from accounts.models import User
+from .labels import parse_label, qr_svg
+from .models import Category, Event, Item, Place
+from .services import ACTIONS, Action, Conflict, available_actions, record_movement
+
+
+def worker_only(view):
+    @wraps(view)
+    @login_required
+    def checked(request, *args, **kwargs):
+        if not request.user.can_work:
+            raise PermissionDenied("Рабочий раздел недоступен для текущего статуса.")
+        return view(request, *args, **kwargs)
+
+    return checked
+
+
+def items():
+    return (
+        Item.objects.filter(archived=False)
+        .select_related("place", "holder", "category", "period")
+        .defer("photo")
+    )
+
+
+@worker_only
+def search(request):
+    query = request.GET.get("q", "").strip()
+    category = request.GET.get("category", "")
+    place = request.GET.get("place", "")
+    state = request.GET.get("state", "")
+    results = items()
+    locations = Place.objects.select_related("kind")
+    number = re.fullmatch(r"(?:(П|М)-)?([1-9][0-9]{0,17})", query.upper())
+    if number:
+        prefix, pk = number.groups()
+        results = results.none() if prefix == "М" else results.filter(pk=pk)
+        locations = locations.none() if prefix == "П" else locations.filter(pk=pk)
+    else:
+        results = results.filter(name__icontains=query)
+        locations = locations.filter(name__icontains=query)
+    for field, value in (("category_id", category), ("place_id", place)):
+        if value:
+            if not re.fullmatch(r"[1-9][0-9]{0,17}", value):
+                return HttpResponseBadRequest("Неизвестный фильтр.")
+            results = results.filter(**{field: value})
+    available = Q(
+        holder=None, place__isnull=False, technical=Item.Technical.READY, missing=False
+    )
+    if state == "available":
+        results = results.filter(available)
+    elif state == "busy":
+        results = results.filter(holder__isnull=False)
+    elif state == "unavailable":
+        results = results.exclude(available)
+    if category or place or state:
+        locations = locations.none()
+    return render(
+        request,
+        "inventory/search.html",
+        {
+            "items": results.order_by("name", "pk"),
+            "locations": locations.order_by("name", "pk"),
+            "categories": Category.objects.order_by("name"),
+            "places": Place.objects.order_by("name"),
+            "query": query,
+            "category": category,
+            "place": place,
+            "state": state,
+        },
+    )
+
+
+@worker_only
+def mine(request):
+    return render(
+        request,
+        "inventory/list.html",
+        {
+            "title": "Мои предметы",
+            "items": items().filter(holder=request.user).order_by("name", "pk"),
+        },
+    )
+
+
+@manager_only
+def in_use(request):
+    return render(
+        request,
+        "inventory/list.html",
+        {
+            "title": "Предметы в работе",
+            "items": items()
+            .filter(holder__isnull=False)
+            .order_by("period__started_at", "pk"),
+            "show_timer": True,
+        },
+    )
+
+
+@manager_only
+def journal(request):
+    return render(
+        request,
+        "inventory/journal.html",
+        {"events": Event.objects.select_related("actor").all()},
+    )
+
+
+@worker_only
+def place_view(request, pk):
+    place = get_object_or_404(Place.objects.select_related("kind"), pk=pk)
+    return render(
+        request,
+        "inventory/place.html",
+        {"place": place, "items": items().filter(place=place).order_by("name", "pk")},
+    )
+
+
+def unpack(ticket, actor):
+    try:
+        data = signing.loads(ticket, salt="inventory-action")
+    except signing.BadSignature:
+        raise PermissionDenied("Недействительный шаг операции.")
+    if data["actor"] != actor.pk:
+        raise PermissionDenied
+    return data
+
+
+def pack(data):
+    return signing.dumps(data, salt="inventory-action", compress=True)
+
+
+def ticket_url(name, ticket, **kwargs):
+    return reverse(name, kwargs=kwargs) + "?" + urlencode({"ticket": ticket})
+
+
+@worker_only
+def item_view(request, pk):
+    obj = get_object_or_404(items(), pk=pk)
+    ticket = request.GET.get("ticket", "")
+    scanned = False
+    if ticket:
+        data = unpack(ticket, request.user)
+        scanned = (
+            data["step"] == "item"
+            and data["item"] == pk
+            and data["version"] == obj.version
+        )
+    allowed = available_actions(obj, request.user)
+    return render(
+        request,
+        "inventory/item.html",
+        {
+            "item": obj,
+            "ticket": ticket,
+            "scanned": scanned,
+            "actions": [(a, ACTIONS[a]) for a in allowed],
+            "has_photo": Item.objects.filter(pk=pk, photo__isnull=False).exists(),
+            "events": obj.events.select_related("actor")
+            if request.user.can_manage
+            else None,
+        },
+    )
+
+
+@worker_only
+def picture(request, pk):
+    photo = (
+        Item.objects.filter(pk=pk, archived=False)
+        .values_list("photo", flat=True)
+        .first()
+    )
+    if not photo:
+        raise Http404
+    return HttpResponse(bytes(photo), content_type="image/jpeg")
+
+
+@worker_only
+def label(request, entity, pk, image=False):
+    obj = get_object_or_404(items() if entity == "item" else Place, pk=pk)
+    if not request.user.can_manage:
+        raise PermissionDenied
+    if image:
+        return qr_svg(entity, pk)
+    return render(
+        request,
+        "inventory/label.html",
+        {
+            "object": obj,
+            "entity": entity,
+            "code": f"{'П' if entity == 'item' else 'М'}-{pk}",
+            "type": obj.get_kind_display() if entity == "item" else "Место",
+            "src": reverse("label_svg_" + entity, args=[pk]),
+        },
+    )
+
+
+def external(request, pk):
+    return redirect("scanner")
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def scanner(request):
+    if not request.user.can_work:
+        return render(request, "scanner.html", status=403)
+    ticket = (
+        request.POST.get("ticket", "")
+        if request.method == "POST"
+        else request.GET.get("ticket", "")
+    )
+    context = {"ticket": ticket}
+    data = unpack(ticket, request.user) if ticket else None
+    if data:
+        if data["step"] != "destination":
+            return HttpResponseBadRequest("Неверный шаг.")
+        context["subject"] = get_object_or_404(items(), pk=data["item"])
+    expected = request.GET.get("item", "") or request.POST.get("expected", "")
+    context["expected"] = expected
+    if request.method == "POST":
+        result = parse_label(request.POST.get("code", ""))
+        error = "Неизвестная метка или адрес другого приложения."
+        if data:
+            if result and result[0] == "place":
+                destination = Place.objects.filter(pk=result[1]).first()
+                if destination:
+                    item = context["subject"]
+                    if destination.is_zone and data["action"] != Action.ADMIN_RETURN:
+                        error = "Выберите обычное место. Для зоны сдачи предусмотрено отдельное действие."
+                    elif not item.permits(destination) and not request.user.can_manage:
+                        error = "Это место запрещено правилами предмета. Сканируйте разрешённое место."
+                    else:
+                        data.update(step="confirm", place=destination.pk)
+                        return redirect(ticket_url("confirmation", pack(data)))
+            elif result:
+                error = "Сейчас требуется метка места."
+        elif result:
+            entity, pk = result
+            if expected and (entity != "item" or expected != str(pk)):
+                error = "Отсканируйте метку выбранного предмета."
+            elif entity == "item" and (obj := items().filter(pk=pk).first()):
+                scanned = pack(
+                    {
+                        "actor": request.user.pk,
+                        "step": "item",
+                        "item": pk,
+                        "version": obj.version,
+                    }
+                )
+                return redirect(ticket_url("item", scanned, pk=pk))
+            elif entity == "place" and Place.objects.filter(pk=pk).exists():
+                return redirect("place", pk=pk)
+            elif entity == "us":
+                if not request.user.can_manage:
+                    raise PermissionDenied
+                if User.objects.filter(pk=pk).exists():
+                    return redirect("account", pk=pk)
+        context["error"] = error
+    return render(request, "scanner.html", context)
+
+
+@worker_only
+@require_POST
+def prepare(request, pk):
+    item = get_object_or_404(items(), pk=pk)
+    data = unpack(request.POST.get("ticket", ""), request.user)
+    action = request.POST.get("action")
+    if data["step"] != "item" or data["item"] != pk:
+        raise PermissionDenied
+    if data["version"] != item.version or action not in available_actions(
+        item, request.user
+    ):
+        return conflict(
+            request, item, "Состояние предмета изменилось. Отсканируйте метку повторно."
+        )
+    take = action == Action.TAKE
+    data.update(
+        action=action,
+        place=None,
+        key=str(uuid.uuid4()),
+        step="confirm" if take else "destination",
+    )
+    return redirect(ticket_url("confirmation" if take else "scanner", pack(data)))
+
+
+def conflict(request, item, message):
+    return render(
+        request,
+        "inventory/conflict.html",
+        {"item": item, "message": message},
+        status=409,
+    )
+
+
+@worker_only
+@require_http_methods(["GET", "POST"])
+def confirmation(request):
+    ticket = request.GET.get("ticket", "")
+    data = unpack(ticket, request.user)
+    if data["step"] != "confirm":
+        raise PermissionDenied
+    item = get_object_or_404(items(), pk=data["item"])
+    if request.method == "POST":
+        try:
+            event = record_movement(
+                request.user.pk, data, request.POST.get("reason", "")
+            )
+        except Conflict as exc:
+            return conflict(request, item, str(exc))
+        return redirect("receipt", key=event.request_key)
+    place = get_object_or_404(Place, pk=data["place"]) if data["place"] else None
+    return render(
+        request,
+        "inventory/confirm.html",
+        {
+            "item": item,
+            "place": place,
+            "action": ACTIONS[data["action"]],
+            "key": data["key"],
+            "need_reason": data["action"] == Action.ADMIN_RETURN
+            or (place and not item.permits(place)),
+        },
+    )
+
+
+@worker_only
+@require_GET
+def receipt(request, key):
+    event = Event.objects.filter(actor=request.user, request_key=key).first()
+    return render(
+        request,
+        "inventory/receipt.html",
+        {"event": event, "key": key},
+        status=200 if event else 404,
+    )

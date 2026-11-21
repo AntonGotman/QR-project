@@ -1,0 +1,7 @@
+<div class="sheet listing">{% for obj in items %}
+<a class="row" href="{% url 'item' obj.pk %}"><span><strong>{{ obj }}</strong><small>{{ obj.position }}</small>
+{% if obj.category_id %}<small>{{ obj.category.name }}</small>{% endif %}
+{% if obj.technical != 'ready' or obj.missing %}<small>{{ obj.get_technical_display }}{% if obj.missing %} · Не найден{% endif %}</small>{% endif %}
+{% if show_timer %}<small>В работе с {{ obj.period.started_at|date:"d.m.Y H:i T" }} · {{ obj.period.duration }}</small>{% endif %}</span>
+<span class="state">{{ obj.get_kind_display }}</span></a>
+{% empty %}<p>Предметов нет.</p>{% endfor %}</div>

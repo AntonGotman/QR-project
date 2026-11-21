@@ -1,0 +1,154 @@
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+from django.utils import timezone
+
+
+class CatalogClock(models.Model):
+    """All catalog mutations take this short-lived lock before changing inventory."""
+
+    sequence = models.PositiveBigIntegerField(default=0)
+
+
+class Category(models.Model):
+    name = models.CharField("Название", max_length=120)
+    parent = models.ForeignKey(
+        "self",
+        verbose_name="Родительская категория",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+    )
+
+    def __str__(self):
+        return f"{self.name} · К-{self.pk}"
+
+
+class PlaceType(models.Model):
+    name = models.CharField("Тип места", max_length=80, unique=True)
+
+    def __str__(self):
+        return self.name
+
+
+class Place(models.Model):
+    name = models.CharField("Название", max_length=150)
+    kind = models.ForeignKey(PlaceType, on_delete=models.PROTECT)
+    is_zone = models.BooleanField("Зона сдачи администратору", default=False)
+
+    def __str__(self):
+        return f"{self.name} · М-{self.pk}"
+
+
+class Item(models.Model):
+    class Kind(models.TextChoices):
+        SINGLE = "single", "Экземпляр"
+        KIT = "kit", "Комплект"
+
+    class Technical(models.TextChoices):
+        READY = "ready", "Исправен"
+        CHECK = "check", "Требует проверки"
+        BROKEN = "broken", "Неисправен"
+
+    name = models.CharField("Название", max_length=150, db_index=True)
+    kind = models.CharField("Вид", max_length=10, choices=Kind, default=Kind.SINGLE)
+    category = models.ForeignKey(
+        Category,
+        null=True,
+        blank=True,
+        verbose_name="Категория",
+        on_delete=models.PROTECT,
+    )
+    description = models.TextField("Описание и состав комплекта", blank=True)
+    photo = models.BinaryField(null=True)
+    unrestricted = models.BooleanField(default=True)
+    allowed_types = models.ManyToManyField(PlaceType, blank=True)
+    allowed_places = models.ManyToManyField(
+        Place, blank=True, related_name="permitted_items"
+    )
+
+    place = models.ForeignKey(
+        Place, null=True, blank=True, on_delete=models.PROTECT, related_name="items"
+    )
+    holder = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="held_items",
+    )
+    period = models.OneToOneField(
+        "UsePeriod", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    version = models.PositiveBigIntegerField(default=0)
+    catalog_revision = models.PositiveBigIntegerField(default=0)
+    technical = models.CharField(
+        max_length=8, choices=Technical, default=Technical.READY
+    )
+    archived = models.BooleanField(default=False)
+    missing = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                name="inventory_valid_custody",
+                condition=(
+                    Q(holder__isnull=True, period__isnull=True)
+                    | Q(holder__isnull=False, period__isnull=False, place__isnull=True)
+                ),
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.name} · П-{self.pk}"
+
+    @property
+    def position(self):
+        if self.holder_id:
+            return f"В работе у {self.holder.full_name} · US {self.holder_id}"
+        if self.place_id:
+            return f"Зарегистрирован в месте «{self.place}»"
+        return "Место не назначено"
+
+    def permits(self, place):
+        return not place.is_zone and (
+            self.unrestricted
+            or self.allowed_types.filter(pk=place.kind_id).exists()
+            or self.allowed_places.filter(pk=place.pk).exists()
+        )
+
+
+class UsePeriod(models.Model):
+    item = models.ForeignKey(Item, related_name="periods", on_delete=models.PROTECT)
+    source = models.ForeignKey(Place, on_delete=models.PROTECT)
+    started_at = models.DateTimeField(default=timezone.now)
+    ended_at = models.DateTimeField(null=True)
+
+    @property
+    def duration(self):
+        return str((self.ended_at or timezone.now()) - self.started_at).split(".")[0]
+
+
+class Event(models.Model):
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    item = models.ForeignKey(
+        Item, null=True, on_delete=models.PROTECT, related_name="events"
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    action = models.CharField(max_length=64)
+    subject = models.CharField(max_length=200)
+    before = models.JSONField(default=dict)
+    after = models.JSONField(default=dict)
+    reason = models.CharField(max_length=240, blank=True)
+    request_key = models.UUIDField(null=True)
+    arguments = models.JSONField(default=dict)
+    sequence = models.PositiveBigIntegerField(null=True, unique=True)
+    period = models.ForeignKey(UsePeriod, null=True, on_delete=models.PROTECT)
+
+    class Meta:
+        ordering = ["-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["actor", "request_key"], name="inventory_actor_request"
+            )
+        ]

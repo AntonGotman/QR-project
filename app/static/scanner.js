@@ -23,11 +23,12 @@ start.addEventListener("click", async () => {
   video.hidden = false;
   try {
     await scanner.start();
+    feedback.textContent = "Если код не считывается, поместите всю метку в кадр и проверьте освещение.";
   } catch {
     video.hidden = true;
     start.disabled = false;
     feedback.textContent =
-      "Проверьте разрешение камеры или выберите сотрудника из списка.";
+      "Разрешите доступ к камере в настройках браузера. Для просмотра карточки доступен поиск по номеру.";
   }
 });
 

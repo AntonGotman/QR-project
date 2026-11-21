@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Справочники{% endblock %}
+{% block content %}<h1>Места и категории</h1><div class="grid">
+<section class="sheet"><div class="heading"><h2>Места</h2><a href="{% url 'new_place' %}">Создать место</a></div>
+{% for p in places %}<a class="row" href="{% url 'place' p.pk %}">{{ p }} <small>{{ p.kind }}{% if p.is_zone %} · Зона сдачи{% endif %}</small></a>{% empty %}<p>Нет зарегистрированных мест.</p>{% endfor %}</section>
+<section class="sheet"><div class="heading"><h2>Категории</h2><a href="{% url 'new_category' %}">Создать категорию</a></div>
+{% for c in categories %}<a class="row" href="{% url 'edit_category' c.pk %}"><span>{{ c }}{% if c.parent %}<small>В категории «{{ c.parent }}»</small>{% endif %}</span></a>{% empty %}<p>Категорий пока нет.</p>{% endfor %}
+{% if categories %}<p><a href="{% url 'bulk_rules' %}">Заменить правила размещения</a></p>{% endif %}</section></div>{% endblock %}
