@@ -16,7 +16,16 @@
 <input type="hidden" name="ticket" value="{{ ticket }}">{% for value, label in actions %}<button name="action" value="{{ value }}">{{ label }}</button> {% endfor %}</form>
 {% else %}<a class="button" href="{% url 'scanner' %}?item={{ item.pk }}">Сканировать предмет для операции</a>{% endif %}
 {% else %}<p>Для этого экземпляра сейчас нет доступных действий.</p>{% endif %}
+<h3>Проблемы</h3>
+{% if item.place_id and user.can_work %}<p><a href="{% url 'problem_action' item.pk 'missing' %}">Не найден на месте</a></p>{% endif %}
+{% if scanned %}<p><a href="{% url 'problem_action' item.pk 'found' %}?scan={{ ticket|urlencode }}">Сообщить о находке</a></p>
+{% if item.technical == 'ready' %}{% if not item.holder_id or item.holder_id == user.pk %}<p><a href="{% url 'problem_action' item.pk 'fault' %}?scan={{ ticket|urlencode }}">Предполагаемая неисправность</a></p>{% endif %}{% endif %}
+{% else %}<p><a href="{% url 'scanner' %}?item={{ item.pk }}">Сканировать для сообщения о проблеме</a></p>{% endif %}
+{% for r in reports %}<p><a href="{% url 'incident' r.pk %}">Продолжить оформление находки № {{ r.pk }}</a></p>{% endfor %}
+{% if user.can_manage %}{% if item.technical != 'ready' %}<p><a href="{% url 'problem_action' item.pk 'ready' %}">Разрешить использование</a></p>{% endif %}
+{% if item.technical == 'check' %}<p><a href="{% url 'problem_action' item.pk 'broken' %}">Признать неисправным</a></p>{% endif %}
+{% if item.missing or item.holder_id or item.technical == 'broken' %}<p><a href="{% url 'problem_action' item.pk 'retire' %}">Списать после проверки</a></p>{% endif %}{% endif %}
 <h3>Разрешённые места</h3>{% if item.unrestricted %}<p>Любое обычное место</p>{% else %}
 <ul>{% for t in item.allowed_types.all %}<li>Тип · {{ t }}</li>{% endfor %}{% for p in item.allowed_places.all %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
 </section></div>
-{% if user.can_manage %}<h2>История экземпляра</h2>{% include "inventory/events.html" %}{% endif %}{% endblock %}
+{% if user.can_manage %}{% include "inventory/item_history.html" %}{% endif %}{% endblock %}

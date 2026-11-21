@@ -196,3 +196,47 @@ class TransferLine(models.Model):
                 fields=["transfer", "item"], name="inventory_transfer_line"
             )
         ]
+
+
+class Incident(models.Model):
+    class Kind(models.TextChoices):
+        MISSING = "missing", "Не найден"
+        FOUND = "found", "Находка"
+        FAULT = "fault", "Техническая проверка"
+        ARCHIVED = "archived", "Найден списанный предмет"
+
+    kind = models.CharField(max_length=10, choices=Kind)
+    event = models.OneToOneField(Event, on_delete=models.PROTECT, related_name="report")
+    observed_place = models.ForeignKey(Place, null=True, on_delete=models.PROTECT)
+    resolution = models.ForeignKey(
+        Event, null=True, on_delete=models.PROTECT, related_name="resolved_incidents"
+    )
+    read_at = models.DateTimeField(null=True)
+
+
+class Notice(models.Model):
+    class Kind(models.TextChoices):
+        INFO = "info", "Сообщение"
+        WARNING = "warning", "Предупреждение"
+        FINISH = "finish", "Требование завершить работу"
+        SYSTEM = "system", "Событие учёта"
+
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="sent_notices"
+    )
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="notices"
+    )
+    kind = models.CharField(max_length=10, choices=Kind)
+    text = models.CharField(max_length=1000, blank=True)
+    event = models.ForeignKey(Event, null=True, on_delete=models.PROTECT)
+    request_key = models.UUIDField(null=True, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    acknowledged_at = models.DateTimeField(null=True)
+    released_at = models.DateTimeField(null=True)
+    released_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        on_delete=models.PROTECT,
+        related_name="released_notices",
+    )

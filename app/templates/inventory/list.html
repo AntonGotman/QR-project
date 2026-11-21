@@ -1,3 +1,3 @@
 {% extends "base.html" %}{% block title %}{{ title }}{% endblock %}
-{% block content %}<h1>{{ title }}</h1>{% if not show_timer %}<nav class="filters"><a href="{% url 'transfer_start' %}">Передать</a><a href="{% url 'transfers' %}">Входящие и исходящие передачи</a></nav>{% endif %}{% if show_timer %}<p>Сначала показаны самые длительные периоды использования.</p>{% endif %}
+{% block content %}<h1>{{ title }}</h1>{% if not show_timer and user.can_work %}<nav class="filters"><a href="{% url 'transfer_start' %}">Передать</a><a href="{% url 'transfers' %}">Входящие и исходящие передачи</a></nav>{% endif %}{% if show_timer %}<p>Сначала показаны самые длительные периоды использования.</p>{% endif %}
 {% include "inventory/rows.html" %}{% endblock %}

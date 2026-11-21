@@ -7,5 +7,6 @@
 <dt>Права</dt><dd>{% if user.is_staff %}Администратор{% else %}Сотрудник{% endif %}</dd></dl>
 {% if user.block_reason %}<p class="notice">Причина блокировки: {{ user.block_reason }}</p>
 {% elif user.status == "waiting" %}<p>Администратор проверит заявку. Покажите ему персональную метку или сообщите свой номер US.</p>
+{% elif user.finish_required %}<p>Действует требование завершить работу.</p><a class="button" href="{% url 'scanner' %}">Сканер для возврата или сдачи</a> <a href="{% url 'mine' %}">Мои предметы</a>
 {% elif user.can_work %}<a class="button" href="{% url 'workspace' %}">Открыть рабочее место</a>{% endif %}</section>
 <section class="sheet label"><h2>Персональная метка</h2><img src="{% url 'personal_qr' %}" alt="Персональный QR пользователя {{ user.pk }}" width="200" height="200"><strong>US {{ user.pk }}</strong></section></div>{% endblock %}

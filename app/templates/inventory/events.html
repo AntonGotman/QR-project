@@ -1,7 +1,8 @@
 <div class="sheet">{% for event in events %}<article class="event">
 <strong>{{ event.action }} · {{ event.subject }}</strong>
 <small>{{ event.created_at|date:"d.m.Y H:i:s T" }} · {{ event.actor.full_name }} · US {{ event.actor_id }}</small>
-{% if event.sequence %}<p>{{ event.before.label }} → {{ event.after.label }}</p>{% else %}
+{% if event.after.technical_label %}<p>{{ event.after.label }} · {{ event.after.technical_label }}{% if event.after.missing %} · Не найден{% endif %}{% if event.after.archived %} · Списан{% endif %}</p>
+{% elif event.sequence %}<p>{{ event.before.label }} → {{ event.after.label }}</p>{% else %}
 <details><summary>Сведения об изменении</summary><dl><dt>До</dt><dd>{{ event.before|default:"—" }}</dd><dt>После</dt><dd>{{ event.after }}</dd></dl></details>{% endif %}
 {% if event.transfer_id %}<small>Передача {{ event.transfer_id }}</small>{% endif %}
 {% if event.reason %}<p>Основание: {{ event.reason }}</p>{% endif %}

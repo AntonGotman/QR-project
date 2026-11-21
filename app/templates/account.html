@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% block title %}{{ person.full_name }}{% endblock %}{% block content %}
 <a href="{% url 'people' %}">← Сотрудники</a><h1>{{ person.full_name }}</h1><div class="grid">
 <section class="sheet"><span class="state">{{ person.get_status_display }}</span><h2>Доступ · US {{ person.pk }}</h2>
+<p><a href="{% url 'send_notice' person.pk %}">Обращения сотруднику</a></p>
 <p>{{ person.email }} · {% if person.is_staff %}Администратор{% else %}Сотрудник{% endif %}</p>
 {% if person.block_reason %}<p>Причина: {{ person.block_reason }}</p>{% endif %}
 {% if not person.is_superuser %}

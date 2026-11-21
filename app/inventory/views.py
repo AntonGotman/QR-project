@@ -15,7 +15,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts.administration import manager_only
 from accounts.models import User
 from .labels import parse_label, qr_svg
-from .models import Category, Event, Item, Place
+from .models import Category, Event, Incident, Item, Place
 from .services import ACTIONS, Action, Conflict, available_actions, record_movement
 
 
@@ -25,6 +25,17 @@ def worker_only(view):
     def checked(request, *args, **kwargs):
         if not request.user.can_work:
             raise PermissionDenied("Рабочий раздел недоступен для текущего статуса.")
+        return view(request, *args, **kwargs)
+
+    return checked
+
+
+def active_only(view):
+    @wraps(view)
+    @login_required
+    def checked(request, *args, **kwargs):
+        if request.user.status != User.Status.ACTIVE:
+            raise PermissionDenied
         return view(request, *args, **kwargs)
 
     return checked
@@ -86,7 +97,7 @@ def search(request):
     )
 
 
-@worker_only
+@active_only
 def mine(request):
     return render(
         request,
@@ -150,9 +161,26 @@ def ticket_url(name, ticket, **kwargs):
     return reverse(name, kwargs=kwargs) + "?" + urlencode({"ticket": ticket})
 
 
-@worker_only
+def item_history(item, request):
+    if not request.user.can_manage:
+        return {}
+    events = item.events.select_related("actor")
+    history = request.GET.get("history", "all")
+    if history == "incidents":
+        kinds = [Incident.Kind.MISSING, Incident.Kind.FOUND, Incident.Kind.ARCHIVED]
+        events = events.filter(
+            Q(report__kind__in=kinds) | Q(resolved_incidents__kind__in=kinds)
+        ).distinct()
+    elif history == "technical":
+        events = events.filter(
+            arguments__action__in=["fault", "ready", "broken", "retire", "restore"]
+        )
+    return {"events": events, "history": history}
+
+
+@active_only
 def item_view(request, pk):
-    obj = get_object_or_404(items(), pk=pk)
+    obj = get_object_or_404(Item.objects.defer("photo"), pk=pk)
     ticket = request.GET.get("ticket", "")
     scanned = False
     if ticket:
@@ -162,6 +190,21 @@ def item_view(request, pk):
             and data["item"] == pk
             and data["version"] == obj.version
         )
+    if obj.archived:
+        if not request.user.can_manage and not scanned:
+            raise Http404
+        return render(
+            request,
+            "inventory/archived_item.html",
+            {
+                "item": obj,
+                "ticket": ticket,
+                "scanned": scanned,
+                **item_history(obj, request),
+            },
+        )
+    if not request.user.can_work and not scanned and obj.holder_id != request.user.pk:
+        raise PermissionDenied
     allowed = available_actions(obj, request.user)
     return render(
         request,
@@ -171,10 +214,15 @@ def item_view(request, pk):
             "ticket": ticket,
             "scanned": scanned,
             "actions": [(a, ACTIONS[a]) for a in allowed],
+            "reports": Incident.objects.filter(
+                kind=Incident.Kind.FOUND,
+                event__item=obj,
+                event__actor=request.user,
+                resolution=None,
+                event__after__version=obj.version,
+            ),
             "has_photo": Item.objects.filter(pk=pk, photo__isnull=False).exists(),
-            "events": obj.events.select_related("actor")
-            if request.user.can_manage
-            else None,
+            **item_history(obj, request),
         },
     )
 
@@ -218,7 +266,7 @@ def external(request, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 def scanner(request):
-    if not request.user.can_work:
+    if request.user.status != User.Status.ACTIVE:
         return render(request, "scanner.html", status=403)
     ticket = (
         request.POST.get("ticket", "")
@@ -228,8 +276,10 @@ def scanner(request):
     context = {"ticket": ticket}
     data = unpack(ticket, request.user) if ticket else None
     if data:
-        if data["step"] != "destination":
+        if data.get("step") != "destination":
             return HttpResponseBadRequest("Неверный шаг.")
+        if request.user.finish_required and data["action"] != Action.RETURN:
+            raise PermissionDenied
         context["subject"] = get_object_or_404(items(), pk=data["item"])
     expected = request.GET.get("item", "") or request.POST.get("expected", "")
     context["expected"] = expected
@@ -254,7 +304,9 @@ def scanner(request):
             entity, pk = result
             if expected and (entity != "item" or expected != str(pk)):
                 error = "Отсканируйте метку выбранного предмета."
-            elif entity == "item" and (obj := items().filter(pk=pk).first()):
+            elif entity == "item" and (
+                obj := Item.objects.only("pk", "version").filter(pk=pk).first()
+            ):
                 scanned = pack(
                     {
                         "actor": request.user.pk,
@@ -264,7 +316,11 @@ def scanner(request):
                     }
                 )
                 return redirect(ticket_url("item", scanned, pk=pk))
-            elif entity == "place" and Place.objects.filter(pk=pk).exists():
+            elif (
+                entity == "place"
+                and request.user.can_work
+                and Place.objects.filter(pk=pk).exists()
+            ):
                 return redirect("place", pk=pk)
             elif entity == "us":
                 if not request.user.can_manage:
@@ -275,7 +331,7 @@ def scanner(request):
     return render(request, "scanner.html", context)
 
 
-@worker_only
+@active_only
 @require_POST
 def prepare(request, pk):
     item = get_object_or_404(items(), pk=pk)
@@ -308,7 +364,7 @@ def conflict(request, item, message):
     )
 
 
-@worker_only
+@active_only
 @require_http_methods(["GET", "POST"])
 def confirmation(request):
     ticket = request.GET.get("ticket", "")
@@ -339,7 +395,7 @@ def confirmation(request):
     )
 
 
-@worker_only
+@active_only
 @require_GET
 def receipt(request, key):
     event = Event.objects.filter(actor=request.user, request_key=key).first()

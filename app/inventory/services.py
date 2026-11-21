@@ -41,8 +41,10 @@ def catalog_manager(pk):
 
 
 def available_actions(item, user):
-    if item.archived or not user.can_work:
+    if item.archived or user.status != User.Status.ACTIVE:
         return []
+    if user.finish_required:
+        return [Action.RETURN] if item.holder_id == user.pk else []
     if item.holder_id:
         if item.holder_id == user.pk:
             return [Action.RETURN]
@@ -69,7 +71,9 @@ def position_snapshot(item):
 def record_movement(actor_id, command, reason=""):
     clock = lock_catalog()
     actor = User.objects.select_for_update().get(pk=actor_id)
-    if not actor.can_work:
+    if actor.status != User.Status.ACTIVE or (
+        actor.finish_required and command["action"] != Action.RETURN
+    ):
         raise PermissionDenied
     reason = reason.strip()
     arguments = {name: command[name] for name in ("action", "item", "version", "place")}

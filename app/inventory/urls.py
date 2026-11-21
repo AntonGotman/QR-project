@@ -1,5 +1,5 @@
 from django.urls import path
-from . import catalog, transfer_views, views
+from . import catalog, notice_views, problem_views, transfer_views, views
 
 urlpatterns = [
     path("workspace/", views.search, name="workspace"),
@@ -67,3 +67,20 @@ for action in ("heartbeat", "cancel", "status"):
             name="transfer_" + action,
         )
     )
+
+urlpatterns += [
+    path("problems/", problem_views.problems, name="problems"),
+    path("archive/", problem_views.archive, name="archive"),
+    path("problems/<int:pk>/", problem_views.incident, name="incident"),
+    path("problems/<int:pk>/read/", problem_views.read_issue, name="read_issue"),
+    path(
+        "items/<int:pk>/problem/<slug:action>/",
+        problem_views.problem_action,
+        name="problem_action",
+    ),
+    path("notices/", notice_views.notices, name="notices"),
+    path("notices/state/", notice_views.notice_state, name="notice_state"),
+    path("people/<int:pk>/notices/", notice_views.send, name="send_notice"),
+    path("notices/<int:pk>/ack/", notice_views.acknowledge, name="acknowledge"),
+    path("notices/<int:pk>/release/", notice_views.release, name="release_notice"),
+]

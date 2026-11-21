@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}<section class="sheet narrow"><h1>Обращения</h1><h2>{{ target.full_name }} · US {{ target.pk }}</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="ticket" value="{{ ticket }}">
+{% if empty %}<p>Текст не заполнен. Отправить?</p><button>Подтвердить</button> <a href="{% url 'send_notice' target.pk %}">Отмена</a>
+{% else %}<label>Тип<select name="kind"><option value="info">Сообщение</option><option value="warning">Предупреждение</option><option value="finish">Требование завершить работу</option></select></label>
+<label>Текст<textarea name="text" maxlength="1000"></textarea></label><button>Отправить</button>{% endif %}</form>
+{% for n in sent %}<article class="event"><strong>{{ n.get_kind_display }}</strong><p>{{ n.text }}</p><small>{{ n.sender.full_name }} · {{ n.created_at }}</small>
+{% if n.acknowledged_at %}<p>Подтверждение сотрудника · {{ n.acknowledged_at }}</p>{% endif %}
+{% if n.kind == "finish" %}{% if n.released_at %}<p>Снято · {{ n.released_by.full_name }} · {{ n.released_at }}</p>{% else %}<form method="post" action="{% url 'release_notice' n.pk %}">{% csrf_token %}<button>Снять требование № {{ n.pk }}</button></form>{% endif %}{% endif %}</article>{% endfor %}</section>{% endblock %}

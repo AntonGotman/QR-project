@@ -5,6 +5,7 @@
 <body><header class="bar"><a class="brand" href="{% url 'profile' %}"><span class="mark" aria-hidden="true">▦</span> QR-учёт</a>
 <nav aria-label="Основная навигация">{% if user.is_authenticated %}
 {% if user.can_work %}<span class="mobile-nav"><a href="{% url 'scanner' %}">Сканер</a> · <a href="{% url 'workspace' %}">Поиск</a> · <a href="{% url 'mine' %}">Мои предметы</a> · <a href="{% url 'profile' %}">Профиль</a></span>{% else %}<a href="{% url 'profile' %}">Профиль</a>{% endif %}
+{% if user.status == "active" %}<a id="inbox" href="{% url 'notices' %}" data-state="{% url 'notice_state' %}" data-profile="{% url 'profile' %}" data-status="{{ user.status }}" data-limited="{{ user.finish_required|yesno:'true,false' }}">Уведомления</a><script src="{% static 'notices.js' %}" defer></script>{% endif %}
 {% if user.can_manage %}<a href="{% url 'people' %}">Сотрудники</a>{% endif %}
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">Выйти</button></form>
 {% else %}<a href="{% url 'login' %}">Вход</a><a href="{% url 'register' %}">Регистрация</a>{% endif %}</nav></header>
