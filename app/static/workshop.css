@@ -247,15 +247,45 @@ select[multiple] { min-height: 6em; }
 .event { padding: .8rem 0; border-bottom: 1px solid #dae1da; }
 .event small, .key { display: block; overflow-wrap: anywhere; }
 .key { margin-top: 1.5rem; }
-.paper-label { display: inline-flex; align-items: center; gap: 2mm; color: #000; background: #fff; border: 1px solid; padding: 2mm; margin: 1rem; }
-.paper-label div { max-width: 35mm; overflow-wrap: anywhere; }
-.paper-label strong { display: block; font: bold 18pt monospace; }
-.paper-label img { width: 38mm; height: 38mm; }
+.paper-label {
+  width: 59mm;
+  height: 50mm;
+  display: grid;
+  grid-template-rows: 7mm 1fr;
+  padding: 1.9mm 2mm;
+  border: .45mm solid black;
+  border-radius: 3.8mm;
+  background: white;
+  color: black;
+  font: 700 4.8mm/1 Arial, sans-serif;
+  margin-block: 1rem;
+}
+.paper-label__header, .paper-label__body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.paper-label__badge { display: block; width: 23mm; height: 7mm; }
+.paper-label__badge rect { fill: white; stroke: black; stroke-width: 1; }
+.paper-label__badge text { fill: black; font: bold 14px Arial, sans-serif; }
+.paper-label--item .paper-label__badge rect { fill: black; }
+.paper-label--item .paper-label__badge text { fill: white; }
+.paper-label__id { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.paper-label__id--medium { font-size: 3.35mm; }
+.paper-label__id--long { font-size: 2.3mm; }
+.paper-label img { display: block; width: 38mm; height: 38mm; }
+.paper-label__suffix {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  font: bold 14mm/1 Arial, sans-serif;
+}
+.paper-label__suffix strong { writing-mode: vertical-rl; transform: rotate(180deg); }
 @media print {
-  body { background: white; }
+  :root:has(.paper-label), body { background: white; }
   .bar, .screen-only, .notice { display: none; }
   main { padding: 0; margin: 0; }
-  .paper-label { margin: 0; break-inside: avoid; }
+  .paper-label { margin: 0; break-inside: avoid; print-color-adjust: exact; }
 }
 @media (max-width: 650px) {
   .mobile-nav { display: flex; justify-content: space-evenly; position: fixed; bottom: 0; left: 0; right: 0; background: #183c33; padding: .65rem .3rem; z-index: 1; }

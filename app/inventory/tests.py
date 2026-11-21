@@ -170,6 +170,17 @@ class CatalogTests(TestCase):
             str(self.item),
         )
 
+    def test_printed_identifiers_follow_the_selected_object(self):
+        for pk in (17, 10042, 987654321012345678):
+            item = Item.objects.create(pk=pk, name="Комплект", kind=Item.Kind.KIT)
+            place = Place.objects.create(pk=pk, name="Зона сдачи", kind=self.table, is_zone=True)
+            for entity, obj, caption in (("item", item, "ПРЕДМЕТ"), ("place", place, "МЕСТО")):
+                page = self.manager.get(reverse("label_" + entity, args=[obj.pk]))
+                self.assertContains(page, f"ID {pk}</strong>")
+                self.assertContains(page, f"<strong>{str(pk)[-4:]}</strong>")
+                self.assertContains(page, f'aria-label="{caption}"')
+                self.assertContains(page, f'src="{reverse("label_svg_" + entity, args=[pk])}"')
+
     def test_admin_creates_kit_photo_and_edits_description(self):
         self.assertFalse(self.manager.get(reverse("new_item")).context["form"].is_bound)
         raw = BytesIO()

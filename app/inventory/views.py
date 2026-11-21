@@ -253,7 +253,8 @@ def label(request, entity, pk, image=False):
             "object": obj,
             "entity": entity,
             "code": f"{'П' if entity == 'item' else 'М'}-{pk}",
-            "type": obj.get_kind_display() if entity == "item" else "Место",
+            "number": str(obj.pk),
+            "type": "ПРЕДМЕТ" if entity == "item" else "МЕСТО",
             "src": reverse("label_svg_" + entity, args=[pk]),
         },
     )
