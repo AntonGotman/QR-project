@@ -166,6 +166,14 @@ class StocktakeTests(TestCase):
         event.report.refresh_from_db()
         self.assertIsNotNone(event.report.resolution_id)
 
+    def test_missing_and_physical_find_elsewhere_agree(self):
+        audit = self.start()
+        self.mark(audit, self.i, "missing")
+        observe(self.admin.pk, audit.pk, self.i.pk, self.z.pk, "qr", uuid4())
+        report = preview(self.admin.pk, audit.pk)[1]
+        self.assertEqual(report["rows"][0]["status"], "Найден в другом месте")
+        self.assertEqual(len(report["observations"]), 2)
+
     def test_k24_snapshot_pdf_retry_after_rename(self):
         audit = self.start()
         self.mark(audit, self.i)

@@ -260,15 +260,17 @@ def reconcile(audit, boundary):
                     "status": UNCHECKED,
                 },
             )
+        prior = last_seen.get(key)
+        # Absence at the expected shelf and physical presence elsewhere agree.
+        if prior and {prior[0], status} == {MISSING, ELSEWHERE}:
+            evidence = prior if prior[0] == ELSEWHERE else evidence
+            status_for_row = ELSEWHERE
+        elif prior and prior != evidence and row["status"] != REVIEW:
+            status_for_row = REVIEW
+        else:
+            status_for_row = status
         if row["status"] != DEPARTED:
-            if (
-                key in last_seen
-                and last_seen[key] != evidence
-                and row["status"] != REVIEW
-            ):
-                row["status"] = REVIEW
-            else:
-                row["status"] = status
+            row["status"] = status_for_row
         last_seen[key] = evidence
         correction = ""
         if o.correction_id:

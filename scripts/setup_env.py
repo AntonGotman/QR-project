@@ -13,7 +13,7 @@ try:
             "MYSQL_ROOT_PASSWORD",
             "ADMIN_PASSWORD",
         ):
-            stream.write(f"{name}={token_urlsafe(36)}\n")
+            stream.write(f"{name}={token_urlsafe(48)}\n")
         stream.write("ADMIN_EMAIL=admin@workshop.test\n")
 except FileExistsError:
     print("Файл .env уже существует.")

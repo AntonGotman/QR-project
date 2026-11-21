@@ -154,7 +154,14 @@ def verify(request):
 
 @login_required
 def profile(request):
-    return render(request, "profile.html")
+    demands = []
+    if request.user.status == User.Status.ACTIVE and request.user.finish_required:
+        demands = (
+            request.user.notices.filter(kind="finish", released_at=None)
+            .select_related("sender")
+            .order_by("created_at", "pk")
+        )
+    return render(request, "profile.html", {"demands": demands})
 
 
 @login_required

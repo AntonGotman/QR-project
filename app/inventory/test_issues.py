@@ -235,6 +235,9 @@ class IssueTests(TestCase):
         ]
         group.refresh_from_db()
         self.assertEqual(group.state, Transfer.State.CANCELLED)
+        profile = self.client.get(reverse("profile"))
+        for demand in [a, b]:
+            self.assertContains(profile, f"№ {demand.pk} ·")
         self.client.post(reverse("acknowledge", args=[a.pk]))
         self.assertEqual(self.client.get(reverse("workspace")).status_code, 403)
         self.assertEqual(self.client.get(reverse("transfer_start")).status_code, 403)

@@ -74,6 +74,15 @@ class TransferTests(TransferSetup, TestCase):
         self.assertContains(a.get(page), "Завершена")
 
     def test_cancel_then_new_group_and_wrong_actor(self):
+        with self.assertRaises(Conflict):
+            create_group(
+                self.a.pk,
+                self.a.pk,
+                {
+                    "key": str(uuid.uuid4()),
+                    "lines": [(i.pk, i.version) for i in self.items],
+                },
+            )
         group = self.group()
         with self.assertRaises(Conflict):
             self.group()
@@ -128,6 +137,22 @@ class TransferTests(TransferSetup, TestCase):
         result = update_group(new.pk, self.b.pk, "accept", scanned=("us", self.a.pk))
         self.assertEqual(result.state, Transfer.State.CANCELLED)
         self.assertEqual(Item.objects.filter(holder=self.a).count(), 2)
+
+    def test_k20_return_then_reissue_starts_a_separate_period(self):
+        group = self.group()
+        tool = self.items[0]
+        first = tool.period
+        update_group(group.pk, self.b.pk, "accept", scanned=("us", self.a.pk))
+        tool.refresh_from_db()
+        self.assertEqual(tool.period_id, first.pk)
+        record_movement(self.b.pk, command(tool, Action.RETURN, self.place))
+        tool.refresh_from_db()
+        first.refresh_from_db()
+        record_movement(self.a.pk, command(tool, Action.TAKE))
+        tool.refresh_from_db()
+        self.assertNotEqual(tool.period_id, first.pk)
+        self.assertLessEqual(first.ended_at, tool.period.started_at)
+        self.assertEqual(tool.periods.count(), 2)
 
 
 class TransferRaceTest(TransferSetup, TransactionTestCase):

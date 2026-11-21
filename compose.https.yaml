@@ -1,0 +1,50 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: qr
+      MYSQL_USER: qr
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=tcp -h 127.0.0.1 -u qr qr -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 4s
+      retries: 50
+  web:
+    build: .
+    image: qr-workshop-web:https
+    command: >-
+      sh -ec 'python manage.py migrate && python manage.py bootstrap_admin &&
+      python manage.py collectstatic --noinput &&
+      exec gunicorn config.wsgi:application --bind 0.0.0.0:8443 --workers 2
+      --certfile /run/secrets/tls_cert --keyfile /run/secrets/tls_key'
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
+      DJANGO_HTTPS: "1"
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN including https}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?set ALLOWED_HOSTS}
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_TLS: ${SMTP_TLS:-1}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:?set SMTP_FROM}
+    ports:
+      - "${HTTPS_BIND:-443}:8443"
+    secrets: [tls_cert, tls_key]
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  mysql_data:
+secrets:
+  tls_cert:
+    file: ${TLS_CERT_PATH:?set TLS_CERT_PATH}
+  tls_key:
+    file: ${TLS_KEY_PATH:?set TLS_KEY_PATH}

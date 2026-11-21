@@ -78,3 +78,33 @@ DEFAULT_FROM_EMAIL = os.environ.get("SMTP_FROM", "workshop@workshop.test")
 PASSWORD_RESET_TIMEOUT = 1800
 SESSION_COOKIE_SECURE = PUBLIC_ORIGIN.startswith("https://")
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+
+STATIC_ROOT = BASE_DIR / "staticfiles"
+if os.environ.get("DJANGO_HTTPS") == "1":
+    from django.core.exceptions import ImproperlyConfigured
+    from urllib.parse import urlsplit
+
+    if (
+        urlsplit(PUBLIC_ORIGIN).scheme != "https"
+        or urlsplit(PUBLIC_ORIGIN).hostname not in ALLOWED_HOSTS
+    ):
+        raise ImproperlyConfigured(
+            "PUBLIC_ORIGIN должен задавать HTTPS-адрес с именем из ALLOWED_HOSTS."
+        )
+    DEBUG = False
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 31536000
+    SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"access_path": {"()": "config.logging.AccessLogFilter"}},
+    "handlers": {
+        "access": {"class": "logging.StreamHandler", "filters": ["access_path"]},
+    },
+    "loggers": {
+        "django.server": {"handlers": ["access"], "level": "INFO", "propagate": False}
+    },
+}

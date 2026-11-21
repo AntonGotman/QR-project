@@ -9,5 +9,5 @@
 <form id="result" method="post">{% csrf_token %}<input type="hidden" name="code"></form>{% include "inventory/camera.html" %}{% endif %}
 <form id="lease" data-live="{{ live|yesno:'true,false' }}" data-status="{% url 'transfer_status' group.pk %}" data-beat="{% url 'transfer_heartbeat' group.pk %}" data-cancel="{% url 'transfer_cancel' group.pk %}" data-detail="{% url 'transfer' group.pk %}">
 {% csrf_token %}{% if live %}<input type="hidden" name="screen" value="{{ group.screen }}"><button type="button" id="cancel">Отменить передачу</button>{% endif %}</form>
-<script src="{% static 'transfer.js' %}" defer></script>{% endif %}
+<script type="module" src="{% static 'transfer.js' %}"></script>{% endif %}
 <p><a href="{% url 'transfers' %}">Все мои передачи</a></p></section>{% endblock %}

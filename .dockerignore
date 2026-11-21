@@ -5,3 +5,8 @@ __pycache__/
 .git
 
 .ruff_cache/
+
+.env.*
+backups/
+*.sql.gz
+app/staticfiles/
