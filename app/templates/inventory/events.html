@@ -3,5 +3,6 @@
 <small>{{ event.created_at|date:"d.m.Y H:i:s T" }} · {{ event.actor.full_name }} · US {{ event.actor_id }}</small>
 {% if event.sequence %}<p>{{ event.before.label }} → {{ event.after.label }}</p>{% else %}
 <details><summary>Сведения об изменении</summary><dl><dt>До</dt><dd>{{ event.before|default:"—" }}</dd><dt>После</dt><dd>{{ event.after }}</dd></dl></details>{% endif %}
+{% if event.transfer_id %}<small>Передача {{ event.transfer_id }}</small>{% endif %}
 {% if event.reason %}<p>Основание: {{ event.reason }}</p>{% endif %}
 </article>{% empty %}<p>Записей пока нет.</p>{% endfor %}</div>

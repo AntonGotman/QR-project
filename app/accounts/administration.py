@@ -58,6 +58,9 @@ def send_link(user, kind, address):
 @transaction.atomic
 def account(request, pk):
     if request.method == "POST":
+        from inventory.services import lock_catalog
+
+        lock_catalog()
         locked = {
             u.pk: u
             for u in User.objects.select_for_update()
@@ -123,6 +126,9 @@ def account(request, pk):
                     return HttpResponseBadRequest(
                         "Укажите причину длиной до 240 символов."
                     )
+                from inventory.transfers import cancel_for_user
+
+                cancel_for_user(subject.pk, "Участник заблокирован.")
                 subject.status, subject.block_reason = User.Status.BLOCKED, reason
             elif action in ("promote", "demote"):
                 if subject.status != User.Status.ACTIVE:

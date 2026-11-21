@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block content %}<h1>Передачи</h1><a class="button" href="{% url 'transfer_start' %}">Передать предметы</a>
+<div class="sheet listing">{% for g in groups %}<a class="row" href="{% url 'transfer' g.pk %}"><span>{{ g.sender.full_name }} → {{ g.receiver.full_name }}<small>{{ g.created_at }} · {{ g.pk }}</small></span><span class="state">{{ g.get_state_display }}</span></a>{% empty %}<p>Передач пока нет.</p>{% endfor %}</div>{% endblock %}

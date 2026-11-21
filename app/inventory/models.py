@@ -130,6 +130,7 @@ class UsePeriod(models.Model):
 
 
 class Event(models.Model):
+    transfer = models.ForeignKey("Transfer", null=True, on_delete=models.PROTECT)
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     item = models.ForeignKey(
         Item, null=True, on_delete=models.PROTECT, related_name="events"
@@ -150,5 +151,48 @@ class Event(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["actor", "request_key"], name="inventory_actor_request"
+            )
+        ]
+
+
+class Transfer(models.Model):
+    class State(models.TextChoices):
+        WAITING = "waiting", "Ожидает подтверждения"
+        DONE = "done", "Завершена"
+        CANCELLED = "cancelled", "Отменена"
+
+    id = models.UUIDField(primary_key=True, editable=False)
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="sent_transfers",
+    )
+    receiver = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="received_transfers",
+    )
+    state = models.CharField(max_length=12, choices=State, default=State.WAITING)
+    screen = models.UUIDField(editable=False)
+    live_until = models.DateTimeField()
+    reason = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True)
+
+
+class TransferLine(models.Model):
+    transfer = models.ForeignKey(
+        Transfer, related_name="lines", on_delete=models.PROTECT
+    )
+    item = models.ForeignKey(
+        Item, related_name="transfer_lines", on_delete=models.PROTECT
+    )
+    version = models.PositiveBigIntegerField()
+    name = models.CharField(max_length=150)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["transfer", "item"], name="inventory_transfer_line"
             )
         ]

@@ -1,5 +1,5 @@
 from django.urls import path
-from . import catalog, views
+from . import catalog, transfer_views, views
 
 urlpatterns = [
     path("workspace/", views.search, name="workspace"),
@@ -50,4 +50,20 @@ for entity in ("place", "item"):
                 name="label_svg_" + entity,
             ),
         ]
+    )
+
+
+urlpatterns += [
+    path("transfers/", transfer_views.inbox, name="transfers"),
+    path("transfers/new/", transfer_views.start, name="transfer_start"),
+    path("transfers/<uuid:pk>/", transfer_views.detail, name="transfer"),
+]
+for action in ("heartbeat", "cancel", "status"):
+    urlpatterns.append(
+        path(
+            f"transfers/<uuid:pk>/{action}/",
+            transfer_views.signal,
+            {"action": action},
+            name="transfer_" + action,
+        )
     )

@@ -106,6 +106,9 @@ def record_movement(actor_id, command, reason=""):
     if len(reason) > 240:
         raise Conflict("Причина должна занимать до 240 символов.")
 
+    from .transfers import cancel_for_items
+
+    cancel_for_items([item.pk], "Положение предмета изменилось.")
     before = position_snapshot(item)
     period = item.period
     now = timezone.now()
