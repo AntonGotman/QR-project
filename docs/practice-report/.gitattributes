@@ -1,0 +1,3 @@
+source/parts/** -text
+# Empty final TSV columns carry schema metadata.
+source/schema.tsv whitespace=-blank-at-eol

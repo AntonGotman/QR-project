@@ -1,0 +1,16 @@
+{
+  "word/media/image1.png": "source/figures/qr-label-preview.png",
+  "word/media/image2.png": "source/figures/database.png",
+  "word/media/image3.png": "screenshots/01-стенд.png",
+  "word/media/image4.png": "screenshots/02-схема.png",
+  "word/media/image5.png": "screenshots/03-изменения.png",
+  "word/media/image6.png": "screenshots/04-процедуры.png",
+  "word/media/image7.png": "screenshots/05-права.png",
+  "word/media/image8.png": "screenshots/06-дубликат.png",
+  "word/media/image9.png": "screenshots/07-восстановление.png",
+  "word/media/image10.png": "screenshots/07б-восстановление-с-PDF.png",
+  "word/media/image11.png": "screenshots/08-карточка.png",
+  "word/media/image12.png": "screenshots/09-PDF.png",
+  "word/media/image13.png": "screenshots/10-права.png",
+  "word/media/image14.png": "screenshots/10б-права-QR.png"
+}

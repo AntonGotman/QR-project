@@ -1,0 +1,7 @@
+digraph inventory {
+ graph [rankdir=LR, bgcolor=white, margin=0.04, nodesep=0.30, ranksep=0.40, pad=0.1];
+ node [shape=box,style="rounded,filled",fillcolor="#F2F5F3",color="#44534C",fontname="DejaVu Sans",fontsize=13,margin="0.10,0.08"];
+ edge [color="#536157",fontname="DejaVu Sans",fontsize=9,arrowsize=0.6];
+ type[label="Тип места"]; place[label="Место"]; cat[label="Категория"]; item[label="Предмет",fillcolor="#D9E9DF"]; user[label="Сотрудник"]; period[label="Период работы"]; ev[label="Событие"]; transfer[label="Передача"]; line[label="Строка передачи"];
+ type->place[label="1:N"]; place->item[label="1:N"]; cat->item[label="1:N"]; user->item[label="1:N"]; item->period[label="1:N"]; item->ev[label="1:N"]; item->line[label="1:N"]; transfer->line[label="1:N"];
+}

@@ -1,0 +1,31 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: qr
+      MYSQL_USER: qr
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+    volumes:
+      - practice_restore:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u qr qr -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+  web:
+    image: qr-workshop-web:local
+    command: python manage.py runserver 0.0.0.0:8000 --noreload --insecure
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      PUBLIC_ORIGIN: http://localhost:${QR_DEMO_PORT:-18080}
+      DJANGO_DEBUG: "0"
+    ports:
+      - "127.0.0.1:${QR_DEMO_PORT:-18080}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  practice_restore:
