@@ -51,8 +51,8 @@ def sign_in(request):
                 ):
                     return redirect(destination)
                 return redirect("profile")
-            form.add_error(None, "Проверьте логин и пароль.")
-    return form_page(request, "Вход в мастерскую", form, "Войти", sign_in=True)
+            form.add_error(None, "Не удалось войти. Проверьте логин и пароль.")
+    return form_page(request, "Вход в систему", form, "Войти", sign_in=True)
 
 
 @require_POST
@@ -65,7 +65,7 @@ def sign_out(request):
 def register(request):
     if request.user.is_authenticated:
         return redirect("profile")
-    form = RegistrationForm(request.POST or None)
+    form = RegistrationForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         ip = request.META["REMOTE_ADDR"]
         if not allow_attempt("register-ip", ip, 30, 3600):
@@ -83,7 +83,7 @@ def register(request):
             if error:
                 messages.error(request, error)
             return redirect("verify")
-    return form_page(request, "Регистрация", form, "Получить код")
+    return form_page(request, "Регистрация", form, "Получить код", registration=True)
 
 
 @require_http_methods(["GET", "POST"])

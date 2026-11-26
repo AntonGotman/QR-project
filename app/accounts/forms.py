@@ -1,8 +1,10 @@
+import re
 from datetime import date
 from unicodedata import normalize
 
 from django import forms
-from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
+from django.contrib.auth.password_validation import MinimumLengthValidator, get_default_password_validators, validate_password
 from django.contrib.auth.validators import UnicodeUsernameValidator
 
 from .models import User
@@ -18,11 +20,14 @@ class ProfileForm(forms.Form):
         label="Дата рождения",
         widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
     )
-    position = forms.CharField(label="Должность", required=False, max_length=120)
+    position = forms.CharField(label="Должность (необязательно)", required=False, max_length=120)
     username = forms.CharField(
         label="Логин", max_length=150, validators=[UnicodeUsernameValidator()]
     )
-    email = forms.EmailField(label="Электронная почта", max_length=254)
+    email = forms.EmailField(
+        label="Электронная почта", max_length=254,
+        error_messages={"invalid": "Введите адрес в формате name@example.com."},
+    )
 
     def __init__(self, *args, subject=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -30,11 +35,22 @@ class ProfileForm(forms.Form):
         if subject and subject.is_superuser and subject.birth_date is None:
             self.fields["birth_date"].required = False
 
+    def clean_full_name(self):
+        name = self.cleaned_data["full_name"]
+        if self.subject and name == self.subject.full_name:
+            return name
+        letters = "А-Яа-яЁёA-Za-z"
+        if not re.fullmatch(rf"[{letters}]+(?:[ ’'-][{letters}]+)*", name):
+            raise forms.ValidationError("Введите имя буквами. Части имени можно разделить пробелом, дефисом или апострофом.")
+        return name
+
     def clean_birth_date(self):
         value = self.cleaned_data["birth_date"]
-        if value and value > date.today():
+        if self.subject and value == self.subject.birth_date:
+            return value
+        if value and not date(1900, 1, 1) <= value <= timezone.localdate():
             raise forms.ValidationError(
-                "Дата рождения должна быть в прошлом или сегодня."
+                "Укажите дату с 01.01.1900 по сегодняшний день включительно."
             )
         return value
 
@@ -45,7 +61,7 @@ class ProfileForm(forms.Form):
             if self.subject
             else User.objects.all()
         )
-        for field, label in (("username", "Логин"), ("email", "Адрес")):
+        for field in ("username", "email"):
             if field not in values:
                 continue
             value = canonical(values[field])
@@ -54,12 +70,14 @@ class ProfileForm(forms.Form):
                 and value == "admin"
                 and not (self.subject and self.subject.username == "admin")
             )
-            if (
-                len(value) > self.fields[field].max_length
-                or reserved
-                or others.filter(**{field: value}).exists()
-            ):
-                self.add_error(field, f"{label} недоступен.")
+            unchanged = self.subject and value == getattr(self.subject, field)
+            if len(value) > self.fields[field].max_length:
+                self.add_error(field, "Значение слишком длинное.")
+            elif field == "username" and len(value) < 4 and not unchanged:
+                self.add_error(field, "Введите логин длиной не менее 4 символов.")
+            elif reserved or others.filter(**{field: value}).exists():
+                message = "Логин недоступен." if field == "username" else "Адрес электронной почты занят."
+                self.add_error(field, message)
             else:
                 values[field] = value
         return values
@@ -77,6 +95,12 @@ class RegistrationForm(ProfileForm):
         strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for validator in get_default_password_validators():
+            if isinstance(validator, MinimumLengthValidator):
+                self.fields["password"].widget.attrs["data-min-length"] = validator.min_length
 
     def clean(self):
         values = super().clean()

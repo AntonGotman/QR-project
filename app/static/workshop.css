@@ -305,3 +305,9 @@ select[multiple] { min-height: 6em; }
 .account-field .helptext {
   margin-top: .35rem;
 }
+
+.form-alert {
+  padding: .65rem .9rem;
+  border-left: 3px solid #932c23;
+  background: #fff2ef;
+}

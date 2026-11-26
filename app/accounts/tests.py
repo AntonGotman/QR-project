@@ -1,5 +1,5 @@
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 from unittest.mock import patch
 
 from django.conf import settings
@@ -10,6 +10,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from .forms import ProfileForm
 from .models import AuditEvent, Registration
 
 User = get_user_model()
@@ -48,6 +49,36 @@ class AccessTests(TestCase):
             self.assertIn("password_confirmation", response.context["form"].errors)
         self.assertFalse(Registration.objects.exists())
         self.assertEqual(len(mail.outbox), 0)
+
+    def test_profile_field_boundaries(self):
+        for field, good, bad in (
+            ("username", (" abcd ",), (" abc ",)),
+            ("full_name", ("Пётр Орлов", "John Smith", "Анна-Мария", "O’Neil"), ("Иван2", "123", " ")),
+            ("birth_date", (date(1900, 1, 1), timezone.localdate()),
+             (date(1899, 12, 31), timezone.localdate() + timedelta(days=1))),
+        ):
+            for value in good:
+                with self.subTest(field=field, value=value):
+                    self.assertTrue(ProfileForm({**self.data, field: value}).is_valid())
+            for value in bad:
+                with self.subTest(field=field, value=value):
+                    self.assertIn(field, ProfileForm({**self.data, field: value}).errors)
+
+    def test_existing_short_login_allows_sign_in_and_position_edit(self):
+        employee = User.objects.create_user(
+            username="xy", password=self.data["password"], email="old@example.test",
+            full_name="Анна", birth_date=date(2000, 1, 1),
+        )
+        self.assertRedirects(self.client.post(reverse("login"), {
+            "username": "xy", "password": self.data["password"],
+        }), reverse("profile"))
+        panel = reverse("account", args=[employee.pk])
+        self.manager().post(panel, {
+            **self.data, "username": "xy", "email": employee.email,
+            "position": "Мастер", "action": "edit",
+        })
+        employee.refresh_from_db()
+        self.assertEqual((employee.username, employee.position), ("xy", "Мастер"))
 
     def apply(self):
         response = self.client.post(reverse("register"), self.data)
@@ -94,7 +125,7 @@ class AccessTests(TestCase):
         ]:
             self.assertContains(
                 guest.post(reverse("register"), {**self.data, field: value}),
-                "недоступен",
+                "Логин недоступен" if field == "email" else "Адрес электронной почты занят",
             )
         self.assertEqual(Registration.objects.count(), 0)
 
