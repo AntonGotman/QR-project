@@ -74,6 +74,27 @@ class CatalogTests(TestCase):
             )
         return prepared
 
+    def test_empty_search_and_no_matches_are_distinct(self):
+        page = reverse("workspace")
+        initial = self.client.get(page)
+        self.assertContains(initial, "Введите название или номер")
+        self.assertNotContains(initial, str(self.item))
+        empty = self.client.get(page, {"q": "несуществующая дрель"})
+        self.assertContains(empty, "Ничего не найдено")
+        self.assertNotContains(empty, "Введите название или номер")
+
+    def test_place_history_keeps_departures_and_renames_for_managers(self):
+        target = reverse("edit_place", args=[self.m1.pk])
+        self.manager.post(target, {"name": "Новое место", "type_name": "Стол"})
+        record_movement(self.employee.pk, command(self.item, Action.PLACE, self.m1))
+        self.item.refresh_from_db()
+        record_movement(self.employee.pk, command(self.item, Action.TAKE))
+        page = reverse("place", args=[self.m1.pk])
+        manager = self.manager.get(page)
+        self.assertEqual(len(manager.context["events"]), 3)
+        self.assertContains(manager, "Стол А → Новое место")
+        self.assertNotContains(self.client.get(page), "История места")
+
     def test_full_cycle_retry_and_two_same_names(self):
         for action, target in [
             (Action.PLACE, self.m1),

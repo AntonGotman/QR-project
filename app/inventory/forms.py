@@ -7,14 +7,50 @@ from .models import Category, Item, Place, PlaceType
 from .services import category_ids
 
 
-class PlaceForm(forms.ModelForm):
+class PhotoForm(forms.ModelForm):
+    picture = forms.FileField(
+        label="Фотография", required=False, help_text="JPEG, PNG или WebP, до 5 МБ."
+    )
+    remove_photo = forms.BooleanField(label="Убрать фотографию", required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.photo:
+            self.fields.pop("remove_photo")
+
+    def clean_picture(self):
+        file = self.cleaned_data.get("picture")
+        if not file:
+            return None
+        if file.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("Максимальный размер файла — 5 МБ.")
+        try:
+            with Image.open(file, formats=["JPEG", "PNG", "WEBP"]) as image:
+                if image.width * image.height > 16_000_000:
+                    raise forms.ValidationError("Разрешение фотографии слишком велико.")
+                image.thumbnail((1024, 1024))
+                clean = ImageOps.exif_transpose(image).convert("RGB")
+                result = BytesIO()
+                clean.save(result, format="JPEG", quality=85)
+                return result.getvalue()
+        except (
+            UnidentifiedImageError,
+            OSError,
+            ValueError,
+            Image.DecompressionBombError,
+        ):
+            raise forms.ValidationError("Не удалось прочитать фотографию.")
+
+
+class PlaceForm(PhotoForm):
     type_name = forms.CharField(
         label="Тип места", max_length=80, help_text="Например, стол или стеллаж."
     )
 
     class Meta:
         model = Place
-        fields = ["name", "type_name", "is_zone"]
+        fields = ["name", "type_name", "is_zone", "description"]
+        labels = {"is_zone": "Админ-зона"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -56,7 +92,7 @@ class PlacementFields(forms.Form):
     )
     places = forms.ModelMultipleChoiceField(
         label="Конкретные места",
-        queryset=Place.objects.filter(is_zone=False).order_by("name"),
+        queryset=Place.objects.filter(is_zone=False).defer("photo").order_by("name"),
         required=False,
     )
 
@@ -91,11 +127,7 @@ class BulkRulesForm(PlacementFields):
     field_order = ["category", "descend", "mode", "types", "places"]
 
 
-class ItemForm(PlacementFields, forms.ModelForm):
-    picture = forms.FileField(
-        label="Фотография", required=False, help_text="JPEG, PNG или WebP, до 5 МБ."
-    )
-    remove_photo = forms.BooleanField(label="Убрать фотографию", required=False)
+class ItemForm(PlacementFields, PhotoForm):
     revision = forms.IntegerField(widget=forms.HiddenInput, initial=0)
 
     class Meta:
@@ -125,34 +157,9 @@ class ItemForm(PlacementFields, forms.ModelForm):
                 places=list(obj.allowed_places.values_list("pk", flat=True)),
                 revision=obj.catalog_revision,
             )
-        if not obj.photo:
-            self.fields.pop("remove_photo")
 
     def clean_revision(self):
         revision = self.cleaned_data["revision"]
         if self.instance.pk and revision != self.instance.catalog_revision:
             raise forms.ValidationError("Карточка изменилась. Откройте её заново.")
         return revision
-
-    def clean_picture(self):
-        file = self.cleaned_data.get("picture")
-        if not file:
-            return None
-        if file.size > 5 * 1024 * 1024:
-            raise forms.ValidationError("Максимальный размер файла — 5 МБ.")
-        try:
-            with Image.open(file, formats=["JPEG", "PNG", "WEBP"]) as image:
-                if image.width * image.height > 16_000_000:
-                    raise forms.ValidationError("Разрешение фотографии слишком велико.")
-                image.thumbnail((1024, 1024))
-                clean = ImageOps.exif_transpose(image).convert("RGB")
-                result = BytesIO()
-                clean.save(result, format="JPEG", quality=85)
-                return result.getvalue()
-        except (
-            UnidentifiedImageError,
-            OSError,
-            ValueError,
-            Image.DecompressionBombError,
-        ):
-            raise forms.ValidationError("Не удалось прочитать фотографию.")

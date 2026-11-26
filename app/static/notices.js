@@ -1,7 +1,35 @@
 const inbox = document.querySelector("#inbox");
+const popup = document.querySelector("#notice-popup");
+const storageKey = "notice-last-" + inbox.dataset.user;
+let last = 0;
+let pending = false;
+
+function show(notice) {
+  const card = document.createElement("article");
+  const title = document.createElement("strong");
+  title.textContent = notice.title;
+  const text = document.createElement("p");
+  text.textContent = notice.text;
+  const open = document.createElement("a");
+  open.href = inbox.href;
+  open.textContent = "Открыть уведомления";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "secondary";
+  close.textContent = "Закрыть";
+  close.onclick = () => card.remove();
+  card.append(title, text, open, close);
+  popup.append(card);
+}
+
 async function refresh() {
+  if (pending) return;
+  pending = true;
   try {
-    const response = await fetch(inbox.dataset.state, {cache:"no-store"});
+    try { last = Math.max(last, Number(localStorage.getItem(storageKey)) || 0); } catch {}
+    const url = new URL(inbox.dataset.state, location.href);
+    url.searchParams.set("after", last);
+    const response = await fetch(url, {cache: "no-store"});
     if (!response.ok) return;
     const state = await response.json();
     if (state.status !== inbox.dataset.status || state.limited !== (inbox.dataset.limited === "true")) {
@@ -9,8 +37,13 @@ async function refresh() {
       return;
     }
     inbox.textContent = state.unread ? "Уведомления (" + state.unread + ")" : "Уведомления";
-  } catch { /* The next poll refreshes the counter. */ }
+    for (const notice of state.notices) {
+      show(notice);
+      last = notice.id;
+      try { localStorage.setItem(storageKey, String(last)); } catch {}
+    }
+  } catch { /* Retry on the next poll. */ }
+  finally { pending = false; }
 }
 refresh();
-const timer = setInterval(refresh,10000);
-window.addEventListener("pagehide",()=>clearInterval(timer));
+setInterval(refresh, 10000);

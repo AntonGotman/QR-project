@@ -311,3 +311,21 @@ select[multiple] { min-height: 6em; }
   border-left: 3px solid #932c23;
   background: #fff2ef;
 }
+
+.card-facts dd { margin: 0 0 .75rem; font-size: 1.15rem; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; }
+.search select { min-height: 2.7rem; padding-inline: .65rem; background-color: white; }
+.search select option:checked { font-weight: bold; }
+.check-line { display: flex; gap: .6rem; align-items: center; }
+.check-line input { width: auto; margin: 0; }
+.event summary { cursor: pointer; font-weight: 600; }
+#notice-popup {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 5;
+  width: min(22rem, calc(100vw - 2rem)); max-height: 50vh; overflow: auto;
+}
+#notice-popup article {
+  margin-top: .5rem; padding: 1rem; background: white; border: 1px solid #84988f;
+  border-left: .3rem solid #16523e; border-radius: .6rem; overflow-wrap: anywhere;
+}
+#notice-popup button { margin-left: .8rem; }
+@media print { #notice-popup { display: none; } }

@@ -1,9 +1,8 @@
-<div class="sheet">{% for event in events %}<article class="event">
-<strong>{{ event.action }} · {{ event.subject }}</strong>
-<small>{{ event.created_at|date:"d.m.Y H:i:s T" }} · {{ event.actor.full_name }} · US {{ event.actor_id }}</small>
-{% if event.after.technical_label %}<p>{{ event.after.label }} · {{ event.after.technical_label }}{% if event.after.missing %} · Не найден{% endif %}{% if event.after.archived %} · Списан{% endif %}</p>
-{% elif event.sequence %}<p>{{ event.before.label }} → {{ event.after.label }}</p>{% else %}
-<details><summary>Сведения об изменении</summary><dl><dt>До</dt><dd>{{ event.before|default:"—" }}</dd><dt>После</dt><dd>{{ event.after }}</dd></dl></details>{% endif %}
+{% load history %}
+<div class="sheet">{% for event in events %}<details class="event">
+<summary>{% if event.action == "Создание · Карточка предмета" %}Создан{% elif event.action == "Создание · Место" %}Место создано{% else %}{{ event.action }}{% endif %}{% if not item %} · {{ event.subject }}{% endif %} · <time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d.m.Y, H:i" }}</time></summary>
+<p>{{ event.actor.full_name }} · US {{ event.actor_id }}</p>
+<dl>{% for label,old,new in event|changes %}<dt>{{ label }}</dt><dd>{% if event.before %}{{ old }} → {% endif %}{{ new }}</dd>{% endfor %}</dl>
 {% if event.transfer_id %}<small>Передача {{ event.transfer_id }}</small>{% endif %}
 {% if event.reason %}<p>Основание: {{ event.reason }}</p>{% endif %}
-</article>{% empty %}<p>Записей пока нет.</p>{% endfor %}</div>
+</details>{% empty %}<p>Записей пока нет.</p>{% endfor %}</div>

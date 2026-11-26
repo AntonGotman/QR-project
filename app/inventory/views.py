@@ -45,7 +45,7 @@ def items():
     return (
         Item.objects.filter(archived=False)
         .select_related("place", "holder", "category", "period")
-        .defer("photo")
+        .defer("photo", "place__photo")
     )
 
 
@@ -56,7 +56,7 @@ def search(request):
     place = request.GET.get("place", "")
     state = request.GET.get("state", "")
     results = items()
-    locations = Place.objects.select_related("kind")
+    locations = Place.objects.select_related("kind").defer("photo")
     number = re.fullmatch(r"(?:(П|М)-)?([1-9][0-9]{0,17})", query.upper())
     if number:
         prefix, pk = number.groups()
@@ -79,6 +79,8 @@ def search(request):
         results = results.filter(holder__isnull=False)
     elif state == "unavailable":
         results = results.exclude(available)
+    elif state:
+        return HttpResponseBadRequest("Неизвестный фильтр.")
     if category or place or state:
         locations = locations.none()
     return render(
@@ -88,7 +90,8 @@ def search(request):
             "items": results.order_by("name", "pk"),
             "locations": locations.order_by("name", "pk"),
             "categories": Category.objects.order_by("name"),
-            "places": Place.objects.order_by("name"),
+            "places": Place.objects.only("pk", "name").order_by("name"),
+            "searched": bool(query or category or place or state),
             "query": query,
             "category": category,
             "place": place,
@@ -136,10 +139,17 @@ def journal(request):
 @worker_only
 def place_view(request, pk):
     place = get_object_or_404(Place.objects.select_related("kind"), pk=pk)
+    context = {"place": place, "items": items().filter(place=place).order_by("name", "pk")}
+    if request.user.can_manage:
+        # Existing catalog events identify places through their permanent М-number.
+        context["events"] = Event.objects.select_related("actor").filter(
+            Q(action__in=["Создание · Место", "Изменение · Место"], subject__endswith=f" · М-{pk}")
+            | Q(before__place=pk) | Q(after__place=pk)
+        )
     return render(
         request,
         "inventory/place.html",
-        {"place": place, "items": items().filter(place=place).order_by("name", "pk")},
+        context,
     )
 
 
@@ -228,9 +238,10 @@ def item_view(request, pk):
 
 
 @worker_only
-def picture(request, pk):
+def picture(request, pk, entity="item"):
+    records = Place.objects.all() if entity == "place" else Item.objects.filter(archived=False)
     photo = (
-        Item.objects.filter(pk=pk, archived=False)
+        records.filter(pk=pk)
         .values_list("photo", flat=True)
         .first()
     )

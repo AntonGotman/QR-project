@@ -32,13 +32,21 @@ def notice_state(request):
     if not request.user.is_authenticated:
         return JsonResponse({"active": False}, status=401)
     u = request.user
+    unread = u.notices.filter(acknowledged_at=None)
+    if u.status != User.Status.ACTIVE:
+        unread = unread.none()
+    cursor = request.GET.get("after", "0")
+    if not cursor.isascii() or not cursor.isdigit() or len(cursor) > 19:
+        return HttpResponseBadRequest()
+    new = unread.filter(pk__gt=int(cursor)).order_by("pk")[:5]
     return JsonResponse(
         {
             "status": u.status,
             "limited": u.finish_required,
-            "unread": u.notices.filter(acknowledged_at=None).count()
-            if u.status == User.Status.ACTIVE
-            else 0,
+            "unread": unread.count(),
+            "notices": [
+                {"id": n.pk, "title": n.get_kind_display(), "text": n.text} for n in new
+            ],
         }
     )
 

@@ -66,7 +66,7 @@ def index(request):
             "audits": Stocktake.objects.defer("snapshot", "pdf", "baseline").order_by(
                 "-pk"
             ),
-            "places": Place.objects.order_by("name", "pk"),
+            "places": Place.objects.defer("photo").order_by("name", "pk"),
             "error": error,
         },
         status=409 if error else 200,

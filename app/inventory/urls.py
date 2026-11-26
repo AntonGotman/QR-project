@@ -15,6 +15,7 @@ urlpatterns = [
     path("items/<int:pk>/", views.item_view, name="item"),
     path("items/<int:pk>/photo/", views.picture, name="picture"),
     path("items/<int:pk>/action/", views.prepare, name="prepare"),
+    path("places/<int:pk>/photo/", views.picture, {"entity": "place"}, name="place_photo"),
     path("places/<int:pk>/", views.place_view, name="place"),
     path("movement/confirm/", views.confirmation, name="confirmation"),
     path("movement/<uuid:key>/", views.receipt, name="receipt"),

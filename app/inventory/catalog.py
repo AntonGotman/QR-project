@@ -27,7 +27,13 @@ def describe(obj):
     if isinstance(obj, Category):
         return {"name": obj.name, "parent": obj.parent_id}
     if isinstance(obj, Place):
-        return {"name": obj.name, "kind": obj.kind.name, "zone": obj.is_zone}
+        return {
+            "name": obj.name,
+            "kind": obj.kind.name,
+            "zone": obj.is_zone,
+            "description": obj.description,
+            "photo": sha256(bytes(obj.photo)).hexdigest() if obj.photo else None,
+        }
     return {
         "name": obj.name,
         "kind": obj.kind,
@@ -44,7 +50,7 @@ def directory(request):
         request,
         "inventory/directory.html",
         {
-            "places": Place.objects.select_related("kind").order_by("name"),
+            "places": Place.objects.select_related("kind").defer("photo").order_by("name"),
             "categories": Category.objects.select_related("parent").order_by("name"),
         },
     )
@@ -78,11 +84,12 @@ def edit(request, entity, pk=None):
             obj.kind, _ = PlaceType.objects.get_or_create(
                 name=form.cleaned_data["type_name"].strip()
             )
-        if entity == "item":
+        if entity in ("item", "place"):
             if form.cleaned_data.get("remove_photo"):
                 obj.photo = None
             if form.cleaned_data["picture"]:
                 obj.photo = form.cleaned_data["picture"]
+        if entity == "item":
             set_rules(obj, form.rules())
         else:
             obj.save()
@@ -99,7 +106,7 @@ def edit(request, entity, pk=None):
         if entity in ("item", "place"):
             return redirect(entity, pk=obj.pk)
         return redirect("directory")
-    return render(request, "inventory/edit.html", {"form": form, "title": title})
+    return render(request, "inventory/edit.html", {"form": form, "title": title, "object": obj, "entity": entity})
 
 
 @manager_only

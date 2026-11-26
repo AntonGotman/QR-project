@@ -32,6 +32,8 @@ class PlaceType(models.Model):
 
 
 class Place(models.Model):
+    description = models.TextField("Описание", blank=True, default="")
+    photo = models.BinaryField(null=True)
     name = models.CharField("Название", max_length=150)
     kind = models.ForeignKey(PlaceType, on_delete=models.PROTECT)
     is_zone = models.BooleanField("Зона сдачи администратору", default=False)

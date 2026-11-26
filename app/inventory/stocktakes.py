@@ -57,7 +57,7 @@ def open_stocktake(actor_id, title, note, place_ids=None):
     actor = catalog_manager(actor_id)
     if not title.strip() or len(title) > 150 or len(note) > 240:
         raise Conflict("Укажите название до 150 символов и примечание до 240 символов.")
-    places = Place.objects.order_by("pk")
+    places = Place.objects.defer("photo").order_by("pk")
     if place_ids is not None:
         places = places.filter(pk__in=place_ids)
     scope = {str(p.pk): str(p) for p in places}

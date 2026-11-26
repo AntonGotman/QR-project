@@ -5,7 +5,11 @@
 {% if user.can_manage %}<nav class="filters"><a href="{% url 'label_item' item.pk %}">Печать метки</a><a href="{% url 'edit_item' item.pk %}">Изменить карточку</a></nav>{% endif %}
 <div class="grid"><section class="sheet">
 <span class="state">{{ item.get_kind_display }}</span>
-<h2>{{ item.position }}</h2><p>{{ item.get_technical_display }}{% if item.missing %} · Не найден{% endif %}</p>
+<dl class="card-facts">
+{% if item.holder %}<dt>Держатель</dt><dd>{{ item.holder.full_name }} · US {{ item.holder_id }}</dd>
+{% else %}<dt>Место</dt><dd>{% if item.place %}{{ item.place }}{% else %}Не назначено{% endif %}</dd>{% endif %}
+<dt>Техническое состояние</dt><dd>{{ item.get_technical_display }}</dd>
+{% if item.missing %}<dt>Наличие</dt><dd>Не найден на месте</dd>{% endif %}</dl>
 {% if has_photo %}<img class="photo" src="{% url 'picture' item.pk %}" alt="{{ item.name }}">{% endif %}
 {% if item.category %}<p>Категория · {{ item.category }}</p>{% endif %}
 {% if item.description %}{{ item.description|linebreaks }}{% endif %}
