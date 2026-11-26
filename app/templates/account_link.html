@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="sheet narrow">
+  <h1>{{ title }}</h1>
+  {% if checking %}
+    <p role="status">Проверяем ссылку…</p>
+    <noscript>Для проверки ссылки включите JavaScript и снова откройте письмо.</noscript>
+    <form id="link-check" method="post" hidden>
+      {% csrf_token %}
+      <input type="hidden" name="token">
+      <input type="hidden" name="action" value="check">
+    </form>
+    <script src="{% static 'confirm.js' %}" defer></script>
+  {% else %}
+    <p>Откройте последнюю ссылку из письма или обратитесь к администратору за новой.</p>
+    <a href="{% url 'login' %}">Перейти ко входу</a>
+  {% endif %}
+</section>
+{% endblock %}

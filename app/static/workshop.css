@@ -291,3 +291,17 @@ select[multiple] { min-height: 6em; }
   .mobile-nav { display: flex; justify-content: space-evenly; position: fixed; bottom: 0; left: 0; right: 0; background: #183c33; padding: .65rem .3rem; z-index: 1; }
   body:has(.mobile-nav) main { padding-bottom: 6rem; }
 }
+
+.account-field {
+  margin-block: 1rem;
+}
+.account-field input[aria-invalid="true"] {
+  border-color: #932c23;
+}
+.account-form .errorlist {
+  margin: .4rem 0;
+  padding-inline-start: 1.3rem;
+}
+.account-field .helptext {
+  margin-top: .35rem;
+}

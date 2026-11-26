@@ -72,8 +72,17 @@ class RegistrationForm(ProfileForm):
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
 
+    password_confirmation = forms.CharField(
+        label="Повторите пароль",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+
     def clean(self):
         values = super().clean()
+        confirmation = values.get("password_confirmation")
+        if confirmation and "password" in values and confirmation != values["password"]:
+            self.add_error("password_confirmation", "Пароли различаются. Повторите первый пароль.")
         if "password" in values:
             try:
                 validate_password(

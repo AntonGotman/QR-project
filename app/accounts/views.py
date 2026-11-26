@@ -75,6 +75,7 @@ def register(request):
                 created_at__lt=timezone.now() - timedelta(days=1)
             ).delete()
             data = dict(form.cleaned_data)
+            data.pop("password_confirmation")
             data["password"] = make_password(data["password"])
             application = Registration.objects.create(**data)
             request.session["application"] = str(application.pk)
@@ -116,7 +117,7 @@ def verify(request):
             ):
                 row.attempts += 1
                 row.save(update_fields=["attempts"])
-                form.add_error("code", "Код не подошёл.")
+                form.add_error("code", "Код не подошёл. Проверьте код в последнем письме и введите его снова.")
             else:
                 try:
                     with transaction.atomic():

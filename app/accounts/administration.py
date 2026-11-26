@@ -161,22 +161,27 @@ def link(request, kind):
     if kind not in ("reset", "email"):
         return HttpResponseBadRequest()
     title = "Новый пароль" if kind == "reset" else "Подтвердить новый адрес"
-    form = SetPasswordForm(None) if kind == "reset" else None
-    if request.method == "POST":
-        token = request.POST.get("token", "")
-        try:
-            pk, purpose, nonce = signing.loads(
-                token, salt="account-link", max_age=settings.PASSWORD_RESET_TIMEOUT
-            )
-        except signing.BadSignature:
-            return HttpResponseBadRequest(
-                "Ссылка недействительна или истекла. Обратитесь к администратору."
-            )
-        user = get_object_or_404(User.objects.select_for_update(), pk=pk)
-        if purpose != kind or not constant_time_compare(
-            getattr(user, kind + "_nonce"), digest(kind, nonce)
-        ):
-            return HttpResponseBadRequest("Ссылка уже использована или заменена.")
+    if request.method == "GET":
+        return render(request, "account_link.html", {"title": title, "checking": True})
+
+    token = request.POST.get("token", "")
+    user = None
+    try:
+        pk, purpose, nonce = signing.loads(
+            token, salt="account-link", max_age=settings.PASSWORD_RESET_TIMEOUT
+        )
+    except signing.BadSignature:
+        pass
+    else:
+        if purpose == kind:
+            user = User.objects.select_for_update().filter(pk=pk).first()
+            if user and not constant_time_compare(getattr(user, kind + "_nonce"), digest(kind, nonce)):
+                user = None
+    if user is None:
+        return render(request, "account_link.html", {"title": "Ссылка недействительна"}, status=400)
+
+    form = SetPasswordForm(user) if kind == "reset" else None
+    if request.POST.get("action") != "check":
         if kind == "reset":
             form = SetPasswordForm(user, request.POST)
             if form.is_valid():

@@ -1,5 +1,4 @@
-const tokenField = document.querySelector('[name="token"]');
-if (location.hash.length > 1) {
-  tokenField.value = location.hash.slice(1);
-  history.replaceState(null, "", location.pathname);
-}
+const form = document.querySelector("#link-check");
+form.elements.token.value = location.hash.slice(1);
+history.replaceState(null, "", location.pathname);
+form.requestSubmit();

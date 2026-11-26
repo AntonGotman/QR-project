@@ -35,11 +35,19 @@ class AccessTests(TestCase):
         cls.data = {
             "username": " ALICE ",
             "password": "Telescope-821-Blue",
+            "password_confirmation": "Telescope-821-Blue",
             "email": "Alice@Example.Test",
             "full_name": "Анна Мирова",
             "birth_date": "2000-02-18",
             "position": "",
         }
+
+    def test_registration_requires_matching_passwords(self):
+        for confirmation in ("", "different"):
+            response = self.client.post(reverse("register"), {**self.data, "password_confirmation": confirmation})
+            self.assertIn("password_confirmation", response.context["form"].errors)
+        self.assertFalse(Registration.objects.exists())
+        self.assertEqual(len(mail.outbox), 0)
 
     def apply(self):
         response = self.client.post(reverse("register"), self.data)
@@ -183,9 +191,14 @@ class AccessTests(TestCase):
         }
         endpoint = reverse("link", args=["reset"])
         guest = Client()
+        check = {"token": token, "action": "check"}
+        self.assertNotContains(guest.get(endpoint), 'name="new_password1"')
+        self.assertContains(guest.post(endpoint, check), 'name="new_password1"')
         with self.settings(PASSWORD_RESET_TIMEOUT=-1):
+            self.assertNotContains(guest.post(endpoint, check), 'name="new_password1"', status_code=400)
             self.assertEqual(guest.post(endpoint, payload).status_code, 400)
         self.assertRedirects(guest.post(endpoint, payload), reverse("login"))
+        self.assertNotContains(guest.post(endpoint, check), 'name="new_password1"', status_code=400)
         self.assertEqual(guest.post(endpoint, payload).status_code, 400)
         self.assertEqual(self.client.get(reverse("profile")).status_code, 302)
         self.assertTrue(
@@ -204,6 +217,9 @@ class AccessTests(TestCase):
         tokens = [m.body.split("#")[1].split()[0] for m in mail.outbox[-2:]]
         guest = Client()
         self.assertEqual(guest.post(endpoint, {"token": tokens[0]}).status_code, 400)
+        self.assertEqual(guest.post(endpoint, {"token": tokens[1], "action": "check"}).status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual(user.email, "alice@example.test")
         self.assertEqual(guest.post(endpoint, {"token": tokens[1]}).status_code, 302)
         user.refresh_from_db()
         self.assertEqual(user.email, "new@example.test")
