@@ -2,13 +2,33 @@
 <header class="page-heading"><h1>{% tr "Мой профиль" %}</h1></header>
 {% if user.status == "waiting" %}<section class="sheet profile-alert"><p>{% tr "Почта подтверждена. Покажите администратору персональную метку или сообщите US для активации профиля." %}</p></section>{% elif user.block_reason %}<p class="notice profile-alert">{% tr "Причина блокировки:" %} {{ user.block_reason }}</p>{% elif user.status == "active" and user.finish_required %}<p class="notice profile-alert">{% tr "Требуется завершить работу. Доступны возврат собственных предметов и предусмотренное правилами оформление находок и сдачи." %}</p>{% endif %}
 <div class="grid profile-grid"><section class="sheet label profile-qr"><h2>{% tr "Персональная метка" %}</h2><img src="{% url 'personal_qr' %}" alt="Персональный QR пользователя {{ user.us }}" width="200" height="200"><strong>US {{ user.us }}</strong><p class="muted">{% tr "Покажите метку для идентификации" %}</p></section><section class="sheet profile-facts">
-<div class="profile-identity">{% if has_avatar %}<img class="avatar" src="{% url 'avatar' user.pk %}" alt="{% tr "Фото сотрудника" %}">{% endif %}<div class="profile-name"><h2>{{ user.full_name }}</h2><span class="state {% if user.status == 'blocked' %}state-blocked{% elif user.status == 'waiting' %}state-problem{% else %}state-ready{% endif %}">{{ user.get_status_display|ui }}</span></div></div>
-{% if user.status != "blocked" %}<details {% if avatar_form.errors %}open{% endif %}><summary>{% tr "Изменить фото" %}</summary>
-<form method="post" enctype="multipart/form-data">{% csrf_token %}{% localize_form avatar_form %}{{ avatar_form.as_div }}
-<img id="avatar-preview" class="avatar" hidden alt="{% tr "Предпросмотр выбранного фото" %}">
-<button>{% tr "Сохранить фото" %}</button></form>
-{% if has_avatar %}<form method="post">{% csrf_token %}<button class="secondary" name="action" value="remove_avatar">{% tr "Удалить фото" %}</button></form>{% endif %}
-</details><script defer src="{% static 'avatar.js' %}"></script>{% endif %}<dl>
+<div class="profile-identity">
+  <div class="profile-avatar">
+    {% if has_avatar %}<img id="avatar-current" class="avatar" src="{% url 'avatar' user.pk %}" alt="{% tr "Фото сотрудника" %}">{% else %}
+    <span id="avatar-current" class="avatar-placeholder" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span>{% endif %}
+    {% if user.status != "blocked" %}<img id="avatar-preview" class="avatar" hidden alt="{% tr "Предпросмотр выбранного фото" %}">{% endif %}
+  </div>
+  <div class="profile-name"><h2>{{ user.full_name }}</h2><span class="state {% if user.status == 'blocked' %}state-blocked{% elif user.status == 'waiting' %}state-problem{% else %}state-ready{% endif %}">{{ user.get_status_display|ui }}</span></div>
+</div>
+{% if user.status != "blocked" %}
+<div class="avatar-editor" id="avatar-editor">
+  <form id="avatar-upload" method="post" enctype="multipart/form-data">
+    {% csrf_token %}{% localize_form avatar_form %}
+    <div class="avatar-native">{{ avatar_form.picture.label_tag }}{{ avatar_form.picture }}</div>
+    <div class="avatar-actions">
+      <button type="button" id="avatar-choose" class="secondary avatar-choose" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg>{% if has_avatar %}{% tr "Изменить фото" %}{% else %}{% tr "Выбрать фото" %}{% endif %}</button>
+      <button type="submit" id="avatar-save">{% tr "Сохранить фото" %}</button>
+      <button type="button" id="avatar-cancel" class="secondary" hidden>{% tr "Отмена" %}</button>
+    </div>
+    <p class="muted avatar-hint">{{ avatar_form.picture.help_text|ui }}</p>
+    <p class="muted avatar-pending" id="avatar-pending" role="status" hidden>{% tr "Новое фото не сохранено." %}</p>
+    {% if avatar_form.picture.errors %}<ul class="errorlist" id="avatar-server-errors">{% for error in avatar_form.picture.errors %}<li>{{ error|ui }}</li>{% endfor %}</ul>{% endif %}
+    <p class="avatar-error" id="avatar-error" role="alert" hidden></p>
+  </form>
+  {% if has_avatar %}<form method="post" id="avatar-remove">{% csrf_token %}<button type="submit" class="avatar-remove secondary" name="action" value="remove_avatar"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>{% tr "Удалить фото" %}</button></form>{% endif %}
+</div>
+<script defer src="{% static 'avatar.js' %}"></script>
+{% endif %}<dl>
 <dt>{% tr "Логин" %}</dt><dd>{{ user.username }}</dd><dt>{% tr "Почта" %}</dt><dd>{{ user.email }}</dd>
 {% if user.birth_date %}<dt>{% tr "Дата рождения" %}</dt><dd>{{ user.birth_date }}</dd>{% endif %}
 {% if user.position %}<dt>{% tr "Должность" %}</dt><dd>{{ user.position }}</dd>{% endif %}

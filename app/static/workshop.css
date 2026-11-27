@@ -292,8 +292,6 @@ select[multiple] { min-height: 6em; }
   .paper-label { margin: 0; break-inside: avoid; print-color-adjust: exact; }
 }
 @media (max-width: 650px) {
-  .mobile-nav { display: flex; justify-content: space-evenly; position: fixed; bottom: 0; left: 0; right: 0; background: #183c33; padding: .65rem .3rem; z-index: 1; }
-  body:has(.mobile-nav) main { padding-bottom: 6rem; }
 }
 
 .account-field {

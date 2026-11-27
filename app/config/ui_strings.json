@@ -679,6 +679,10 @@
   "Почта временно недоступна. Нажмите «Отправить код повторно».": "Email temporarily unavailable. Request a new code.",
   "Обращение отправлено.": "Notice sent.",
   "ru": "en",
-  "Быстрая навигация": "Quick navigation",
-  "Доступ": "Access"
+  "Доступ": "Access",
+  "Новое фото не сохранено.": "New photo not saved.",
+  "Максимальный размер файла — 5 МБ.": "Maximum file size is 5 MB.",
+  "Выберите JPEG, PNG или WebP.": "Choose a JPEG, PNG or WebP image.",
+  "Разрешение фотографии слишком велико.": "Image resolution is too large.",
+  "Не удалось прочитать фотографию.": "Unable to read the photo."
 }

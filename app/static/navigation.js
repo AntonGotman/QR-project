@@ -4,7 +4,6 @@
   if (!toggle || !nav) return;
   const header = toggle.closest(".app-header");
   const main = document.getElementById("main-content");
-  const bottom = document.getElementById("bottom-nav");
   const desktop = window.matchMedia("(min-width: 900px)");
   const root = document.documentElement;
   const body = document.body;
@@ -42,7 +41,6 @@
     header.classList.toggle("nav-open", open);
     nav.inert = !desktop.matches && !open;
     if (main) main.inert = open;
-    if (bottom) bottom.inert = open;
     if (!open) unlockPage();
   }
   function isOpen() { return toggle.getAttribute("aria-expanded") === "true"; }

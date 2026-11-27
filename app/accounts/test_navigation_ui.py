@@ -78,33 +78,25 @@ class IndigoNavigationTests(TestCase):
             self.assertContains(self.client.get(reverse("profile")), f'action="{reverse("logout")}"')
             self.assertRedirects(self.client.post(reverse("logout")), reverse("login"))
 
-    def test_mobile_quick_nav_permissions_and_active_page(self):
-        self.assertNotContains(self.client.get(reverse("login")), 'id="bottom-nav"')
+    def test_no_bottom_navigation(self):
         self.client.force_login(self.person)
-        def quick_nav(response):
-            return response.content.decode().split('id="bottom-nav"', 1)[1].split("</nav>", 1)[0]
-        for staff in (False, True):
-            self.person.is_staff = staff
-            self.person.save(update_fields=["is_staff"])
-            response = self.client.get(reverse("scanner"), HTTP_ACCEPT_LANGUAGE="ru")
-            panel = quick_nav(response)
-            for name in ("workspace", "mine", "scanner", "notices", "profile"):
-                self.assertIn(f'href="{reverse(name)}"', panel)
-            for name in ("overview", "people", "transfers", "ui_settings"):
-                self.assertNotIn(f'href="{reverse(name)}"', panel)
-            self.assertIn('aria-current="page"', panel)
-            self.assertEqual(panel.count('aria-current="page"'), 1)
-            self.assertIn('id="bottom-unread"', panel)
+        for page in ("profile", "workspace", "scanner"):
+            response = self.client.get(reverse(page))
+            self.assertNotContains(response, 'id="bottom-nav"')
+            self.assertNotContains(response, "has-bottom-nav")
             self.assertContains(response, 'id="app-nav"')
-        self.person.finish_required = True
-        self.person.save(update_fields=["finish_required"])
-        panel = quick_nav(self.client.get(reverse("profile")))
-        self.assertNotIn(f'href="{reverse("workspace")}"', panel)
-        self.assertIn(f'href="{reverse("scanner")}"', panel)
-        for status in (User.Status.WAITING, User.Status.BLOCKED):
-            self.person.status = status
-            self.person.save(update_fields=["status"])
-            self.assertNotContains(self.client.get(reverse("profile")), 'id="bottom-nav"')
+
+    def test_avatar_editor_is_available_only_to_permitted_users(self):
+        self.client.force_login(self.person)
+        response = self.client.get(reverse("profile"))
+        for control in ("avatar-current", "avatar-choose", "avatar-preview", "avatar-save", "avatar-cancel"):
+            self.assertContains(response, f'id="{control}"')
+        self.assertContains(response, 'enctype="multipart/form-data"')
+        self.person.status = User.Status.BLOCKED
+        self.person.save(update_fields=["status"])
+        response = self.client.get(reverse("profile"))
+        self.assertNotContains(response, 'id="avatar-upload"')
+        self.assertNotContains(response, 'id="avatar-choose"')
 
     def test_profile_status_is_shown_once(self):
         self.client.force_login(self.person)
