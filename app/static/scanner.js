@@ -9,7 +9,25 @@ const device = reader.querySelector("#camera-device");
 const torch = reader.querySelector("#camera-torch");
 const feedback = reader.querySelector("#feedback");
 const retry = reader.querySelector("#server-photo");
-const photoButtons = ["#take-photo", "#choose-photo"].map(id => reader.querySelector(id));
+const photoButtons = [reader.querySelector("#choose-photo")];
+const cameraStatus = reader.querySelector("#camera-status");
+const torchLabel = reader.querySelector("#torch-label");
+const modes = [...preview.querySelectorAll("[data-camera-mode]")];
+let cameraMode = "photo";
+const photoHint = "Наведите камеру на одну метку и нажмите кнопку съёмки.";
+function setFeedback(message) {
+  if (feedback.textContent !== message) feedback.textContent = message;
+  if (cameraStatus.textContent !== message) cameraStatus.textContent = message;
+}
+function setMode(mode) {
+  cameraMode = mode;
+  modes.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.cameraMode === mode)));
+  if (camera?.ready && !camera.capturing) {
+    setFeedback(mode === "auto" ? liveHint : photoHint);
+    if (mode === "auto" && camera.autoFailed) { camera.autoFailed = false; autoScan(camera); }
+  }
+}
+modes.forEach(button => button.addEventListener("click", () => setMode(button.dataset.cameraMode)));
 const liveHint = "Наведите камеру на одну метку. Код распознаётся автоматически.";
 const MAX_PHOTO = 16 * 1024 * 1024;
 let camera = null;
@@ -81,7 +99,8 @@ function clearFallback() {
 }
 
 function syncControls() {
-  const busy = Boolean(operation) || submitted;
+  const busy = Boolean(operation) || submitted || Boolean(camera?.capturing);
+  modes.forEach(button => { button.disabled = busy; });
   start.disabled = busy;
   capture.disabled = busy || !camera?.ready;
   device.disabled = busy;
@@ -100,11 +119,15 @@ function stopCamera() {
   }
   video.pause();
   video.srcObject = null;
+  start.hidden = false;
+  if (preview.open) preview.close();
   preview.hidden = true;
+  document.body.classList.remove("qr-camera-open");
   choice.hidden = true;
   torch.hidden = true;
   torch.setAttribute("aria-pressed", "false");
-  torch.textContent = "Включить фонарик";
+  torch.setAttribute("aria-label", "Включить фонарик");
+  torchLabel.textContent = "Фонарик";
   start.hidden = false;
   syncControls();
 }
@@ -114,7 +137,7 @@ function submitCode(code) {
   submitted = true;
   clearFallback();
   stopCamera();
-  feedback.textContent = "QR-код прочитан.";
+  setFeedback("QR-код прочитан.");
   form.elements.code.value = code;
   form.requestSubmit();
 }
@@ -135,23 +158,32 @@ function drawFrame(source, canvas, limit) {
 
 async function autoScan(session) {
   try {
-    session.engine = await makeEngine(session);
-    if (camera !== session || !session.engine) return;
     const canvas = document.createElement("canvas");
     let frame = 0;
     while (camera === session && !submitted) {
-      if (!operation && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
-          drawFrame(video, canvas, ++frame % 5 === 0 ? 1920 : 1280)) {
-        const result = await detect(canvas, session.engine);
-        if (camera !== session || operation) return;
-        if (result.multiple) feedback.textContent = "В кадре несколько QR-кодов. Оставьте одну метку.";
-        else if (result.code) { submitCode(result.code); return; }
-        else feedback.textContent = liveHint;
+      if (cameraMode === "auto" && !session.capturing && !operation && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+        if (!session.engine) session.engine = await makeEngine(session);
+        if (camera !== session || !session.engine) return;
+        if (cameraMode !== "auto" || session.capturing) continue;
+        if (drawFrame(video, canvas, ++frame % 5 === 0 ? 1920 : 1280)) {
+          const result = await detect(canvas, session.engine);
+          if (camera !== session) return;
+          if (cameraMode !== "auto" || session.capturing || operation) continue;
+          if (result.multiple) setFeedback("В кадре несколько QR-кодов. Оставьте одну метку.");
+          else if (result.code) { submitCode(result.code); return; }
+          else setFeedback(liveHint);
+        }
       }
       await new Promise(resolve => setTimeout(resolve, 120));
     }
   } catch {
-    if (camera === session) feedback.textContent = "Автосканирование недоступно. Снимите кадр или выберите фото.";
+    if (camera === session) {
+      setMode("photo");
+      setFeedback("Автосканирование недоступно. Нажмите кнопку съёмки.");
+      if (session.engine) { session.engine.cancelled = true; session.engine.worker?.terminate(); session.engine = null; }
+      // Keep the camera usable; a new automatic mode can retry on a fresh decoder.
+      session.autoFailed = true;
+    }
   }
 }
 
@@ -179,15 +211,16 @@ async function openCamera(deviceId) {
   stopCamera();
   clearFallback();
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    feedback.textContent = "Для живой камеры нужен HTTPS (или localhost). Можно сфотографировать метку или выбрать фото.";
+    setFeedback("Для живой камеры нужен HTTPS (или localhost). Можно сфотографировать метку или выбрать фото.");
     return;
   }
   const session = {};
   camera = session;
-  start.hidden = true;
   preview.hidden = false;
-  feedback.textContent = "Подключаем камеру…";
+  setFeedback("Подключаем камеру…");
   try {
+    preview.showModal();
+    document.body.classList.add("qr-camera-open");
     const constraints = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" } };
     if (!deviceId && preferredCamera) constraints.advanced = [{ deviceId: { exact: preferredCamera } }];
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -199,7 +232,7 @@ async function openCamera(deviceId) {
     track.addEventListener("ended", () => {
       if (camera !== session) return;
       stopCamera();
-      feedback.textContent = "Камера отключилась. Подключите её снова или выберите фото.";
+      setFeedback("Камера отключилась. Подключите её снова или выберите фото.");
     });
     const capabilities = track.getCapabilities?.() || {};
     if (capabilities.focusMode?.includes("continuous")) {
@@ -217,13 +250,13 @@ async function openCamera(deviceId) {
       try { sessionStorage.setItem("qr-camera-device", deviceId); } catch {}
     }
     syncControls();
-    feedback.textContent = liveHint;
+    setMode(cameraMode);
     autoScan(session);
     listCameras(session, track).catch(() => {});
   } catch (error) {
     if (camera !== session) return;
     stopCamera();
-    feedback.textContent = cameraError(error);
+    setFeedback(cameraError(error));
   }
 }
 
@@ -238,9 +271,10 @@ torch.addEventListener("click", async () => {
     if (camera !== session) return;
     session.torchOn = enabled;
     torch.setAttribute("aria-pressed", String(enabled));
-    torch.textContent = enabled ? "Выключить фонарик" : "Включить фонарик";
+    torchLabel.textContent = enabled ? "Фонарик вкл." : "Фонарик";
+    torch.setAttribute("aria-label", enabled ? "Выключить фонарик" : "Включить фонарик");
   } catch {
-    if (camera === session) feedback.textContent = "Фонарик недоступен на этой камере.";
+    if (camera === session) setFeedback("Фонарик недоступен на этой камере.");
   } finally {
     session.torchBusy = false;
     syncControls();
@@ -265,18 +299,18 @@ async function readPhoto(photo) {
   stopCamera();
   clearFallback();
   if (photo.size > MAX_PHOTO) {
-    feedback.textContent = "Фото больше 16 МБ. Обрежьте снимок вокруг метки.";
+    setFeedback("Фото больше 16 МБ. Обрежьте снимок вокруг метки.");
     return;
   }
   const job = {};
   operation = job;
   syncControls();
-  feedback.textContent = "Распознаём фото на устройстве…";
+  setFeedback("Распознаём фото на устройстве…");
   try {
     const image = await loadImage(photo);
     if (job.cancelled) return;
     if (image.naturalWidth * image.naturalHeight > 50_000_000) {
-      feedback.textContent = "Разрешение больше 50 Мп. Обрежьте снимок вокруг метки.";
+      setFeedback("Разрешение больше 50 Мп. Обрежьте снимок вокруг метки.");
       return;
     }
     job.engine = await makeEngine(job);
@@ -287,7 +321,7 @@ async function readPhoto(photo) {
       const result = await detect(canvas, job.engine);
       if (job.cancelled || operation !== job) return;
       if (result.multiple) {
-        feedback.textContent = "На фото несколько QR-кодов. Оставьте одну метку.";
+        setFeedback("На фото несколько QR-кодов. Оставьте одну метку.");
         return;
       }
       if (result.code) { submitCode(result.code); return; }
@@ -298,7 +332,7 @@ async function readPhoto(photo) {
     if (!job.cancelled && operation === job) {
       pendingPhoto = photo;
       retry.hidden = false;
-      feedback.textContent = "Не удалось распознать фото на устройстве. Выберите другой снимок или разрешите обработку на сервере.";
+      setFeedback("Не удалось распознать фото на устройстве. Выберите другой снимок или разрешите обработку на сервере.");
     }
   } finally {
     if (job.engine) job.engine.cancelled = true;
@@ -314,7 +348,7 @@ retry.addEventListener("click", async () => {
   const job = { controller: new AbortController() };
   operation = job;
   syncControls();
-  feedback.textContent = "Отправляем фото на сервер для распознавания…";
+  setFeedback("Отправляем фото на сервер для распознавания…");
   const timeout = setTimeout(() => job.controller.abort(), 60000);
   try {
     const data = new FormData();
@@ -329,9 +363,9 @@ retry.addEventListener("click", async () => {
     if (operation === job && !job.cancelled) submitCode(result.code);
   } catch (error) {
     if (!job.cancelled && operation === job) {
-      feedback.textContent = error instanceof TypeError || error instanceof SyntaxError || error.name === "AbortError"
+      setFeedback(error instanceof TypeError || error instanceof SyntaxError || error.name === "AbortError"
         ? "Не удалось получить ответ сервера. Проверьте связь и повторите."
-        : error.message;
+        : error.message);
     }
   } finally {
     clearTimeout(timeout);
@@ -345,7 +379,7 @@ function selectPhoto(buttonId, inputId) {
   reader.querySelector(buttonId).addEventListener("click", () => {
     stopCamera();
     clearFallback();
-    feedback.textContent = "";
+    setFeedback("");
     input.value = "";
     input.click();
   });
@@ -356,24 +390,34 @@ function selectPhoto(buttonId, inputId) {
   });
 }
 
-selectPhoto("#take-photo", "#native-photo");
 selectPhoto("#choose-photo", "#photo-file");
-start.addEventListener("click", () => openCamera());
+start.addEventListener("click", () => { setMode("photo"); openCamera(); });
 device.addEventListener("change", () => openCamera(device.value));
-reader.querySelector("#stop-camera").addEventListener("click", () => {
+function closeCamera() {
   stopCamera();
-  feedback.textContent = "Камера выключена.";
-});
+  setFeedback("Камера выключена.");
+}
+reader.querySelector("#stop-camera").addEventListener("click", closeCamera);
+preview.addEventListener("cancel", event => { event.preventDefault(); closeCamera(); });
 capture.addEventListener("click", () => {
-  if (submitted || operation) return;
+  const session = camera;
+  if (!session?.ready || session.capturing || submitted || operation) return;
   const canvas = document.createElement("canvas");
   if (!drawFrame(video, canvas, 3200)) {
-    feedback.textContent = "Кадр ещё не готов. Попробуйте ещё раз.";
+    setFeedback("Кадр ещё не готов. Попробуйте ещё раз.");
     return;
   }
-  stopCamera();
+  session.capturing = true;
+  syncControls();
+  setFeedback("Обрабатываем кадр…");
   canvas.toBlob(blob => {
-    if (blob && !camera && !operation && !submitted && !document.hidden) readPhoto(blob);
+    if (camera !== session || submitted || document.hidden) return;
+    if (blob) readPhoto(blob);
+    else {
+      session.capturing = false;
+      syncControls();
+      setFeedback("Не удалось сохранить кадр. Повторите съёмку.");
+    }
   }, "image/jpeg", 0.95);
 });
 
@@ -389,7 +433,7 @@ reader.addEventListener("drop", event => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && camera) {
     stopCamera();
-    feedback.textContent = "Камера выключена. Включите её снова для сканирования.";
+    setFeedback("Камера выключена. Включите её снова для сканирования.");
   }
 });
 window.addEventListener("pagehide", () => {
@@ -402,7 +446,7 @@ window.addEventListener("pagehide", () => {
 window.addEventListener("pageshow", event => {
   if (event.persisted) {
     submitted = false;
-    feedback.textContent = "";
+    setFeedback("");
     syncControls();
   }
 });

@@ -1,23 +1,46 @@
 {% load static %}
+<link rel="stylesheet" href="{% static 'scanner.css' %}">
 <div class="qr-reader" data-photo-url="{% url 'scan_photo' %}">
-  <div class="qr-controls">
-    <button type="button" id="scan" aria-controls="camera-preview">Включить камеру</button>
-    <button type="button" id="take-photo" class="secondary native-camera">Сфотографировать</button>
-    <button type="button" id="choose-photo" class="secondary">Выбрать фото</button>
+  <div class="qr-controls qr-entry">
+    <button type="button" id="choose-photo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg>
+      Выбрать фото
+    </button>
+    <button type="button" id="scan" class="secondary" aria-controls="camera-preview" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z" stroke-linejoin="round"/><circle cx="12" cy="13" r="4"/></svg>
+      Камера
+    </button>
   </div>
-  <input type="file" id="native-photo" accept="image/*" capture="environment" hidden>
   <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden>
-  <div id="camera-preview" hidden>
-    <video id="camera" muted playsinline></video>
-    <div class="qr-controls">
-      <button type="button" id="capture" disabled>Снять кадр</button>
-      <button type="button" id="camera-torch" class="secondary" aria-pressed="false" hidden>Включить фонарик</button>
-      <button type="button" id="stop-camera" class="secondary">Выключить камеру</button>
+  <dialog id="camera-preview" class="qr-camera-dialog" aria-labelledby="camera-heading" hidden>
+    <header class="qr-camera-top">
+      <button type="button" id="stop-camera" class="qr-camera-icon" aria-label="Закрыть камеру" autofocus>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <h2 id="camera-heading">Камера</h2>
+      <button type="button" id="camera-torch" class="qr-camera-icon qr-torch" aria-label="Включить фонарик" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-7z"/></svg>
+        <span id="torch-label">Фонарик</span>
+      </button>
+    </header>
+    <div class="qr-camera-stage">
+      <video id="camera" muted playsinline></video>
+      <div class="qr-camera-guide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </div>
-    <label id="camera-choice" hidden>Камера <select id="camera-device"></select></label>
-  </div>
+    <footer class="qr-camera-bottom">
+      <p id="camera-status" role="status" aria-live="polite">Подключаем камеру…</p>
+      <div class="qr-camera-modes" role="group" aria-label="Режим съёмки">
+        <button type="button" data-camera-mode="photo" aria-pressed="true">Фото</button>
+        <button type="button" data-camera-mode="auto" aria-pressed="false">Авто</button>
+      </div>
+      <div class="qr-shutter-row">
+        <label id="camera-choice" hidden><span>Объектив</span><select id="camera-device" aria-label="Выбрать камеру"></select></label>
+        <button type="button" id="capture" class="qr-shutter" aria-label="Сделать снимок" disabled><span aria-hidden="true"></span></button>
+      </div>
+    </footer>
+  </dialog>
   <p id="feedback" role="status" aria-live="polite"></p>
   <button type="button" id="server-photo" class="secondary" hidden>Распознать фото на сервере</button>
-  <p><small>Наведите камеру на одну метку. Фото обрабатываются на устройстве; отправка на сервер — только по отдельной кнопке.</small></p>
+  <p class="qr-entry-hint"><small>Выберите снимок из памяти устройства или сделайте новый, если браузер предлагает такую возможность.</small></p>
 </div>
 <script src="{% static 'scanner.js' %}" type="module"></script>
