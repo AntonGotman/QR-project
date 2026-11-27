@@ -4,4 +4,4 @@
 <a href="{% url 'people' %}" {% if not waiting %}aria-current="page"{% endif %}>Все сотрудники</a>
 <a href="?status=waiting" {% if waiting %}aria-current="page"{% endif %}>Ожидают подтверждения</a>
 </nav>
-<div class="sheet listing">{% for person in people %}<a class="row" href="{% url 'account' person.pk %}"><span><strong>{{ person.full_name }}</strong><small>US {{ person.pk }} · {{ person.username }}</small></span><span class="state">{{ person.get_status_display }}</span></a>{% empty %}<p>Заявок на подтверждение пока нет.</p>{% endfor %}</div>{% endblock %}
+<div class="sheet listing">{% for person in people %}<a class="row" href="{% url 'account' person.pk %}"><span><strong>{{ person.full_name }}</strong><small>US {{ person.us }} · {{ person.username }}</small></span><span class="state">{{ person.get_status_display }}</span></a>{% empty %}<p>Заявок на подтверждение пока нет.</p>{% endfor %}</div>{% endblock %}

@@ -1,8 +1,8 @@
 {% load history %}
 <div class="sheet">{% for event in events %}<details class="event">
 <summary>{% if event.action == "Создание · Карточка предмета" %}Создан{% elif event.action == "Создание · Место" %}Место создано{% else %}{{ event.action }}{% endif %}{% if not item %} · {{ event.subject }}{% endif %} · <time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d.m.Y, H:i" }}</time></summary>
-<p>{{ event.actor.full_name }} · US {{ event.actor_id }}</p>
-<dl>{% for label,old,new in event|changes %}<dt>{{ label }}</dt><dd>{% if event.before %}{{ old }} → {% endif %}{{ new }}</dd>{% endfor %}</dl>
+<p>{% include "employee_link.html" with employee=event.actor only %}</p>
+<dl>{% for label,old,new in event|changes %}<dt>{{ label }}</dt><dd>{% if event.before %}{% if label == "Место или держатель" %}{{ old|historical_employee }}{% else %}{{ old }}{% endif %} → {% endif %}{% if label == "Место или держатель" %}{{ new|historical_employee }}{% else %}{{ new }}{% endif %}</dd>{% endfor %}</dl>
 {% if event.transfer_id %}<small>Передача {{ event.transfer_id }}</small>{% endif %}
 {% if event.reason %}<p>Основание: {{ event.reason }}</p>{% endif %}
 </details>{% empty %}<p>Записей пока нет.</p>{% endfor %}</div>

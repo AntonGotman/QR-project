@@ -107,7 +107,7 @@ class Item(models.Model):
     @property
     def position(self):
         if self.holder_id:
-            return f"В работе у {self.holder.full_name} · US {self.holder_id}"
+            return f"В работе у US {self.holder.us}"
         if self.place_id:
             return f"Зарегистрирован в месте «{self.place}»"
         return "Место не назначено"

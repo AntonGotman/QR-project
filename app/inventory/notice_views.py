@@ -55,6 +55,8 @@ def notice_state(request):
 @require_http_methods(["GET", "POST"])
 def send(request, pk):
     target = get_object_or_404(User, pk=pk)
+    if target.status == User.Status.DELETED:
+        return redirect("employee_status", us=target.us)
     ctx = {
         "target": target,
         "sent": target.notices.exclude(kind=Notice.Kind.SYSTEM)

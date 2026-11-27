@@ -6,7 +6,7 @@
 <div class="grid"><section class="sheet">
 <span class="state">{{ item.get_kind_display }}</span>
 <dl class="card-facts">
-{% if item.holder %}<dt>Держатель</dt><dd>{{ item.holder.full_name }} · US {{ item.holder_id }}</dd>
+{% if item.holder %}<dt>Держатель</dt><dd>{% include "employee_link.html" with employee=item.holder only %}</dd>
 {% else %}<dt>Место</dt><dd>{% if item.place %}{{ item.place }}{% else %}Не назначено{% endif %}</dd>{% endif %}
 <dt>Техническое состояние</dt><dd>{{ item.get_technical_display }}</dd>
 {% if item.missing %}<dt>Наличие</dt><dd>Не найден на месте</dd>{% endif %}</dl>

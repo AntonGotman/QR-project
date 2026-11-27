@@ -122,6 +122,28 @@ class TransferTests(TransferSetup, TestCase):
         self.assertEqual(new.state, Transfer.State.CANCELLED)
         self.assertEqual(Item.objects.get(pk=self.items[0].pk).holder, self.a)
 
+    def test_delete_requires_settled_custody_and_preserves_transfer(self):
+        root = user("root", True)
+        root.is_superuser = True
+        root.save()
+        self.client.force_login(root)
+        group = self.group()
+        page = reverse("account", args=[self.a.pk])
+        payload = {"action": "delete", "confirm_us": self.a.us}
+        self.assertEqual(self.client.post(page, payload).status_code, 409)
+        self.assertEqual(self.client.post(reverse("account", args=[self.b.pk]), {
+            "action": "delete", "confirm_us": self.b.us,
+        }).status_code, 409)
+        update_group(group.pk, self.b.pk, "accept", scanned=("us", self.a.pk))
+        self.assertEqual(self.client.post(page, payload).status_code, 302)
+        self.client.force_login(self.b)
+        response = self.client.get(reverse("transfer", args=[group.pk]))
+        for person in [self.a, self.b]:
+            self.assertContains(response, reverse("employee_status", args=[person.us]))
+        self.assertNotContains(response, self.a.full_name)
+        for item in self.items:
+            self.assertContains(response, str(item))
+
     def test_deactivate_preserves_custody_and_cancels_transfers(self):
         self.client.force_login(user("manager", True))
         for person in (self.a, self.b):

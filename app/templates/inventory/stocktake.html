@@ -1,9 +1,9 @@
-{% extends "base.html" %}{% block title %}Сверка № {{ audit.pk }}{% endblock %}
+{% extends "base.html" %}{% load history %}{% block title %}Сверка № {{ audit.pk }}{% endblock %}
 {% block content %}<a href="{% url 'stocktakes' %}">← Сверки</a><h1>№ {{ audit.pk }} · {{ audit.title }}</h1>
-{% if audit.closed %}<p>Завершена {{ report.closed }} · {{ report.closed_by }}</p>
+{% if audit.closed %}<p>Завершена {{ report.closed }} · {{ report.closed_by|historical_employee }}</p>
 <a class="button" href="{% url 'stocktake_pdf' audit.pk %}">Скачать PDF</a>
 {% include "inventory/stocktake_report.html" %}
-{% else %}<p>{{ report.inspector }} · {{ report.opened }}</p><p>{{ audit.note }}</p>
+{% else %}<p>{{ report.inspector|historical_employee }} · {{ report.opened }}</p><p>{{ audit.note }}</p>
 <a href="{% url 'stocktake_summary' audit.pk %}">Предпросмотр и завершение</a>
 <section class="sheet"><h2>Место обхода</h2><nav class="filters">{% for pk,label in audit.scope.items %}<a href="?place={{ pk }}" {% if pk == selected %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if error %}<p role="alert" class="notice">{{ error }}</p>{% endif %}
@@ -19,5 +19,5 @@
 <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="confirm"><input type="hidden" name="ticket" value="{{ r.ticket }}"><button>Отметить отсутствие {{ r.name }}</button></form></article>
 {% empty %}<p>На месте нет ожидаемых предметов.</p>{% endfor %}</section>{% endif %}
 <section class="sheet"><h2>Наблюдения</h2>{% for o in report.observations reversed %}<p>{{ o.name }} · {{ o.place }} · {{ o.result }} · {{ o.method }}</p>
-{% if o.correction %}<p>{{ o.correction }}</p>{% elif o.result == "Найден в другом месте" %}<form method="post" action="{% url 'stocktake_correct' audit.pk o.id %}">{% csrf_token %}{% if o.holder %}<p>{{ o.expected }}. После регистрации находки потребуется отдельно подтвердить физическую сдачу.</p><label><input type="checkbox" name="unattended" value="yes" required> Предмет оставлен без держателя рядом</label>{% endif %}<button>Оформить исправление по наблюдению № {{ o.id }}</button></form>{% endif %}
+{% if o.correction %}<p>{{ o.correction }}</p>{% elif o.result == "Найден в другом месте" %}<form method="post" action="{% url 'stocktake_correct' audit.pk o.id %}">{% csrf_token %}{% if o.holder %}<p>{{ o.expected|historical_employee }}. После регистрации находки потребуется отдельно подтвердить физическую сдачу.</p><label><input type="checkbox" name="unattended" value="yes" required> Предмет оставлен без держателя рядом</label>{% endif %}<button>Оформить исправление по наблюдению № {{ o.id }}</button></form>{% endif %}
 {% empty %}<p>Наблюдений пока нет.</p>{% endfor %}</section>{% endif %}{% endblock %}

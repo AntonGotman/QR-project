@@ -38,7 +38,7 @@ def stamp(value):
 
 
 def person(user):
-    return f"{user.full_name} · US {user.pk}"
+    return f"US {user.us}"
 
 
 def placement(item_id, name, place_id, version):

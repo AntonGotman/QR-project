@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block content %}<section class="sheet narrow"><h1>{{ issue.get_kind_display }}</h1>
-<h2>{{ issue.event.subject }}</h2><p>{{ issue.event.actor.full_name }} · {{ issue.event.created_at|date:"d.m.Y H:i T" }}</p>
+<h2>{{ issue.event.subject }}</h2><p>{% include "employee_link.html" with employee=issue.event.actor only %} · {{ issue.event.created_at|date:"d.m.Y H:i T" }}</p>
 {% if issue.observed_place %}<p>Указанное место · {{ issue.observed_place }}</p>{% endif %}
 {% if issue.event.reason %}<p>{{ issue.event.reason }}</p>{% endif %}
 {% if issue.read_at %}<p>Прочитано администратором · {{ issue.read_at }}</p>{% elif user.can_manage %}<form method="post" action="{% url 'read_issue' issue.pk %}">{% csrf_token %}<button>Отметить прочитанным</button></form>{% endif %}

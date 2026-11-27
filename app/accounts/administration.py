@@ -36,6 +36,8 @@ def manager_only(view):
 def people(request):
     waiting = request.GET.get("status") == User.Status.WAITING
     people = User.objects.order_by("full_name", "pk")
+    if not request.user.is_superuser:
+        people = people.exclude(status=User.Status.DELETED)
     if waiting:
         people = people.filter(status=User.Status.WAITING)
     return render(request, "people.html", {"people": people, "waiting": waiting})
@@ -77,6 +79,10 @@ def account(request, pk):
         subject = User.objects.filter(pk=pk).first()
     if subject is None:
         raise Http404
+    if subject.status == User.Status.DELETED:
+        if request.method == "POST":
+            return HttpResponseForbidden("Удалённый профиль доступен только для просмотра.")
+        return render(request, "employee_status.html", {"person": subject})
     form = ProfileForm(initial=subject.__dict__, subject=subject)
     if request.method == "POST":
         action = request.POST.get("action")
@@ -87,6 +93,24 @@ def account(request, pk):
                 actor=actor, subject=subject, action="protected_denied"
             )
             return HttpResponseForbidden("Учётная запись admin защищена.")
+        if action == "delete":
+            if not actor.is_superuser:
+                return HttpResponseForbidden()
+            if request.POST.get("confirm_us") != subject.us:
+                return HttpResponseBadRequest("Для подтверждения введите US сотрудника.")
+            from inventory.models import Transfer
+
+            if subject.held_items.exists() or Transfer.objects.filter(
+                Q(sender=subject) | Q(receiver=subject), state=Transfer.State.WAITING
+            ).exists():
+                return render(request, "deletion_pending.html", {"person": subject}, status=409)
+            subject.status = User.Status.DELETED
+            subject.is_active = False
+            subject.email_nonce = subject.reset_nonce = ""
+            subject.set_unusable_password()
+            subject.save()
+            AuditEvent.objects.create(actor=actor, subject=subject, action=action)
+            return redirect("account", pk=pk)
         if action == "edit":
             form = ProfileForm(request.POST, subject=subject)
             if form.is_valid():
@@ -235,8 +259,10 @@ def link(request, kind):
 @never_cache
 def employee_label(request, pk, image=False):
     person = get_object_or_404(User, pk=pk)
+    if person.status == User.Status.DELETED and not request.user.is_superuser:
+        return HttpResponseForbidden()
     if image:
         from inventory.labels import qr_svg
 
-        return qr_svg("us", person.pk)
+        return qr_svg("employee", person.us)
     return render(request, "employee_label.html", {"person": person})

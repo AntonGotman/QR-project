@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
 from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.db import IntegrityError, transaction
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -161,7 +161,7 @@ def profile(request):
     if request.method == "POST":
         with transaction.atomic():
             owner = User.objects.select_for_update().get(pk=request.user.pk)
-            if owner.status == User.Status.BLOCKED:
+            if owner.status in (User.Status.BLOCKED, User.Status.DELETED):
                 request.user = owner
                 return render(request, "restricted.html", status=403)
             if request.POST.get("action") == "remove_avatar":
@@ -190,7 +190,24 @@ def profile(request):
 @login_required
 @never_cache
 def personal_qr(request):
-    return qr_svg("us", request.user.pk)
+    return qr_svg("employee", request.user.us)
+
+
+@login_required
+@never_cache
+def employee_status(request, us):
+    person = get_object_or_404(User, us=us)
+    if person == request.user:
+        return redirect("profile")
+    if request.user.can_manage:
+        return redirect("account", pk=person.pk)
+    if not request.user.can_work:
+        return render(request, "restricted.html", status=403)
+    return render(request, "employee_status.html", {"person": person})
+
+
+def external_employee(request, us):
+    return redirect("scanner")
 
 
 def external_us(request, pk):
@@ -201,7 +218,10 @@ def external_us(request, pk):
 def avatar(request, pk):
     if request.user.pk != pk and not request.user.can_manage:
         return HttpResponseForbidden()
-    image = Avatar.objects.filter(user_id=pk).values_list("image", flat=True).first()
+    avatars = Avatar.objects.filter(user_id=pk)
+    if not request.user.is_superuser:
+        avatars = avatars.exclude(user__status=User.Status.DELETED)
+    image = avatars.values_list("image", flat=True).first()
     if image is None:
         raise Http404
     return HttpResponse(bytes(image), content_type="image/jpeg")

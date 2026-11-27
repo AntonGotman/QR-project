@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load static %}{% block title %}Подтверждение операции{% endblock %}
 {% block content %}<section class="sheet narrow"><h1>{{ action }}</h1>
 <h2>{{ item }}</h2><p>{{ item.position }}</p>
-{% if place %}<p>Место назначения · <strong>{{ place }}</strong></p>{% else %}<p>Получатель · <strong>{{ user.full_name }} (US {{ user.pk }})</strong></p>{% endif %}
+{% if place %}<p>Место назначения · <strong>{{ place }}</strong></p>{% else %}<p>Получатель · <strong>{{ user.full_name }} (US {{ user.us }})</strong></p>{% endif %}
 <form id="movement" method="post">{% csrf_token %}
 {% if need_reason %}<label for="reason">Причина административного действия</label><input id="reason" name="reason" required maxlength="240">{% endif %}
 <button>Подтвердить</button> <a href="{% url 'item' item.pk %}">Отмена</a></form>

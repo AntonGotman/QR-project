@@ -1,15 +1,18 @@
+import secrets
 import uuid
 
 from django.contrib.auth.models import AbstractUser
-from django.db import models
+from django.db import IntegrityError, models, transaction
 
 
 class User(AbstractUser):
     class Status(models.TextChoices):
         WAITING = "waiting", "Ожидает подтверждения"
         ACTIVE = "active", "Активен"
+        DELETED = "deleted", "Профиль удалён"
         BLOCKED = "blocked", "Заблокирован"
 
+    us = models.CharField(max_length=8, unique=True, editable=False)
     email = models.EmailField(unique=True)
     full_name = models.CharField(max_length=150)
     birth_date = models.DateField(
@@ -22,6 +25,18 @@ class User(AbstractUser):
     pending_email = models.EmailField(blank=True)
     email_nonce = models.CharField(max_length=64, blank=True)
     reset_nonce = models.CharField(max_length=64, blank=True)
+
+    def save(self, *args, **kwargs):
+        if self.us or not self._state.adding:
+            return super().save(*args, **kwargs)
+        for attempt in range(16):
+            self.us = f"{secrets.randbelow(100_000_000):08d}"
+            try:
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError:
+                if attempt == 15 or not User.objects.filter(us=self.us).exists():
+                    raise
 
     @property
     def can_work(self):

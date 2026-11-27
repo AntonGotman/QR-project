@@ -43,6 +43,40 @@ class AccessTests(TestCase):
             "position": "",
         }
 
+    def test_employee_numbers_preserve_leading_zero_and_resolve_old_qr(self):
+        from inventory.labels import label_url, parse_label
+
+        with patch("accounts.models.secrets.randbelow", side_effect=[int(self.staff.us), 42]):
+            employee = User.objects.create(username="employee", email="us@example.test")
+        self.assertEqual(employee.us, "00000042")
+        for kind, key in (("us", employee.pk), ("employee", employee.us)):
+            self.assertEqual(parse_label(label_url(kind, key)), ("us", employee.pk))
+
+    def test_deleted_profile_is_read_only_and_private(self):
+        person = self.enroll()
+        page = reverse("account", args=[person.pk])
+        manager = self.manager()
+        root = Client()
+        root.force_login(self.root)
+        payload = {"action": "delete", "confirm_us": person.us}
+        self.assertEqual(manager.post(page, payload).status_code, 403)
+        self.assertEqual(root.post(page, {"action": "delete"}).status_code, 400)
+        self.assertRedirects(root.post(page, payload), page)
+        self.assertContains(root.get(page), person.email)
+        self.assertEqual(root.post(page, {"action": "activate"}).status_code, 403)
+        self.assertRedirects(self.client.get(reverse("profile")), "/login/?next=/")
+        self.assertNotContains(manager.get(page), person.email)
+        self.assertNotContains(manager.get(reverse("people")), person.full_name)
+        viewer = User.objects.create_user(username="viewer", email="viewer@example.test",
+                                          status=User.Status.ACTIVE)
+        self.client.force_login(viewer)
+        result = self.client.get(reverse("employee_status", args=[person.us]))
+        self.assertContains(result, "Профиль удалён")
+        self.assertContains(result, person.us)
+        self.assertNotContains(result, person.full_name)
+        self.assertEqual(manager.get(reverse("employee_label", args=[person.pk])).status_code, 403)
+        self.assertEqual(manager.get(reverse("avatar", args=[person.pk])).status_code, 404)
+
     def test_registration_requires_matching_passwords(self):
         for confirmation in ("", "different"):
             response = self.client.post(reverse("register"), {**self.data, "password_confirmation": confirmation})
