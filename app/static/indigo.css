@@ -411,7 +411,9 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
 }
 
 /* One status per card, next to the identity rather than in two headings. */
-.profile-name { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; flex:1; min-width:0; }
+.profile-facts .profile-identity { align-items:flex-start; }
+.profile-name { display:flex; flex-direction:column; align-items:flex-start; gap:6px; flex:1; min-width:0; }
+.profile-name .state { align-self:flex-start; }
 .profile-name h2 { margin:0; }
 .profile-identity:first-child { margin-top:0; }
 .account-access-heading { align-items:center; }
