@@ -14,8 +14,11 @@
 {% if user.position %}<dt>Должность</dt><dd>{{ user.position }}</dd>{% endif %}
 <dt>Права</dt><dd>{% if user.is_staff %}Администратор{% else %}Сотрудник{% endif %}</dd></dl>
 {% if user.status == "active" and user.finish_required %}<h3>Действующие требования</h3>
-{% for demand in demands %}<article><strong>№ {{ demand.pk }} · {% include "employee_link.html" with employee=demand.sender only %}</strong><p>{{ demand.created_at|date:"d.m.Y H:i T" }}{% if demand.text %} · {{ demand.text }}{% endif %}</p>{% if demand.acknowledged_at %}<p>Отмечено выполненным</p>{% else %}<form method="post" action="{% url 'acknowledge' demand.pk %}">{% csrf_token %}<button>Выполнено</button></form>{% endif %}</article>{% endfor %}<a class="button" href="{% url 'scanner' %}">Сканер для возврата или сдачи</a> <a href="{% url 'mine' %}">Мои предметы</a>
-{% elif user.can_work %}<a class="button" href="{% url 'workspace' %}">Открыть рабочее место</a>{% endif %}</section>
+{% for demand in demands %}<article><strong>№ {{ demand.pk }} · {% include "employee_link.html" with employee=demand.sender only %}</strong><p>{{ demand.created_at|date:"d.m.Y H:i T" }}{% if demand.text %} · {{ demand.text }}{% endif %}</p>{% if demand.acknowledged_at %}<p>Отмечено выполненным</p>{% else %}<form method="post" action="{% url 'acknowledge' demand.pk %}">{% csrf_token %}<button>Выполнено</button></form>{% endif %}</article>{% endfor %}{% endif %}
+<div class="profile-session">
+  {% if user.status == "active" and user.finish_required %}<a class="button" href="{% url 'scanner' %}">Сканер для возврата или сдачи</a><a href="{% url 'mine' %}">Мои предметы</a>
+  {% elif user.can_work %}<a class="button" href="{% url 'workspace' %}">Открыть рабочее место</a>{% endif %}
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="danger logout-button">Выйти</button></form>
+</div></section>
 </div>
-<div class="profile-session"><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="danger logout-button">Выйти из аккаунта</button></form></div>
 {% endblock %}
