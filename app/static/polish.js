@@ -13,6 +13,7 @@
     const eye = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
     function sync() { const shown = input.type === "text"; button.setAttribute("aria-label", shown ? (window.uiText?.("Скрыть пароль") ?? "Скрыть пароль") : (window.uiText?.("Показать пароль") ?? "Показать пароль")); button.setAttribute("aria-pressed", String(shown)); button.innerHTML = eye + (shown ? '<path d="m3 3 18 18"/>' : '') + '</svg>'; }
     sync(); wrap.append(button);
+    document.addEventListener("ui-language-change", sync);
     button.addEventListener("click", () => { input.type = input.type === "password" ? "text" : "password"; sync(); });
   }
   // Preserve native submitter name/value. Disable only after serialization is scheduled.

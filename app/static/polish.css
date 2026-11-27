@@ -103,3 +103,6 @@ main [role="alert"]:not(.auth-alert):not(.choice-validation) { border-radius:8px
 .auth-language-switch:focus-visible { outline:2px solid var(--brand); outline-offset:3px; }
 .auth-language-switch.is-loading::after { display:none; }
 @media (prefers-reduced-motion:reduce) { .auth-language-switch::before { transition:none; } }
+
+.auth-heading .auth-language-error { flex:1 0 100%; color:var(--danger); font-size:13px; margin:0; }
+.auth-language-switch:disabled[aria-busy="true"] { cursor:wait; opacity:1; }

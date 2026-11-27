@@ -1,7 +1,8 @@
 from django import template
 from django.conf import settings
 from django.forms import ModelChoiceField
-from django.utils.translation import get_language
+from django.utils.translation import get_language, override
+from django.utils.html import format_html
 from config.ui_language import ui
 
 register = template.Library()
@@ -35,3 +36,38 @@ def localize_form(form):
             if hasattr(error, "message"):
                 error.message = ui(error.message)
     return ""
+
+
+def language_pair(value):
+    with override("ru"):
+        ru = ui(value)
+    with override("en"):
+        en = ui(value)
+    return ru, en
+
+
+@register.simple_tag
+def live_text(value):
+    ru, en = language_pair(value)
+    current = en if (get_language() or "ru").startswith("en") else ru
+    return format_html('<span data-lang-ru="{}" data-lang-en="{}">{}</span>', ru, en, current)
+
+
+@register.simple_tag
+def live_label(field):
+    return field.label_tag(contents=live_text(field.label))
+
+
+@register.simple_tag
+def live_errors(errors):
+    rows = []
+    english = (get_language() or "ru").startswith("en")
+    for error in errors.as_data():
+        with override("ru"):
+            ru = [ui(message) for message in error]
+        with override("en"):
+            en = [ui(message) for message in error]
+        for russian, translated in zip(ru, en):
+            rows.append({"code": error.code or "", "ru": russian, "en": translated,
+                         "current": translated if english else russian})
+    return rows

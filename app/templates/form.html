@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load ui_language %}{% load static %}
 {% block title %}{{ title|ui }}{% endblock %}
 {% block content %}
-<div class="narrow"><header class="page-heading auth-heading"><h1>{{ title|ui }}</h1>
+<div class="narrow"><header class="page-heading auth-heading"><h1>{% live_text title %}</h1>
 {% if not user.is_authenticated %}{% if sign_in or registration or verify %}
 <form method="post" action="{% url 'ui_language' %}" class="auth-language-form">
   {% csrf_token %}
@@ -13,27 +13,28 @@
     <span class="auth-language-option" aria-hidden="true">EN</span>
   </button>
 </form>
+<p class="auth-language-error" role="alert" hidden data-lang-ru="Не удалось сменить язык. Повторите попытку." data-lang-en="Could not change language. Try again.">Не удалось сменить язык. Повторите попытку.</p>
 {% endif %}{% endif %}
-{% if description %}<p>{{ description|ui }}</p>{% endif %}</header><section class="sheet">
+{% if description %}<p>{% live_text description %}</p>{% endif %}</header><section class="sheet">
 <form method="post" class="account-form"{% if registration %} id="registration-form"{% endif %}{% if registration or sign_in %} novalidate{% endif %}>
-{% csrf_token %}{% localize_form form %}
-{% if form.non_field_errors %}<div class="form-alert auth-alert" role="alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg><div><strong>{% if sign_in %}{% tr "Вход не выполнен" %}{% else %}{% tr "Не удалось продолжить" %}{% endif %}</strong>{{ form.non_field_errors }}</div></div>{% endif %}
+{% csrf_token %}
+{% if form.non_field_errors %}<div class="form-alert auth-alert" role="alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg><div><strong>{% if sign_in %}{% live_text "Вход не выполнен" %}{% else %}{% live_text "Не удалось продолжить" %}{% endif %}</strong>{% live_errors form.non_field_errors as errors %}<ul class="errorlist nonfield">{% for error in errors %}<li data-lang-ru="{{ error.ru }}" data-lang-en="{{ error.en }}">{{ error.current }}</li>{% endfor %}</ul></div></div>{% endif %}
 {% for field in form %}
 <div class="account-field">
-  {{ field.label_tag }}
+  {% live_label field %}
   {{ field }}
   {% if field.errors %}
-    <ul class="errorlist field-errors" id="{{ field.auto_id }}_error" aria-live="polite">{% for error in field.errors.get_json_data %}
-      <li data-code="{{ error.code }}">{{ error.message|ui }}</li>{% endfor %}
+    <ul class="errorlist field-errors" id="{{ field.auto_id }}_error" aria-live="polite">{% live_errors field.errors as errors %}{% for error in errors %}
+      <li data-code="{{ error.code }}" data-lang-ru="{{ error.ru }}" data-lang-en="{{ error.en }}">{{ error.current }}</li>{% endfor %}
     </ul>
   {% endif %}
-  {% if field.help_text %}<div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text|ui }}</div>{% endif %}
+  {% if field.help_text %}<div class="helptext" id="{{ field.auto_id }}_helptext">{% live_text field.help_text %}</div>{% endif %}
 </div>
 {% endfor %}
 {% if link_step %}<input type="hidden" name="token" value="{{ token }}">{% endif %}
-<button>{{ button|ui }}</button></form>
+<button>{% live_text button %}</button></form>
 {% if registration %}<script src="{% static 'registration.js' %}" defer></script>{% endif %}
-{% if verify %}<form method="post">{% csrf_token %}<button name="action" value="resend" class="secondary">{% tr "Запросить новый код" %}</button></form>
-<a href="{% url 'register' %}">{% tr "Начать регистрацию заново" %}</a>{% endif %}
-{% if sign_in %}<a class="button secondary auth-register" href="{% url 'register' %}">{% tr "Зарегистрироваться" %}</a>
-<p class="muted auth-help">{% tr "Для восстановления доступа обратитесь к администратору." %}</p>{% elif registration %}<a class="button secondary auth-register" href="{% url 'login' %}">{% tr "Вернуться ко входу" %}</a>{% endif %}</section></div>{% endblock %}
+{% if verify %}<form method="post">{% csrf_token %}<button name="action" value="resend" class="secondary">{% live_text "Запросить новый код" %}</button></form>
+<a href="{% url 'register' %}">{% live_text "Начать регистрацию заново" %}</a>{% endif %}
+{% if sign_in %}<a class="button secondary auth-register" href="{% url 'register' %}">{% live_text "Зарегистрироваться" %}</a>
+<p class="muted auth-help">{% live_text "Для восстановления доступа обратитесь к администратору." %}</p>{% elif registration %}<a class="button secondary auth-register" href="{% url 'login' %}">{% live_text "Вернуться ко входу" %}</a>{% endif %}</section></div>{% endblock %}

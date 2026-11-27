@@ -84,3 +84,20 @@ class PreferencesTests(TestCase):
             page = self.client.get(url, HTTP_ACCEPT_LANGUAGE=browser_language)
             self.assertContains(page, f'<html lang="{opposite}">')
             self.assertContains(page, f'aria-checked="{str(opposite == "en").lower()}"')
+
+    def test_guest_ajax_language_switch_returns_json_not_redirect(self):
+        url = reverse("ui_language")
+        response = self.client.post(url, {"language": "en", "return_page": "login"},
+                                    HTTP_ACCEPT="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"language": "en"})
+        self.assertEqual(response.cookies[settings.LANGUAGE_COOKIE_NAME].value, "en")
+        self.assertNotIn("Location", response)
+        page = self.client.get(reverse("login"))
+        self.assertContains(page, 'data-lang-ru="Вход в систему" data-lang-en="Sign in"')
+        self.assertContains(page, 'data-lang-ru="Логин" data-lang-en="Username"')
+        self.assertContains(page, 'data-lang-ru="Пароль" data-lang-en="Password"')
+        response = self.client.post(url, {"language": "ru"}, HTTP_ACCEPT="application/json")
+        self.assertEqual(response.json(), {"language": "ru"})
+        response = self.client.post(url, {"language": "invalid"}, HTTP_ACCEPT="application/json")
+        self.assertEqual(response.status_code, 400)

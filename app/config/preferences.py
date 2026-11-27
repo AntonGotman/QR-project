@@ -1,7 +1,7 @@
 import json
 from urllib.parse import urlencode
 from django.conf import settings
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -32,7 +32,13 @@ def language(request):
             login_next, {request.get_host()}, require_https=request.is_secure()
         ):
             destination += "?" + urlencode({"next": login_next})
-    response = redirect(destination)
+    if request.headers.get("Accept") == "application/json":
+        if choice not in ("ru", "en", "system"):
+            return JsonResponse({"error": "invalid_language"}, status=400)
+        response = JsonResponse({"language": choice})
+        response["Cache-Control"] = "no-store"
+    else:
+        response = redirect(destination)
     if choice in ("ru", "en"):
         response.set_cookie(settings.LANGUAGE_COOKIE_NAME, choice,
                             max_age=365*24*60*60, samesite="Lax",
@@ -44,11 +50,16 @@ def language(request):
 
 @require_GET
 def translations(request):
-    data = ENGLISH if (get_language() or "ru").startswith("en") else {}
+    english = (get_language() or "ru").startswith("en")
+    data = ENGLISH if english else {}
     # JSON is used in an external script, never inline HTML.
-    response = HttpResponse("window.uiText = function(s){return Object.prototype.hasOwnProperty.call(window.uiDictionary,s)?window.uiDictionary[s]:s;};\nwindow.uiDictionary = " +
-                            json.dumps(data, ensure_ascii=True) + ";",
-                            content_type="application/javascript")
+    script = "window.uiText = function(s){return Object.prototype.hasOwnProperty.call(window.uiDictionary,s)?window.uiDictionary[s]:s;};\n"
+    if not request.user.is_authenticated:
+        script += "window.uiEnglish = " + json.dumps(ENGLISH, ensure_ascii=True) + ";\n"
+        script += "window.uiDictionary = " + ("window.uiEnglish" if english else "{}") + ";"
+    else:
+        script += "window.uiDictionary = " + json.dumps(data, ensure_ascii=True) + ";"
+    response = HttpResponse(script, content_type="application/javascript")
     response["Cache-Control"] = "private, no-store"
     patch_vary_headers(response, ["Cookie", "Accept-Language"])
     return response
