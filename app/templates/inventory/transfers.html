@@ -1,2 +1,21 @@
-{% extends "base.html" %}{% block content %}<h1>Передачи</h1><a class="button" href="{% url 'transfer_start' %}">Передать предметы</a>
-<div class="sheet listing">{% for g in groups %}<div class="row"><span>{% include "employee_link.html" with employee=g.sender only %} → {% include "employee_link.html" with employee=g.receiver only %}<small>{{ g.created_at }} · {{ g.pk }}</small></span><a href="{% url 'transfer' g.pk %}">{{ g.get_state_display }} · Открыть передачу</a></div>{% empty %}<p>Передач пока нет.</p>{% endfor %}</div>{% endblock %}
+{% extends "base.html" %}{% block title %}Передачи{% endblock %}
+{% block content %}
+<header class="heading transfers-heading">
+  <h1>Передачи</h1>
+  <a class="button" href="{% url 'transfer_start' %}">Передать предметы</a>
+</header>
+<section class="transfers-content" aria-label="Входящие и исходящие передачи">
+  {% if groups %}
+  <div class="sheet listing transfer-list">
+    {% for g in groups %}
+    <div class="row transfer-row">
+      <span class="transfer-summary">{% include "employee_link.html" with employee=g.sender only %} → {% include "employee_link.html" with employee=g.receiver only %}<small>{{ g.created_at }} · {{ g.pk }}</small></span>
+      <div class="transfer-row-action"><span class="state">{{ g.get_state_display }}</span><a class="button secondary" href="{% url 'transfer' g.pk %}">Открыть передачу</a></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="sheet empty-results" role="status"><strong>Передач пока нет.</strong><p>Здесь будут отображаться входящие и исходящие передачи.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

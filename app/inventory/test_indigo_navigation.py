@@ -31,3 +31,10 @@ class IndigoSearchScannerTests(TestCase):
         for url in ("https://example.test/", "//example.test/", reverse("logout")):
             response = self.client.post(reverse("scanner"), {"code": "invalid", "return_to": url})
             self.assertEqual(response.context["return_to"], reverse("profile"))
+
+    def test_empty_transfer_list_has_separate_header_and_content(self):
+        response = self.client.get(reverse("transfers"))
+        self.assertContains(response, 'class="heading transfers-heading"')
+        self.assertContains(response, 'class="transfers-content"')
+        self.assertContains(response, "Передать предметы")
+        self.assertContains(response, "Передач пока нет.")

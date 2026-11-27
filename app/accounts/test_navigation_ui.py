@@ -54,3 +54,26 @@ class IndigoNavigationTests(TestCase):
                 self.check_links(response, ["profile"], ["scanner", "workspace", "mine", "transfers", "notices", "people"])
                 if status == User.Status.BLOCKED:
                     self.assertNotContains(response, "Изменить фото")
+
+    def test_notices_follow_mine_and_logout_only_in_profile(self):
+        for staff in (False, True):
+            self.person.is_staff = staff
+            self.person.save(update_fields=["is_staff"])
+            self.client.force_login(self.person)
+            profile = self.client.get(reverse("profile"))
+            html = profile.content.decode()
+            nav = html.split('id="app-nav"', 1)[1].split("</nav>", 1)[0]
+            self.assertLess(nav.index(f'href="{reverse("mine")}"'), nav.index('id="inbox"'))
+            self.assertLess(nav.index('id="inbox"'), nav.index(f'href="{reverse("transfers")}"'))
+            self.assertNotIn(reverse("logout"), nav)
+            self.assertContains(profile, 'class="danger logout-button"')
+            self.assertContains(profile, f'action="{reverse("logout")}"')
+            self.assertNotContains(self.client.get(reverse("workspace")), f'action="{reverse("logout")}"')
+
+    def test_restricted_profiles_can_sign_out(self):
+        for status in (User.Status.WAITING, User.Status.BLOCKED):
+            self.person.status = status
+            self.person.save(update_fields=["status"])
+            self.client.force_login(self.person)
+            self.assertContains(self.client.get(reverse("profile")), f'action="{reverse("logout")}"')
+            self.assertRedirects(self.client.post(reverse("logout")), reverse("login"))

@@ -27,8 +27,8 @@
       <a href="{% url 'workspace' %}" {% if request.resolver_match.url_name == 'workspace' %}aria-current="page"{% endif %}>Поиск / каталог</a>
     {% endif %}
     <a href="{% url 'mine' %}" {% if request.resolver_match.url_name == 'mine' %}aria-current="page"{% endif %}>Мои предметы</a>
-    {% if user.can_work %}<a href="{% url 'transfers' %}" {% if request.resolver_match.url_name == 'transfers' or request.resolver_match.url_name == 'transfer' or request.resolver_match.url_name == 'transfer_start' %}aria-current="page"{% endif %}>Передачи</a>{% endif %}
     <a id="inbox" data-user="{{ user.pk }}" href="{% url 'notices' %}" data-state="{% url 'notice_state' %}" data-profile="{% url 'profile' %}" data-status="{{ user.status }}" data-limited="{{ user.finish_required|yesno:'true,false' }}" {% if request.resolver_match.url_name == 'notices' %}aria-current="page"{% endif %}>Уведомления</a>
+    {% if user.can_work %}<a href="{% url 'transfers' %}" {% if request.resolver_match.url_name == 'transfers' or request.resolver_match.url_name == 'transfer' or request.resolver_match.url_name == 'transfer_start' %}aria-current="page"{% endif %}>Передачи</a>{% endif %}
     {% endif %}
     {% if user.can_manage %}
     <p class="nav-heading">Управление</p>
@@ -42,7 +42,6 @@
     {% endif %}
     <p class="nav-heading">Аккаунт</p>
     <a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}aria-current="page"{% endif %}>Профиль</a>
-    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">Выйти</button></form>
   </nav>
   {% endif %}
 </header>

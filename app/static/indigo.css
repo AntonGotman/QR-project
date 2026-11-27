@@ -223,3 +223,24 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
   .search-actions a { text-align: center; padding: 6px; }
   .search-actions button { width: 100%; }
 }
+
+/* Indigo 1.2: independent transfer header and profile-only sign-out. */
+.transfers-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 20px; }
+.transfers-heading h1 { margin: 0; }
+.transfers-heading .button { flex: 0 0 auto; }
+.transfers-content { display: block; min-width: 0; clear: both; }
+.transfer-row { flex-wrap: wrap; align-items: center; }
+.transfer-summary { flex: 1 1 240px; min-width: 0; }
+.transfer-row-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; max-width: 100%; }
+.transfer-row-action .state { max-width: none; }
+.profile-session { display: flex; justify-content: flex-end; margin-top: 24px; }
+.profile-session form { margin: 0; }
+.profile-session .logout-button { margin: 0; background: var(--danger); color: white; min-width: 200px; }
+@media screen and (max-width:680px) {
+  .transfers-heading { flex-direction: column; align-items: stretch; gap: 12px; }
+  .transfers-heading .button { width: 100%; }
+  .transfer-summary { flex-basis: 100%; }
+  .transfer-row-action { justify-content: flex-start; width: 100%; }
+  .profile-session, .profile-session form, .profile-session .logout-button { width: 100%; }
+}
+@media print { .profile-session { display: none; } }
