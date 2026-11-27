@@ -1,8 +1,8 @@
 {% load static %}
 <div class="qr-reader" data-photo-url="{% url 'scan_photo' %}">
   <div class="qr-controls">
-    <button type="button" id="take-photo" class="native-camera">Сфотографировать</button>
     <button type="button" id="scan" aria-controls="camera-preview">Включить камеру</button>
+    <button type="button" id="take-photo" class="secondary native-camera">Сфотографировать</button>
     <button type="button" id="choose-photo" class="secondary">Выбрать фото</button>
   </div>
   <input type="file" id="native-photo" accept="image/*" capture="environment" hidden>
@@ -11,10 +11,13 @@
     <video id="camera" muted playsinline></video>
     <div class="qr-controls">
       <button type="button" id="capture" disabled>Снять кадр</button>
+      <button type="button" id="camera-torch" class="secondary" aria-pressed="false" hidden>Включить фонарик</button>
       <button type="button" id="stop-camera" class="secondary">Выключить камеру</button>
     </div>
     <label id="camera-choice" hidden>Камера <select id="camera-device"></select></label>
   </div>
   <p id="feedback" role="status" aria-live="polite"></p>
+  <button type="button" id="server-photo" class="secondary" hidden>Распознать фото на сервере</button>
+  <p><small>Наведите камеру на одну метку. Фото обрабатываются на устройстве; отправка на сервер — только по отдельной кнопке.</small></p>
 </div>
 <script src="{% static 'scanner.js' %}" type="module"></script>
