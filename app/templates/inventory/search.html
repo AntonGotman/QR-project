@@ -8,8 +8,9 @@
 <label>Место<select name="place"><option value="">Все места</option>{% for p in places %}<option value="{{ p.pk }}" {% if place == p.pk|stringformat:"s" %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
 <label>Доступность<select name="state"><option value="">Все</option><option value="available" {% if state == 'available' %}selected{% endif %}>Можно получить</option><option value="busy" {% if state == 'busy' %}selected{% endif %}>У сотрудника</option><option value="unavailable" {% if state == 'unavailable' %}selected{% endif %}>Получение недоступно</option></select></label>
 <button>Найти</button>{% if searched %}<a href="{% url 'workspace' %}">Сбросить фильтры</a>{% endif %}</form>
-{% if not searched %}<p>Введите название или номер либо выберите фильтр.</p>
-{% elif not items and not locations %}<p role="status">Ничего не найдено. Измените запрос или сбросьте фильтры.</p>
+{% if not items and not locations %}
+{% if searched %}<p role="status">Ничего не найдено. Измените запрос или сбросьте фильтры.</p>
+{% else %}<p role="status">В каталоге пока нет предметов.</p>{% endif %}
 {% else %}{% if items %}
 <h2>Предметы</h2>{% include "inventory/rows.html" %}{% endif %}
 {% if locations %}<h2>Места</h2><div class="sheet listing">{% for p in locations %}<a class="row" href="{% url 'place' p.pk %}">{{ p }} <small>{{ p.kind }}</small></a>{% endfor %}</div>{% endif %}

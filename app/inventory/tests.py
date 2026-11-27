@@ -75,14 +75,26 @@ class CatalogTests(TestCase):
             )
         return prepared
 
-    def test_empty_search_and_no_matches_are_distinct(self):
+    def test_catalog_shows_items_until_search_or_filter_is_applied(self):
+        archived = Item.objects.create(name="Списанная дрель", archived=True)
         page = reverse("workspace")
-        initial = self.client.get(page)
-        self.assertContains(initial, "Введите название или номер")
-        self.assertNotContains(initial, str(self.item))
+        for params in ({}, {"q": "  "}):
+            response = self.client.get(page, params)
+            self.assertContains(response, str(self.item))
+            self.assertContains(response, str(self.other))
+            self.assertNotContains(response, str(archived))
+            self.assertNotContains(response, "Сбросить фильтры")
+            self.assertFalse(response.context["locations"])
+
+        filtered = self.client.get(page, {"place": self.m3.pk})
+        self.assertContains(filtered, str(self.other))
+        self.assertNotContains(filtered, str(self.item))
+        self.assertContains(filtered, f'href="{page}">Сбросить фильтры</a>')
+        self.assertContains(self.client.get(page), str(self.item))
+
         empty = self.client.get(page, {"q": "несуществующая дрель"})
         self.assertContains(empty, "Ничего не найдено")
-        self.assertNotContains(empty, "Введите название или номер")
+        self.assertNotContains(empty, str(self.item))
 
     def test_place_history_keeps_departures_and_renames_for_managers(self):
         target = reverse("edit_place", args=[self.m1.pk])

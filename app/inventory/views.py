@@ -66,7 +66,7 @@ def search(request):
         prefix, pk = number.groups()
         results = results.none() if prefix == "М" else results.filter(pk=pk)
         locations = locations.none() if prefix == "П" else locations.filter(pk=pk)
-    else:
+    elif query:
         results = results.filter(name__icontains=query)
         locations = locations.filter(name__icontains=query)
     for field, value in (("category_id", category), ("place_id", place)):
@@ -85,7 +85,7 @@ def search(request):
         results = results.exclude(available)
     elif state:
         return HttpResponseBadRequest("Неизвестный фильтр.")
-    if category or place or state:
+    if not query or category or place or state:
         locations = locations.none()
     return render(
         request,
