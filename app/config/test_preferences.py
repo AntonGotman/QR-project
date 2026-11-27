@@ -52,3 +52,22 @@ class PreferencesTests(TestCase):
         self.client.force_login(user)
         self.assertContains(self.client.get(url), "choices.js")
         self.assertContains(self.client.get(reverse("scanner")), 'id="camera-device"')
+
+    def test_guest_language_picker_returns_to_auth_page(self):
+        for name in ("login", "register"):
+            response = self.client.get(reverse(name))
+            self.assertContains(response, 'id="auth-language"')
+            self.assertContains(response, 'data-language-picker')
+            self.assertNotContains(response, 'class="guest-settings"')
+            self.assertNotContains(response, 'id="ui-theme"')
+            self.assertContains(response, "choices.js")
+            result = self.client.post(reverse("ui_language"), {"language": "en", "return_page": name})
+            self.assertRedirects(result, reverse(name))
+        result = self.client.post(reverse("ui_language"), {
+            "language": "ru", "return_page": "login", "login_next": "/workspace/?q=drill"
+        })
+        self.assertRedirects(result, reverse("login") + "?next=%2Fworkspace%2F%3Fq%3Ddrill")
+        result = self.client.post(reverse("ui_language"), {
+            "language": "en", "return_page": "login", "login_next": "https://example.test/"
+        })
+        self.assertRedirects(result, reverse("login"))

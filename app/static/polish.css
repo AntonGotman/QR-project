@@ -77,5 +77,13 @@ main [role="alert"]:not(.auth-alert):not(.choice-validation) { border-radius:8px
 .settings-install button { margin-top:10px; }
 .settings-back { margin-top:16px; width:100%; }
 .guest-shell .brand-row { position:relative; }
-.guest-settings { position:absolute; right:16px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:42px; height:42px; background:var(--soft); color:var(--brand); border-radius:9px; }
 @media screen and (max-width:420px) { .settings-row select, .settings-row > .choice-control { flex:1 1 calc(100% - 36px); margin-left:36px; width:calc(100% - 36px); min-width:0; } }
+
+/* Guest forms expose language only, using the shared Indigo dropdown. */
+.guest-shell .auth-heading { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; }
+.guest-shell .auth-heading h1 { flex:1 1 175px; margin:0; }
+.guest-shell .auth-heading > p { flex:1 0 100%; }
+.auth-language-form { flex:0 1 146px; min-width:0; margin:0 0 0 auto; }
+.auth-language-form select,.auth-language-form .choice-control { margin:0; width:100%; }
+.auth-language-form .choice-trigger,.auth-language-form select { min-height:40px; padding:8px 10px; font-size:14px; }
+@media screen and (max-width:360px) { .auth-language-form { flex-basis:132px; } }

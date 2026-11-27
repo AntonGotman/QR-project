@@ -1,4 +1,5 @@
 from django import template
+from django.conf import settings
 from django.forms import ModelChoiceField
 from django.utils.translation import get_language
 from config.ui_language import ui
@@ -6,6 +7,13 @@ from config.ui_language import ui
 register = template.Library()
 register.filter("ui", ui)
 register.simple_tag(ui, name="tr")
+
+
+@register.simple_tag(takes_context=True)
+def current_language_choice(context):
+    request = context.get("request")
+    choice = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME, "system") if request else "system"
+    return choice if choice in ("ru", "en") else "system"
 
 
 @register.simple_tag
