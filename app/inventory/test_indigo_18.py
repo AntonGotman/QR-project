@@ -1,0 +1,80 @@
+from pathlib import Path
+import re
+
+from django.conf import settings
+from django.template.loader import render_to_string
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+from django.utils.translation import override
+
+from accounts.models import User
+from config.ui_language import ENGLISH
+from .models import Category, Item, Place, PlaceType, Transfer
+
+
+class IndigoPresentationTests(SimpleTestCase):
+    def test_static_template_translations(self):
+        # All literal Cyrillic keys in tr/live_text must have an English entry.
+        pattern = re.compile(r'{%\s*(?:tr|live_text)\s+"([^"]+)"')
+        for path in (Path(settings.BASE_DIR) / "templates").rglob("*.html"):
+            with self.subTest(template=path.name):
+                missing = [key for key in pattern.findall(path.read_text(encoding="utf-8"))
+                           if re.search(r"[А-Яа-яЁё]", key) and key not in ENGLISH]
+                self.assertEqual(missing, [])
+
+    def test_semantic_account_and_transfer_statuses(self):
+        with override("en"):
+            for status, css in ((User.Status.ACTIVE, "state-ready"),
+                                (User.Status.WAITING, "state-problem"),
+                                (User.Status.BLOCKED, "state-blocked"),
+                                (User.Status.DELETED, "state-neutral")):
+                html = render_to_string("account_status_badge.html", {"person": User(status=status)})
+                self.assertIn(f'class="state {css}"', html)
+            for status, css in ((Transfer.State.WAITING, "state-problem"),
+                                (Transfer.State.DONE, "state-ready"),
+                                (Transfer.State.CANCELLED, "state-neutral")):
+                html = render_to_string("inventory/transfer_status_badge.html", {"group": Transfer(state=status)})
+                self.assertIn(f'class="state {css}"', html)
+
+
+class IndigoWorkflowPresentationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.manager = User.objects.create_user(username="p0-manager", email="p0-manager@example.test",
+                                               status=User.Status.ACTIVE, is_staff=True)
+        cls.worker = User.objects.create_user(username="p0-worker", email="p0-worker@example.test",
+                                              status=User.Status.ACTIVE)
+        kind = PlaceType.objects.create(name="Стеллаж")
+        cls.place = Place.objects.create(name="Стеллаж № 2", kind=kind)
+        cls.category = Category.objects.create(name="Инструменты")
+        cls.item = Item.objects.create(name="Дрель Bosch", public_number=4287510042,
+                                       category=cls.category, place=cls.place)
+
+    def test_catalog_preserves_working_information(self):
+        self.client.force_login(self.worker)
+        page = self.client.get(reverse("workspace"), HTTP_ACCEPT_LANGUAGE="ru")
+        for value in (self.item.name, self.place.name, self.category.name, "Доступен",
+                      "ID 428751<strong>0042</strong>"):
+            self.assertContains(page, value)
+        self.assertContains(page, 'name="category"')
+        self.assertContains(page, 'name="place"')
+        self.assertContains(page, 'name="sort"')
+        self.assertContains(page, 'name="state"')
+
+    def test_history_filters_remain_open_and_permission_bound(self):
+        url = reverse("item", args=[self.item.pk])
+        self.client.force_login(self.manager)
+        for choice in ("all", "incidents", "technical"):
+            result = self.client.get(url, {"history": choice})
+            self.assertContains(result, 'id="item-history" class="sheet detail-fold" open')
+            self.assertContains(result, f'href="?history={choice}#item-history" aria-current="page"')
+        self.client.force_login(self.worker)
+        self.assertNotContains(self.client.get(url, {"history":"all"}), 'id="item-history"')
+
+    def test_profile_status_remains_above_name_and_is_localized(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("profile"), HTTP_ACCEPT_LANGUAGE="en")
+        html = response.content.decode()
+        identity = html.split('class="profile-name"', 1)[1].split("</div>", 1)[0]
+        self.assertLess(identity.index("Active"), identity.index("<h2>"))
+        self.assertContains(response, 'alt="Personal QR code US ')

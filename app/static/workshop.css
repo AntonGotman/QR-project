@@ -292,9 +292,6 @@ select[multiple] { min-height: 6em; }
 .account-field {
   margin-block: 1rem;
 }
-.account-field input[aria-invalid="true"] {
-  border-color: #932c23;
-}
 .account-form .errorlist {
   margin: .4rem 0;
   padding-inline-start: 1.3rem;
@@ -305,8 +302,8 @@ select[multiple] { min-height: 6em; }
 
 .form-alert {
   padding: .65rem .9rem;
-  border-left: 3px solid #932c23;
-  background: #fff2ef;
+  border-left: 3px solid var(--danger);
+  background: var(--danger-soft);
 }
 
 .card-facts dd { margin: 0 0 .75rem; font-size: 1.15rem; }

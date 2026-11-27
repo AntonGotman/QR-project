@@ -395,9 +395,8 @@ th { background: var(--soft); }
   .catalog-sort label { flex: 1 1 150px; }
   .item-row { padding: 10px; gap: 8px; }
   .item-row:not(.item-grid-view .item-row) .item-thumb { width: 48px; height: 48px; flex-basis: 48px; }
-  .item-row-title strong { font-size: 14px; }
   .item-row-arrow { display: none; }
-  .item-row-title .state { font-size: 12px; padding: 4px 6px; }
+  .item-row-title .state { padding: 4px 6px; }
   .overview-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
   .overview-metric { padding: 13px; }
   .overview-event { flex-wrap: wrap; }
@@ -495,6 +494,10 @@ dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
   main :is(section,article,form,fieldset,dl,details,nav,.heading,.detail-tools) { min-width:0; }
   main :is(h1,h2,h3,p,dd,small,.state,.key) { overflow-wrap:anywhere; }
   .detail-tools > span:first-child,.item-number { font-variant-numeric:tabular-nums; color:var(--ink); }
+  .icon-tool > svg,.app-nav .nav-icon { width:20px; height:20px; flex:none; }
+  .catalog-layout-switch button > svg { width:20px; height:20px; flex:none; }
+  .settings-icon { width:24px; height:24px; flex:none; }
+  .operation-summary,.form-alert { overflow-wrap:anywhere; }
   .item-number strong { font-weight:750; }
   .catalog-create-actions { max-width:100%; }
   .catalog-create-actions > .button { min-width:0; }

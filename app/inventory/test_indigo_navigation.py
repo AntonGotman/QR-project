@@ -13,7 +13,8 @@ class IndigoSearchScannerTests(TestCase):
     def test_search_empty_and_filtered_titles(self):
         page = reverse("workspace")
         initial = self.client.get(page)
-        self.assertContains(initial, "<h2>Каталог</h2>", html=True)
+        self.assertContains(initial, "<h1>Каталог мастерской</h1>", html=True)
+        self.assertNotContains(initial, "<h2>Каталог</h2>", html=True)
         self.assertContains(initial, "Каталог пока пуст")
         self.assertNotContains(initial, 'placeholder="Дрель или 4287510042"')
         searched = self.client.get(page, {"q": "неизвестный"})
