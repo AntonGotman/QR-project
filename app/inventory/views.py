@@ -1,7 +1,7 @@
 import re
 import uuid
 from functools import wraps
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from django.contrib.auth.decorators import login_required
 from django.core import signing
@@ -9,7 +9,8 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
+from django.urls import Resolver404, resolve, reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.administration import manager_only
@@ -281,6 +282,37 @@ def external(request, pk):
     return redirect("scanner")
 
 
+def scanner_return(request, subject=None, expected=""):
+    """Return only to a local, viewable page; never to a POST-only endpoint."""
+    fallback = reverse("profile")
+    if subject is not None:
+        fallback = reverse("item", args=[subject.pk])
+    elif re.fullmatch(r"[1-9][0-9]{0,17}", expected or ""):
+        fallback = reverse("item", args=[expected])
+    candidate = (request.POST.get("return_to", "") if request.method == "POST"
+                 else request.META.get("HTTP_REFERER", ""))
+    if not candidate or not url_has_allowed_host_and_scheme(
+        candidate, {request.get_host()}, require_https=request.is_secure()
+    ):
+        return fallback
+    try:
+        parts = urlsplit(candidate)
+        if not parts.path.startswith("/") or parts.path.startswith("//") or "\\" in parts.path:
+            return fallback
+        name = resolve(parts.path).url_name
+    except (ValueError, Resolver404):
+        return fallback
+    allowed = {"profile", "mine", "item", "notices"}
+    if request.user.can_work:
+        allowed.update({"workspace", "place", "transfers", "transfer", "transfer_start"})
+    if request.user.can_manage:
+        allowed.update({"people", "account", "directory", "stocktakes", "stocktake",
+                        "stocktake_summary", "in_use", "journal", "problems", "archive"})
+    if name not in allowed:
+        return fallback
+    return parts.path + ("?" + parts.query if parts.query else "")
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def scanner(request):
@@ -301,6 +333,7 @@ def scanner(request):
         context["subject"] = get_object_or_404(items(), pk=data["item"])
     expected = request.GET.get("item", "") or request.POST.get("expected", "")
     context["expected"] = expected
+    context["return_to"] = scanner_return(request, context.get("subject"), expected)
     if request.method == "POST":
         result = parse_label(request.POST.get("code", ""))
         error = "Неизвестная метка или адрес другого приложения."

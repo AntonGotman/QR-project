@@ -5,7 +5,7 @@
 {% elif expected %}<p>Наведите камеру на метку выбранного предмета.</p>
 {% else %}<p>Наведите камеру на метку предмета{% if user.can_work %} или места{% endif %}{% if user.can_manage %}, либо на персональный QR сотрудника{% endif %}.</p>{% endif %}
 {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
-<form id="result" method="post">{% csrf_token %}<input type="hidden" name="code"><input type="hidden" name="ticket" value="{{ ticket }}"><input type="hidden" name="expected" value="{{ expected }}"></form>
+<form id="result" method="post">{% csrf_token %}<input type="hidden" name="code"><input type="hidden" name="ticket" value="{{ ticket }}"><input type="hidden" name="expected" value="{{ expected }}"><input type="hidden" name="return_to" value="{{ return_to }}"></form>
 <h2>Сканировать метку</h2>{% include "inventory/camera.html" %}
-{% if user.can_work %}<div class="scanner-links"><a class="button secondary" href="{% url 'workspace' %}">Поиск по полному номеру</a>{% if user.can_manage %}<a class="button secondary" href="{% url 'people' %}">Список сотрудников</a>{% endif %}</div>{% endif %}
+<div class="scanner-links">{% if user.can_work %}<a class="button secondary" href="{% url 'workspace' %}">Открыть поиск</a>{% endif %}<a class="button secondary" href="{{ return_to }}">Назад</a></div>
 {% else %}<p>Сканирование недоступно. Ваш статус — {{ user.get_status_display }}.</p>{% endif %}</section></div>{% endblock %}

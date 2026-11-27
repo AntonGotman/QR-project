@@ -41,7 +41,7 @@ class ProfileForm(forms.Form):
             return name
         letters = "А-Яа-яЁёA-Za-z"
         if not re.fullmatch(rf"[{letters}]+(?:[ ’'-][{letters}]+)*", name):
-            raise forms.ValidationError("Введите имя буквами. Части имени можно разделить пробелом, дефисом или апострофом.")
+            raise forms.ValidationError("Введите ФИО буквами; допустимы пробел, дефис и апостроф.", code="invalid_name")
         return name
 
     def clean_birth_date(self):
@@ -74,7 +74,7 @@ class ProfileForm(forms.Form):
             if len(value) > self.fields[field].max_length:
                 self.add_error(field, "Значение слишком длинное.")
             elif field == "username" and len(value) < 4 and not unchanged:
-                self.add_error(field, "Введите логин длиной не менее 4 символов.")
+                self.add_error(field, forms.ValidationError("Не менее 4 символов.", code="username_too_short"))
             elif reserved or others.filter(**{field: value}).exists():
                 message = "Логин недоступен." if field == "username" else "Адрес электронной почты занят."
                 self.add_error(field, message)
@@ -101,12 +101,13 @@ class RegistrationForm(ProfileForm):
         for validator in get_default_password_validators():
             if isinstance(validator, MinimumLengthValidator):
                 self.fields["password"].widget.attrs["data-min-length"] = validator.min_length
+                self.fields["password"].help_text = f"Не менее {validator.min_length} символов. Не используйте только цифры, распространённые пароли или личные данные."
 
     def clean(self):
         values = super().clean()
         confirmation = values.get("password_confirmation")
         if confirmation and "password" in values and confirmation != values["password"]:
-            self.add_error("password_confirmation", "Пароли различаются. Повторите первый пароль.")
+            self.add_error("password_confirmation", forms.ValidationError("Пароли различаются. Повторите первый пароль.", code="password_mismatch"))
         if "password" in values:
             try:
                 validate_password(

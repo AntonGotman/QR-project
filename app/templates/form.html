@@ -2,19 +2,19 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <div class="narrow"><header class="page-heading"><h1>{{ title }}</h1>
-{% if description %}<p>{{ description }}</p>{% elif sign_in %}<p>QR-учёт оборудования</p>{% endif %}</header><section class="sheet">
-<form method="post" class="account-form"{% if registration %} id="registration-form" novalidate{% endif %}>
+{% if description %}<p>{{ description }}</p>{% endif %}</header><section class="sheet">
+<form method="post" class="account-form"{% if registration %} id="registration-form"{% endif %}{% if registration or sign_in %} novalidate{% endif %}>
 {% csrf_token %}
-{% if form.non_field_errors %}<div class="form-alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+{% if form.non_field_errors %}<div class="form-alert auth-alert" role="alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg><div><strong>{% if sign_in %}Вход не выполнен{% else %}Не удалось продолжить{% endif %}</strong>{{ form.non_field_errors }}</div></div>{% endif %}
 {% for field in form %}
 <div class="account-field">
   {{ field.label_tag }}
   {{ field }}
-  {% if registration and field.errors %}
-    <ul class="errorlist" id="{{ field.auto_id }}_error">{% for error in field.errors.get_json_data %}
+  {% if field.errors %}
+    <ul class="errorlist field-errors" id="{{ field.auto_id }}_error" aria-live="polite">{% for error in field.errors.get_json_data %}
       <li data-code="{{ error.code }}">{{ error.message }}</li>{% endfor %}
     </ul>
-  {% else %}{{ field.errors }}{% endif %}
+  {% endif %}
   {% if field.help_text %}<div class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
 </div>
 {% endfor %}
@@ -23,5 +23,5 @@
 {% if registration %}<script src="{% static 'registration.js' %}" defer></script>{% endif %}
 {% if verify %}<form method="post">{% csrf_token %}<button name="action" value="resend" class="secondary">Запросить новый код</button></form>
 <a href="{% url 'register' %}">Начать регистрацию заново</a>{% endif %}
-{% if sign_in %}<p class="foot">Впервые в мастерской? <a href="{% url 'register' %}">Создать профиль</a></p>
-<p class="muted">Для восстановления доступа обратитесь к администратору.</p>{% endif %}</section></div>{% endblock %}
+{% if sign_in %}<a class="button secondary auth-register" href="{% url 'register' %}">Зарегистрироваться</a>
+<p class="muted auth-help">Для восстановления доступа обратитесь к администратору.</p>{% elif registration %}<a class="button secondary auth-register" href="{% url 'login' %}">Вернуться ко входу</a>{% endif %}</section></div>{% endblock %}

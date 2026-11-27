@@ -189,3 +189,37 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
 }
 
 @media screen and (max-width:899px) { main > table { display: block; overflow-x: auto; max-width: 100%; } }
+
+/* Indigo 1.1: authentication, validation, search and scanner navigation. */
+.guest-shell .app-header .brand-row { justify-content: center; min-height: 68px; }
+.guest-shell .brand { font-size: 22px; }
+.guest-shell .page-heading { margin-bottom: 16px; }
+.auth-register { display: flex; width: 100%; margin-top: 10px; }
+.auth-help { text-align: center; margin: 16px 0 0; line-height: 1.45; }
+.account-field input[aria-invalid="true"], .account-field select[aria-invalid="true"],
+.account-field textarea[aria-invalid="true"] {
+  background: #fff8f7; border: 1.5px solid var(--danger);
+}
+.account-field input[aria-invalid="true"]:focus-visible { outline-color: #df8d85; }
+.account-form .field-errors { list-style: none; padding: 8px 10px; margin: 6px 0 0;
+  background: var(--danger-soft); border-radius: 7px; color: #8c3028; font-size: 13px;
+  line-height: 1.4; }
+.account-form .field-errors li + li { margin-top: 4px; }
+.field-errors[hidden], .field-errors li[hidden] { display: none !important; }
+.auth-alert { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px;
+  padding: 12px; border: 1px solid #efc8c4; background: var(--danger-soft); color: #8c3028;
+  border-radius: 10px; font-size: 14px; }
+.auth-alert svg { flex: 0 0 auto; margin-top: 2px; }
+.auth-alert strong { display: block; margin-bottom: 4px; }
+.auth-alert .errorlist { padding: 0; margin: 0; list-style: none; font-size: 13px; }
+.search-actions { grid-column: 1/-1; display: flex; justify-content: flex-end; align-items: center; gap: 14px; }
+.search-actions button { min-width: 120px; }
+.search-actions a { font-size: 14px; }
+.results-heading h2 { margin: 0 0 12px; }
+.empty-results { text-align: center; padding: 26px 18px; }
+.empty-results p { color: var(--muted); margin: 5px 0 0; font-size: 14px; }
+@media screen and (max-width:680px) {
+  .search-actions { flex-direction: column-reverse; align-items: stretch; gap: 10px; }
+  .search-actions a { text-align: center; padding: 6px; }
+  .search-actions button { width: 100%; }
+}
