@@ -6,7 +6,7 @@
       try { localStorage.setItem("qr-scan-sound", sound.checked ? "on" : "off"); } catch {}
     });
   }
-  for (const language of document.querySelectorAll("#ui-language, [data-language-picker]")) {
+  for (const language of document.querySelectorAll("#ui-language")) {
     language.addEventListener("change", () => language.form.requestSubmit());
   }
 })();

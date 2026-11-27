@@ -79,11 +79,27 @@ main [role="alert"]:not(.auth-alert):not(.choice-validation) { border-radius:8px
 .guest-shell .brand-row { position:relative; }
 @media screen and (max-width:420px) { .settings-row select, .settings-row > .choice-control { flex:1 1 calc(100% - 36px); margin-left:36px; width:calc(100% - 36px); min-width:0; } }
 
-/* Guest forms expose language only, using the shared Indigo dropdown. */
+/* Guest language switch: the effective server language is the active segment. */
 .guest-shell .auth-heading { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; }
 .guest-shell .auth-heading h1 { flex:1 1 175px; margin:0; }
 .guest-shell .auth-heading > p { flex:1 0 100%; }
-.auth-language-form { flex:0 1 146px; min-width:0; margin:0 0 0 auto; }
-.auth-language-form select,.auth-language-form .choice-control { margin:0; width:100%; }
-.auth-language-form .choice-trigger,.auth-language-form select { min-height:40px; padding:8px 10px; font-size:14px; }
-@media screen and (max-width:360px) { .auth-language-form { flex-basis:132px; } }
+.auth-language-form { flex:0 0 98px; min-width:0; margin:0 0 0 auto; }
+.auth-language-form .auth-language-switch,
+:root[data-theme="dark"] .auth-language-form .auth-language-switch {
+  position:relative; isolation:isolate; display:grid; grid-template-columns:1fr 1fr;
+  align-items:center; width:100%; min-height:40px; padding:3px; margin:0;
+  background:var(--soft); border:1px solid var(--line); border-radius:999px;
+  color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.04em; cursor:pointer;
+}
+.auth-language-switch::before {
+  content:""; position:absolute; z-index:-1; top:3px; bottom:3px; left:3px;
+  width:calc(50% - 3px); background:#5548c8; border-radius:999px;
+  box-shadow:0 1px 4px rgb(36 33 57 / 15%); transition:transform .18s ease;
+}
+.auth-language-switch[aria-checked="true"]::before { transform:translateX(100%); }
+.auth-language-switch .auth-language-option { text-align:center; line-height:1; padding:8px 0; }
+.auth-language-switch[aria-checked="false"] .auth-language-option:first-child,
+.auth-language-switch[aria-checked="true"] .auth-language-option:last-child { color:#fff; }
+.auth-language-switch:focus-visible { outline:2px solid var(--brand); outline-offset:3px; }
+.auth-language-switch.is-loading::after { display:none; }
+@media (prefers-reduced-motion:reduce) { .auth-language-switch::before { transition:none; } }

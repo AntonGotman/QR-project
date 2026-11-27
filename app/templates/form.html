@@ -3,17 +3,15 @@
 {% block content %}
 <div class="narrow"><header class="page-heading auth-heading"><h1>{{ title|ui }}</h1>
 {% if not user.is_authenticated %}{% if sign_in or registration or verify %}
-{% current_language_choice as language_choice %}
 <form method="post" action="{% url 'ui_language' %}" class="auth-language-form">
   {% csrf_token %}
   <input type="hidden" name="return_page" value="{% if sign_in %}login{% elif registration %}register{% else %}verify{% endif %}">
   {% if sign_in and request.GET.next %}<input type="hidden" name="login_next" value="{{ request.GET.next }}">{% endif %}
-  <select name="language" id="auth-language" aria-label="{% tr "Язык" %}" data-language-picker>
-    <option value="system"{% if language_choice == 'system' %} selected{% endif %}>{% tr "Системный" %}</option>
-    <option value="ru"{% if language_choice == 'ru' %} selected{% endif %}>Русский</option>
-    <option value="en"{% if language_choice == 'en' %} selected{% endif %}>English</option>
-  </select>
-  <noscript><button type="submit" class="secondary">{% tr "Сохранить" %}</button></noscript>
+  <input type="hidden" name="language" value="{% if request.LANGUAGE_CODE == 'en' %}ru{% else %}en{% endif %}">
+  <button type="submit" id="auth-language" class="auth-language-switch" role="switch" aria-label="English" aria-checked="{% if request.LANGUAGE_CODE == 'en' %}true{% else %}false{% endif %}">
+    <span class="auth-language-option" aria-hidden="true">RU</span>
+    <span class="auth-language-option" aria-hidden="true">EN</span>
+  </button>
 </form>
 {% endif %}{% endif %}
 {% if description %}<p>{{ description|ui }}</p>{% endif %}</header><section class="sheet">

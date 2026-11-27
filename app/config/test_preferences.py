@@ -57,7 +57,8 @@ class PreferencesTests(TestCase):
         for name in ("login", "register"):
             response = self.client.get(reverse(name))
             self.assertContains(response, 'id="auth-language"')
-            self.assertContains(response, 'data-language-picker')
+            self.assertContains(response, 'class="auth-language-switch"')
+            self.assertNotContains(response, '<select name="language"')
             self.assertNotContains(response, 'class="guest-settings"')
             self.assertNotContains(response, 'id="ui-theme"')
             self.assertContains(response, "choices.js")
@@ -71,3 +72,15 @@ class PreferencesTests(TestCase):
             "language": "en", "return_page": "login", "login_next": "https://example.test/"
         })
         self.assertRedirects(result, reverse("login"))
+
+    def test_guest_switch_reflects_effective_language_and_submits_opposite(self):
+        url = reverse("login")
+        for browser_language, checked, opposite in (("ru", "false", "en"), ("en", "true", "ru")):
+            self.client.cookies.pop(settings.LANGUAGE_COOKIE_NAME, None)
+            page = self.client.get(url, HTTP_ACCEPT_LANGUAGE=browser_language)
+            self.assertContains(page, f'role="switch" aria-label="English" aria-checked="{checked}"')
+            self.assertContains(page, f'name="language" value="{opposite}"')
+            self.client.post(reverse("ui_language"), {"language": opposite, "return_page": "login"})
+            page = self.client.get(url, HTTP_ACCEPT_LANGUAGE=browser_language)
+            self.assertContains(page, f'<html lang="{opposite}">')
+            self.assertContains(page, f'aria-checked="{str(opposite == "en").lower()}"')
