@@ -23,3 +23,13 @@ class CatalogPolishTests(TestCase):
         self.user.finish_required = True
         self.user.save(update_fields=["finish_required"])
         self.assertEqual(self.client.get(url, params).status_code, 403)
+
+    def test_recent_panel_is_beside_search_before_catalog_results(self):
+        Item.objects.create(name="Grid item")
+        page = self.client.get(reverse("workspace"), {"layout": "grid"})
+        html = page.content.decode()
+        self.assertLess(html.index('class="catalog-top"'), html.index('id="catalog-form"'))
+        self.assertLess(html.index('id="catalog-form"'), html.index('id="recent-items"'))
+        self.assertLess(html.index('id="recent-items"'), html.index('id="catalog-items"'))
+        self.assertContains(page, 'item-grid-view')
+        self.assertContains(page, 'id="recent-items"', count=1)
