@@ -70,3 +70,21 @@ dialog.indigo-choice-dialog[open] { display: flex; flex-direction: column; }
 .indigo-choice-dialog:not(.choice-multiple) .choice-option[aria-pressed="true"] .choice-check { background: transparent; color: var(--brand); }
 .indigo-choice-dialog.choice-multiple .choice-check { border: 1px solid var(--field-line); }
 @media (pointer:coarse) { .indigo-choice-dialog .choice-option { min-height: 46px; } }
+
+/* The same dropdown inside the camera's dark modal. */
+#camera-preview {
+  --canvas: var(--camera-control);
+  --surface: var(--camera-panel);
+  --ink: var(--camera-text);
+  --muted: var(--camera-muted);
+  --line: #524a68;
+  --field-line: #716888;
+  --brand: #b6acff;
+  --soft: #40375b;
+}
+#camera-choice .choice-control { margin-top: 4px; }
+#camera-choice .choice-trigger { min-height: 38px; padding: 7px 8px; gap: 6px; font-size: 12px; }
+#camera-choice .choice-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#camera-preview .indigo-choice-dialog { color-scheme: dark; }
+#camera-preview .indigo-choice-dialog .choice-option { font-size: 14px; }
+.indigo-choice-dialog .choice-option:disabled { opacity: .48; cursor: not-allowed; }

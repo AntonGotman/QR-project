@@ -13,6 +13,7 @@
     const field = document.getElementById("ui-theme");
     if (!field) return;
     field.value = value;
+    field.dispatchEvent(new Event("indigo:refresh"));
     field.addEventListener("change", () => { value = field.value; try { localStorage.setItem("qr-ui-theme", value); } catch {} apply(); });
   });
 })();

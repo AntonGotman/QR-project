@@ -11,7 +11,7 @@
 <label><input type="radio" name="observation" value="outside"> {% tr "Вне зарегистрированного места, без присмотра" %}</label></fieldset>
 {% if item.holder_id %}<p>{% tr "Сейчас предмет числится за" %} {% include "employee_link.html" with employee=item.holder only %}{% tr ". Закрепление будет снято при оформленной сдаче или возврате." %}</p>{% endif %}{% endif %}
 {% if retire %}<label>{% tr "Основание списания" %}<select name="basis"><option value="loss">{% tr "Утрата подтверждена после дополнительного поиска" %}</option><option value="repair">{% tr "Восстановление невозможно" %}</option></select></label>{% endif %}
-{% if restore %}<label>{% tr "Состояние принятого экземпляра" %}<select name="condition" required><option value="">{% tr "Выберите состояние" %}</option>{% for code,name in conditions %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select></label>{% endif %}
+{% if restore %}<label>{% tr "Состояние принятого экземпляра" %}<select name="condition" required><option value="">{% tr "Выберите состояние" %}</option>{% for code,name in conditions %}<option value="{{ code }}">{{ name|ui }}</option>{% endfor %}</select></label>{% endif %}
 <label>{% if required_note %}{% tr "Основание решения" %}{% else %}{% tr "Примечание (по желанию)" %}{% endif %}<textarea name="note" maxlength="240" {% if required_note %}required{% endif %}></textarea></label>
 <button>{% tr "Продолжить" %}</button></form>
 {% else %}{% if place %}<p>{% tr "Место ·" %} {{ place }}</p>{% elif found %}<p>{% tr "Место обнаружения · вне зарегистрированных мест" %}</p>{% endif %}

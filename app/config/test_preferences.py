@@ -38,3 +38,17 @@ class PreferencesTests(TestCase):
         response = self.client.post(reverse("login"), {"username": "unknown", "password": "unknown-password"}, HTTP_ACCEPT_LANGUAGE="en")
         self.assertContains(response, "Sign-in failed")
         self.assertContains(response, "Unable to sign in. Check your username and password.")
+
+    def test_indigo_choices_are_available_before_and_after_login(self):
+        url = reverse("ui_settings")
+        for language in ("ru", "en"):
+            response = self.client.get(url, HTTP_ACCEPT_LANGUAGE=language)
+            self.assertContains(response, "choices.js")
+            self.assertContains(response, "choices.css")
+            self.assertContains(response, 'id="ui-language"')
+            self.assertContains(response, 'id="ui-theme"')
+            self.assertNotContains(response, "data-native-select")
+        user = User.objects.create_user(username="choices-test", email="choices@example.test", status=User.Status.ACTIVE)
+        self.client.force_login(user)
+        self.assertContains(self.client.get(url), "choices.js")
+        self.assertContains(self.client.get(reverse("scanner")), 'id="camera-device"')

@@ -1,10 +1,8 @@
-// Progressive enhancement: the original select retains its name, options,
- // native validation and form serialization. The camera selector is excluded.
+// Progressive enhancement: every select retains its native value, name,
+// validation and events. The popup stays inside the owning modal when needed.
 (() => {
-  if (!window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal) return;
-  const selects = [...document.querySelectorAll("main select")].filter(
-    select => !select.closest(".qr-reader, dialog") && !select.hasAttribute("data-native-select")
-  );
+  if (!window.HTMLDialogElement || !HTMLDialogElement.prototype.show) return;
+  const selects = [...document.querySelectorAll("main select")];
   if (!selects.length) return;
   const dialog = document.createElement("dialog");
   dialog.id = "indigo-choice-dialog";
@@ -84,16 +82,28 @@
   function positionDialog() {
     if (!current || !dialog.open) return;
     const rect = current.trigger.getBoundingClientRect();
-    const leftEdge = viewport?.offsetLeft || 0;
-    const topEdge = viewport?.offsetTop || 0;
-    const w = viewport?.width || document.documentElement.clientWidth;
-    const h = viewport?.height || document.documentElement.clientHeight;
-    const bottomEdge = topEdge + h;
+    if (!current.trigger.getClientRects().length || current.select.matches(":disabled")) {
+      closePopup(false);
+      return;
+    }
+    const modal = current.select.closest("dialog");
+    const bounds = modal?.getBoundingClientRect();
+    const vx = viewport?.offsetLeft || 0;
+    const vy = viewport?.offsetTop || 0;
+    const vw = viewport?.width || document.documentElement.clientWidth;
+    const vh = viewport?.height || document.documentElement.clientHeight;
+    const leftEdge = Math.max(vx, bounds?.left ?? vx);
+    const topEdge = Math.max(vy, bounds?.top ?? vy);
+    const rightEdge = Math.min(vx + vw, bounds?.right ?? vx + vw);
+    const bottomEdge = Math.min(vy + vh, bounds?.bottom ?? vy + vh);
+    const w = rightEdge - leftEdge;
     if (rect.bottom < topEdge || rect.top > bottomEdge || rect.right < leftEdge || rect.left > leftEdge + w) {
       closePopup(false);
       return;
     }
-    const width = Math.max(1, Math.min(rect.width, w - 16));
+    // Compact camera controls may be narrower than the lens name.
+    const preferredWidth = modal?.classList.contains("qr-camera-dialog") ? Math.max(210, rect.width) : rect.width;
+    const width = Math.max(1, Math.min(preferredWidth, w - 16));
     const below = bottomEdge - rect.bottom - 10;
     const above = rect.top - topEdge - 10;
     const desired = Math.min(340, list.scrollHeight + (search.hidden ? 0 : 56) + (footer.hidden ? 0 : 62) + 12);
@@ -187,6 +197,8 @@
     if (dialog.open && current === record) { closePopup(true); return; }
     if (dialog.open) closePopup(false);
     current = record;
+    const owner = record.select.closest("dialog");
+    (owner || document.body).append(dialog);
     previousFocus = record.trigger;
     originalSelection = selected(record.select);
     draft = new Set(originalSelection);
@@ -211,7 +223,8 @@
     draft.clear();
     record?.trigger.setAttribute("aria-expanded", "false");
     dialog.close();
-    if (restoreFocus) record?.trigger.focus({ preventScroll: true });
+    document.body.append(dialog);
+    if (restoreFocus && record?.trigger.getClientRects().length) record.trigger.focus({ preventScroll: true });
   }
   close.addEventListener("click", () => closePopup(true));
   apply.addEventListener("click", commit);
@@ -226,6 +239,7 @@
     if (!dialog.open || !current) return;
     if (event.key === "Escape") {
       event.preventDefault();
+      event.stopPropagation();
       closePopup(true);
       return;
     }
@@ -247,6 +261,7 @@
   viewport?.addEventListener("scroll", positionDialog);
   window.addEventListener("pagehide", () => closePopup(false));
   window.addEventListener("pageshow", () => records.forEach(sync));
+  document.addEventListener("DOMContentLoaded", () => records.forEach(sync));
 
   for (const select of selects) {
     if (!select.id) select.id = "indigo-select-" + (++serial);
@@ -300,6 +315,9 @@
       });
     }
     select.addEventListener("change", () => { sync(record); clearInvalid(record); });
+    select.addEventListener("indigo:refresh", () => sync(record));
+    const owner = select.closest("dialog");
+    owner?.addEventListener("close", () => { if (current === record) closePopup(false); });
     select.addEventListener("focus", () => trigger.focus({ preventScroll: true }));
     select.addEventListener("invalid", event => {
       event.preventDefault();
@@ -312,7 +330,25 @@
       if (!first || first === select) trigger.focus();
     });
     select.form?.addEventListener("reset", () => setTimeout(() => { sync(record); clearInvalid(record); }, 0));
-    // Keep disabled states in sync if another field controls availability.
-    new MutationObserver(() => sync(record)).observe(select, { attributes: true, attributeFilter: ["disabled", "aria-invalid"] });
+    // The scanner populates its lens options dynamically; observe the real
+    // select, rather than copying or changing any camera-selection logic.
+    new MutationObserver(() => {
+      sync(record);
+      if (current !== record) return;
+      if (select.matches(":disabled") || !trigger.getClientRects().length) {
+        closePopup(false);
+      } else {
+        originalSelection = selected(select);
+        draft = new Set(originalSelection);
+        render();
+        positionDialog();
+      }
+    }).observe(select, { attributes: true, childList: true, subtree: true,
+      characterData: true, attributeFilter: ["disabled", "aria-invalid", "selected", "label", "hidden", "value"] });
+    if (owner) {
+      new MutationObserver(() => {
+        if (current === record && (!owner.open || owner.hidden)) closePopup(false);
+      }).observe(owner, {attributes:true, attributeFilter:["open","hidden"]});
+    }
   }
 })();
