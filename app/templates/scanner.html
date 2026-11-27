@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load static %}{% block title %}Сканер{% endblock %}
+{% extends "base.html" %}{% block title %}Сканер{% endblock %}
 {% block content %}<section class="sheet narrow">
 <h1>{% if subject %}Сканируйте место{% else %}Сканер{% endif %}</h1>
 {% if user.status == "active" %}
@@ -6,7 +6,7 @@
 {% elif expected %}<p>Наведите камеру на метку выбранного предмета.</p>
 {% else %}<p>Наведите камеру на метку предмета{% if user.can_work %} или места{% endif %}{% if user.can_manage %}, либо на персональный QR сотрудника{% endif %}.</p>{% endif %}
 {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
-<video id="camera" muted playsinline hidden></video><button id="scan" type="button">Включить камеру</button><p id="feedback" role="status"></p>
 <form id="result" method="post">{% csrf_token %}<input type="hidden" name="code"><input type="hidden" name="ticket" value="{{ ticket }}"><input type="hidden" name="expected" value="{{ expected }}"></form>
-<script src="{% static 'scanner.js' %}" type="module"></script>{% if user.can_work %}<a href="{% url 'workspace' %}">Поиск по полному номеру</a>{% endif %}{% if user.can_manage %} · <a href="{% url 'people' %}">Список сотрудников</a>{% endif %}
+{% include "inventory/camera.html" %}
+{% if user.can_work %}<a href="{% url 'workspace' %}">Поиск по полному номеру</a>{% endif %}{% if user.can_manage %} · <a href="{% url 'people' %}">Список сотрудников</a>{% endif %}
 {% else %}<p>Сканирование недоступно. Ваш статус — {{ user.get_status_display }}.</p>{% endif %}</section>{% endblock %}

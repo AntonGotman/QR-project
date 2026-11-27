@@ -8,16 +8,18 @@ from playwright.sync_api import expect, sync_playwright
 origin = os.environ.get("QR_TEST_ORIGIN", "http://localhost:8000").rstrip("/")
 camera = """navigator.mediaDevices.getUserMedia = async () => {
   const image = new Image();
-  image.src = sessionStorage.getItem('test-qr');
-  await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = 640;
   canvas.height = 480;
   const ctx = canvas.getContext('2d');
   function paint() {
+    const source = sessionStorage.getItem('test-qr');
+    if (source && source !== image.src) image.src = source;
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, 640, 480);
-    ctx.drawImage(image, 200, 120, 240, 240);
+    if (source && image.complete && image.naturalWidth) {
+      ctx.drawImage(image, 200, 120, 240, 240);
+    }
   }
   paint();
   const timer = setInterval(paint, 100);
@@ -38,8 +40,13 @@ def login(browser, side):
 
 
 def scan(page, picture):
-    page.evaluate("v => sessionStorage.setItem('test-qr', v)", picture)
+    page.evaluate("sessionStorage.removeItem('test-qr')")
     page.get_by_role("button", name="Включить камеру").click()
+    video = page.locator("#camera")
+    expect(video).to_be_visible()
+    expect(video).to_have_css("opacity", "1")
+    page.wait_for_function("video => video.videoWidth > 0 && !video.paused", arg=video.element_handle())
+    page.evaluate("v => sessionStorage.setItem('test-qr', v)", picture)
 
 
 def start(sender, recipient_qr):

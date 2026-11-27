@@ -1,2 +1,5 @@
-{% load static %}<video id="camera" muted playsinline hidden></video><button id="scan" type="button">Включить камеру</button><p id="feedback" role="status"></p>
+{% load static %}
+<div id="camera-preview" hidden><video id="camera" muted playsinline></video></div>
+<button id="scan" type="button" aria-controls="camera-preview">Включить камеру</button>
+<p id="feedback" role="status"></p>
 <script src="{% static 'scanner.js' %}" type="module"></script>

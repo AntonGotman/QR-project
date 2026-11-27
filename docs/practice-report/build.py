@@ -10,6 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "source"
+REPORT_NAME = "Отчёт-по-практике-QR-учёт"
 
 
 def build_docx(destination):
@@ -56,7 +57,7 @@ def main():
     output.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as temp:
         work = Path(temp)
-        docx = work / "report.docx"
+        docx = work / f"{REPORT_NAME}.docx"
         build_docx(docx)
         files = [docx]
         if office:
@@ -64,7 +65,7 @@ def main():
                 office, "-env:UserInstallation=" + (work / "profile").as_uri(),
                 "--headless", "--convert-to", "pdf", "--outdir", str(work), str(docx)
             ], check=True)
-            pdf = work / "report.pdf"
+            pdf = docx.with_suffix(".pdf")
             if not pdf.is_file() or pdf.stat().st_size == 0:
                 raise SystemExit("LibreOffice не создал PDF.")
             files.append(pdf)

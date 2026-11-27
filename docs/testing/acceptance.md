@@ -1,10 +1,10 @@
 # Протокол приёмки прототипа
 
-21 ноября 2026 года. Проверялась последовательность П1–П6 из §10–11 [технического задания](technical-specification.md). Версию приложения и протокола фиксирует коммит П6 в истории Git. Сценарии используют вымышленные данные.
+21 ноября 2026 года. Проверялась последовательность П1–П6 из §10–11 [технического задания](../project/technical-specification.md). Версию приложения и протокола фиксирует коммит П6 в истории Git. Сценарии используют вымышленные данные.
 
 **Среда.** Linux x86-64, Python 3.12.16, Django 5.2.19, MySQL 8.4.13, WeasyPrint 68.1 и Chromium 156.0.8078.79. Отдельный HTTPS-стенд с Gunicorn, сертификатом локального удостоверяющего центра и Mailpit. Для браузерных сканов декодеру приложения подавался видеопоток с изображением QR из этикетки. Конкурентные тесты используют отдельные соединения с одной MySQL.
 
-**Повтор автоматических проверок.** В работающем локальном проекте выполните `docker compose exec web python manage.py test accounts inventory --noinput`, затем `docker compose exec web python manage.py makemigrations --check --dry-run`. Тестовая база создаётся отдельно. Воспроизведение HTTPS и восстановления описано в [инструкции оператора](operations.md).
+**Повтор автоматических проверок.** В работающем локальном проекте выполните `docker compose exec web python manage.py test accounts inventory --noinput`, затем `docker compose exec web python manage.py makemigrations --check --dry-run`. Тестовая база создаётся отдельно. Воспроизведение HTTPS и восстановления описано в [инструкции оператора](../guides/operations.md).
 
 | ID | Проверенное поведение | Свидетельство и границы проверки |
 |---|---|---|
@@ -37,9 +37,9 @@
 
 В К25 SHA-256 восстановленной фотографии — `4d411cddb051487f4318bf28cd8d93e0c262dafc0d5eca4cf7f1af79a6df991c`, отчёта — `4a22fffe3289b9713b7730b645c9cdbc90e4b1f999e778b719905678897ab2bc`. Сертификат HTTPS проверен по локальному удостоверяющему центру. Сквозной тест подтвердил флаг Secure у cookies сессии и CSRF, заголовок HSTS и регистрацию через SMTP на этом же стенде.
 
-Для повторной проверки в браузере используйте [check_transfer_browser.py](../scripts/check_transfer_browser.py) в отдельном учебном проекте. В активной сессии А должен быть хотя бы один выданный исправный экземпляр, Б должен быть активен. В окружении терминала задайте `QR_TEST_ORIGIN`, `QR_TEST_A_LOGIN`, `QR_TEST_A_PASSWORD`, `QR_TEST_B_LOGIN` и `QR_TEST_B_PASSWORD`. Установите Playwright командой `python -m pip install playwright`, затем `python -m playwright install chromium` и выполните `python scripts/check_transfer_browser.py`. Сценарий дождётся отмены первой передачи при потере связи и завершит вторую. Выбранный экземпляр окажется у Б.
+Для повторной проверки в браузере используйте [check_transfer_browser.py](../../scripts/check_transfer_browser.py) в отдельном учебном проекте. В активной сессии А должен быть хотя бы один выданный исправный экземпляр, Б должен быть активен. В окружении терминала задайте `QR_TEST_ORIGIN`, `QR_TEST_A_LOGIN`, `QR_TEST_A_PASSWORD`, `QR_TEST_B_LOGIN` и `QR_TEST_B_PASSWORD`. Установите Playwright командой `python -m pip install playwright`, затем `python -m playwright install chromium` и выполните `python scripts/check_transfer_browser.py`. Сценарий дождётся отмены первой передачи при потере связи и завершит вторую. Выбранный экземпляр окажется у Б.
 
-Код проверок находится в [tests.py учётных записей](../app/accounts/tests.py), [tests.py каталога](../app/inventory/tests.py), [test_transfers.py](../app/inventory/test_transfers.py), [test_issues.py](../app/inventory/test_issues.py) и [test_stocktakes.py](../app/inventory/test_stocktakes.py).
+Код проверок находится в [tests.py учётных записей](../../app/accounts/tests.py), [tests.py каталога](../../app/inventory/tests.py), [test_transfers.py](../../app/inventory/test_transfers.py), [test_issues.py](../../app/inventory/test_issues.py) и [test_stocktakes.py](../../app/inventory/test_stocktakes.py).
 
 ### Фактические замеры в Chromium
 
