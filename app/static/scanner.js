@@ -14,9 +14,45 @@ const cameraStatus = reader.querySelector("#camera-status");
 const torchLabel = reader.querySelector("#torch-label");
 const modes = [...preview.querySelectorAll("[data-camera-mode]")];
 const cameraInfo = reader.querySelector("#camera-info");
+const soundToggle = reader.querySelector("#scan-sound");
+let audioContext = null;
+let soundEnabled = true;
+try { soundEnabled = localStorage.getItem("qr-scan-sound") !== "off"; } catch {}
+if (soundToggle) soundToggle.checked = soundEnabled;
+function primeSound() {
+  if (!soundEnabled) return;
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audioContext ||= new Audio();
+    if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+  } catch {}
+}
+soundToggle?.addEventListener("change", () => {
+  soundEnabled = soundToggle.checked;
+  try { localStorage.setItem("qr-scan-sound", soundEnabled ? "on" : "off"); } catch {}
+  if (soundEnabled) primeSound();
+});
+reader.addEventListener("pointerdown", primeSound, { passive: true });
+reader.addEventListener("keydown", primeSound);
+function signalRead() {
+  try { navigator.vibrate?.(60); } catch {}
+  if (!soundEnabled || audioContext?.state !== "running") return;
+  try {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const now = audioContext.currentTime;
+    oscillator.type = "sine"; oscillator.frequency.setValueAtTime(880, now);
+    gain.gain.setValueAtTime(0.07, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    oscillator.connect(gain); gain.connect(audioContext.destination);
+    oscillator.start(now); oscillator.stop(now + 0.13);
+  } catch {}
+}
 let cameraMode = "auto";
 const photoHint = "Поместите одну метку в квадрат и нажмите кнопку съёмки.";
-function setFeedback(message) {
+function setFeedback(message, kind = "") {
+  feedback.dataset.kind = kind;
+  cameraStatus.dataset.kind = kind;
   if (feedback.textContent !== message) feedback.textContent = message;
   if (cameraStatus.textContent !== message) cameraStatus.textContent = message;
 }
@@ -35,6 +71,7 @@ let camera = null;
 let operation = null;
 let pendingPhoto = null;
 let submitted = false;
+let submitTimer = null;
 let decoderPromise;
 const CAMERA_PREFERENCE_KEY = "qr-camera-explicit-device-v4";
 let chosenCameraId = null;
@@ -145,9 +182,15 @@ function submitCode(code) {
   submitted = true;
   clearFallback();
   stopCamera();
-  setFeedback("QR-код прочитан.");
+  setFeedback("QR-код прочитан. Проверяем метку…", "success");
+  signalRead();
   form.elements.code.value = code;
-  form.requestSubmit();
+  // Give the local acknowledgement one short render interval before submitting.
+  submitTimer = setTimeout(() => {
+    submitTimer = null;
+    if (submitted && !document.hidden) form.requestSubmit();
+    else if (submitted) { submitted = false; syncControls(); }
+  }, 160);
 }
 
 function drawFrame(source, canvas, limit, square = false) {
@@ -342,7 +385,7 @@ async function openCamera(deviceId) {
   } catch (error) {
     if (camera !== session) return;
     stopCamera();
-    setFeedback(cameraError(error));
+    setFeedback(cameraError(error), "error");
   }
 }
 
@@ -408,7 +451,7 @@ async function readPhoto(photo) {
       const result = await detect(canvas, job.engine);
       if (job.cancelled || operation !== job) return;
       if (result.multiple) {
-        setFeedback("На фото несколько QR-кодов. Оставьте одну метку.");
+        setFeedback("На фото несколько QR-кодов. Оставьте одну метку.", "error");
         return;
       }
       if (result.code) { submitCode(result.code); return; }
@@ -419,7 +462,7 @@ async function readPhoto(photo) {
     if (!job.cancelled && operation === job) {
       pendingPhoto = photo;
       retry.hidden = false;
-      setFeedback("Не удалось распознать фото на устройстве. Выберите другой снимок или разрешите обработку на сервере.");
+      setFeedback("Не удалось распознать фото на устройстве. Выберите другой снимок или разрешите обработку на сервере.", "error");
     }
   } finally {
     if (job.engine) job.engine.cancelled = true;
@@ -452,7 +495,7 @@ retry.addEventListener("click", async () => {
     if (!job.cancelled && operation === job) {
       setFeedback(error instanceof TypeError || error instanceof SyntaxError || error.name === "AbortError"
         ? "Не удалось получить ответ сервера. Проверьте связь и повторите."
-        : error.message);
+        : error.message, "error");
     }
   } finally {
     clearTimeout(timeout);
@@ -525,6 +568,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 window.addEventListener("pagehide", () => {
+  if (submitTimer !== null) { clearTimeout(submitTimer); submitTimer = null; }
   stopCamera();
   if (operation?.engine) operation.engine.cancelled = true;
   dispose(operation);

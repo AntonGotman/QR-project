@@ -104,3 +104,12 @@ body.qr-camera-open { overflow: hidden; }
   #camera-choice { grid-column: 1; grid-row: 2; }
 }
 @media (max-width:340px) { .qr-entry { grid-template-columns: 1fr; } .qr-torch span { display: none; } }
+
+#feedback:empty { display: none; }
+#feedback[data-kind="success"], #feedback[data-kind="error"] { padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+#feedback[data-kind="success"] { background: #e4f5e9; color: #237544; animation: qr-read-in 160ms ease-out; }
+#feedback[data-kind="error"] { background: #fff0ed; color: #a1382f; }
+.scan-sound-setting { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+.scan-sound-setting input { flex: none; width: auto; }
+@keyframes qr-read-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #feedback[data-kind="success"] { animation: none; } }

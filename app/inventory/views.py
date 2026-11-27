@@ -1,17 +1,19 @@
 import re
 import uuid
+from io import BytesIO
 from functools import wraps
 from urllib.parse import urlencode, urlsplit
 
 from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.db.models import BooleanField, Case, Count, Q, Value, When
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import Resolver404, resolve, reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from PIL import Image, UnidentifiedImageError
 
 from accounts.administration import manager_only
 from accounts.models import User
@@ -48,6 +50,7 @@ def items():
         Item.objects.filter(archived=False)
         .select_related("place", "holder", "category", "period")
         .defer("photo", "place__photo")
+        .annotate(has_catalog_photo=Case(When(photo__isnull=False, then=Value(True)), default=Value(False), output_field=BooleanField()))
     )
 
 
@@ -57,6 +60,13 @@ def search(request):
     category = request.GET.get("category", "")
     place = request.GET.get("place", "")
     state = request.GET.get("state", "")
+    sort = request.GET.get("sort", "name")
+    orders = {"name": ("name", "pk"), "number": ("public_number", "pk"), "category": ("category__name", "name", "pk")}
+    if sort not in orders:
+        sort = "name"
+    layout = request.GET.get("layout", "list")
+    if layout not in ("list", "grid"):
+        layout = "list"
     results = items()
     locations = Place.objects.select_related("kind").defer("photo")
     number = re.fullmatch(r"(?:(П|М)-)?([1-9][0-9]{0,17})", query.upper())
@@ -93,7 +103,10 @@ def search(request):
         request,
         "inventory/search.html",
         {
-            "items": results.order_by("name", "pk"),
+            "items": results.order_by(*orders[sort]),
+            "sort": sort,
+            "layout": layout,
+            "filters_active": bool(category or place or state),
             "locations": locations.order_by("name", "pk"),
             "categories": Category.objects.order_by("name"),
             "places": Place.objects.only("pk", "name", "public_number").order_by("name"),
@@ -104,6 +117,25 @@ def search(request):
             "state": state,
         },
     )
+
+
+@manager_only
+@require_GET
+def overview(request):
+    available = Q(holder=None, place__isnull=False, technical=Item.Technical.READY, missing=False)
+    counts = Item.objects.filter(archived=False).aggregate(
+        total=Count("pk"),
+        available=Count("pk", filter=available),
+        busy=Count("pk", filter=Q(holder__isnull=False)),
+    )
+    counts["problems"] = Incident.objects.filter(resolution__isnull=True).count()
+    employees = User.objects.exclude(status=User.Status.DELETED)
+    counts["employees"] = employees.count()
+    counts["waiting"] = employees.filter(status=User.Status.WAITING).count()
+    return render(request, "inventory/overview.html", {
+        "counts": counts,
+        "recent_events": Event.objects.select_related("actor").order_by("-created_at", "-pk")[:8],
+    })
 
 
 @active_only
@@ -258,6 +290,24 @@ def picture(request, pk, entity="item"):
 
 
 @worker_only
+@require_GET
+def thumbnail(request, pk):
+    photo = Item.objects.filter(pk=pk, archived=False).values_list("photo", flat=True).first()
+    if not photo:
+        raise Http404
+    try:
+        with Image.open(BytesIO(bytes(photo))) as source:
+            source.thumbnail((180, 180))
+            output = BytesIO()
+            source.convert("RGB").save(output, format="JPEG", quality=75)
+    except (OSError, ValueError, UnidentifiedImageError, Image.DecompressionBombError):
+        raise Http404
+    response = HttpResponse(output.getvalue(), content_type="image/jpeg")
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@worker_only
 def label(request, entity, pk, image=False):
     obj = get_object_or_404(items() if entity == "item" else Place, pk=pk)
     if not request.user.can_manage:
@@ -306,7 +356,7 @@ def scanner_return(request, subject=None, expected=""):
     if request.user.can_work:
         allowed.update({"workspace", "place", "transfers", "transfer", "transfer_start"})
     if request.user.can_manage:
-        allowed.update({"people", "account", "directory", "stocktakes", "stocktake",
+        allowed.update({"overview", "people", "account", "directory", "stocktakes", "stocktake",
                         "stocktake_summary", "in_use", "journal", "problems", "archive"})
     if name not in allowed:
         return fallback

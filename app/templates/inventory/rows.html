@@ -1,7 +1,26 @@
-<div class="sheet listing">{% for obj in items %}
-<a class="row" href="{% url 'item' obj.pk %}"><span><strong>{{ obj }}</strong><small>{{ obj.position }}</small>
-{% if obj.category_id %}<small>{{ obj.category.name }}</small>{% endif %}
-{% if obj.technical != 'ready' or obj.missing %}<small>{{ obj.get_technical_display }}{% if obj.missing %} · Не найден{% endif %}</small>{% endif %}
-{% if show_timer %}<small>В работе с {{ obj.period.started_at|date:"d.m.Y H:i T" }} · {{ obj.period.duration }}</small>{% endif %}</span>
-<span class="state {% if obj.missing or obj.technical != 'ready' %}state-problem{% elif not obj.holder_id and obj.place_id %}state-ready{% endif %}">{{ obj.get_kind_display }}</span></a>
-{% empty %}<p>Предметов нет.</p>{% endfor %}</div>
+<div class="sheet listing item-list{% if catalog_layout == 'grid' %} item-grid-view{% endif %}"{% if catalog_layout %} id="catalog-items"{% endif %}>
+{% for obj in items %}
+<a class="row item-row" href="{% url 'item' obj.pk %}">
+  {% if user.can_work %}<span class="item-thumb">
+  {% if obj.has_catalog_photo %}<img src="{% url 'thumbnail' obj.pk %}" alt="" loading="lazy" decoding="async" width="64" height="64">
+  {% else %}<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8v9l9 5 9-5V8l-9-5ZM3 8l9 5 9-5M12 13v9"/></svg>{% endif %}
+  </span>{% endif %}
+  <span class="item-row-details">
+    <span class="item-row-title"><strong aria-label="{{ obj }}">{{ obj.name }}</strong>
+      {% if obj.missing %}<span class="state state-problem">Не найден</span>
+      {% elif obj.technical == 'broken' %}<span class="state state-blocked">Неисправен</span>
+      {% elif obj.technical == 'check' %}<span class="state state-problem">На проверке</span>
+      {% elif obj.holder_id %}<span class="state">В работе</span>
+      {% elif obj.place_id %}<span class="state state-ready">Доступен</span>
+      {% else %}<span class="state state-neutral">Не размещён</span>{% endif %}
+    </span>
+    <small>ID {{ obj.printed_number }}</small>
+    <small>{{ obj.position }}</small>
+    <small>{{ obj.get_kind_display }}{% if obj.category_id %} · {{ obj.category.name }}{% endif %}</small>
+    {% if obj.missing and obj.technical != 'ready' %}<small>{{ obj.get_technical_display }}</small>{% endif %}
+    {% if show_timer %}<small>В работе с {{ obj.period.started_at|date:"d.m.Y H:i T" }} · {{ obj.period.duration }}</small>{% endif %}
+  </span>
+  <svg class="item-row-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+</a>
+{% empty %}<p>Предметов нет.</p>{% endfor %}
+</div>

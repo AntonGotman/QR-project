@@ -11,11 +11,13 @@ from . import (
 urlpatterns = [
     path("q/catalog/<str:pk>/", views.external, name="external_catalog"),
     path("workspace/", views.search, name="workspace"),
+    path("overview/", views.overview, name="overview"),
     path("my-items/", views.mine, name="mine"),
     path("scanner/", views.scanner, name="scanner"),
     path("scanner/photo/", views.scan_photo, name="scan_photo"),
     path("items/<int:pk>/", views.item_view, name="item"),
     path("items/<int:pk>/photo/", views.picture, name="picture"),
+    path("items/<int:pk>/thumbnail/", views.thumbnail, name="thumbnail"),
     path("items/<int:pk>/action/", views.prepare, name="prepare"),
     path("places/<int:pk>/photo/", views.picture, {"entity": "place"}, name="place_photo"),
     path("places/<int:pk>/", views.place_view, name="place"),
