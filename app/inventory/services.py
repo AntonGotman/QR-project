@@ -84,7 +84,9 @@ def record_movement(actor_id, command, reason=""):
             raise Conflict("Этот номер операции уже использован с другими параметрами.")
         return previous
 
-    item = Item.objects.select_for_update().get(pk=command["item"])
+    item = Item.objects.select_for_update().filter(pk=command["item"]).first()
+    if item is None:
+        raise Conflict("Предмет удалён. Обновите каталог.")
     if item.holder_id and item.holder_id != actor.pk:
         item.holder = User.objects.select_for_update().get(pk=item.holder_id)
     action = command["action"]

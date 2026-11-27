@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load ui_language %}{% block title %}{% tr "Окончательное удаление" %}{% endblock %}
+{% block content %}<header class="page-heading"><h1>{% tr "Окончательное удаление" %}</h1></header>
+<section class="sheet narrow operation-confirm">
+{% if error %}<p class="notice" role="alert">{{ error|ui }}</p>{% endif %}
+<p>{% tr "Карточки и фотографии будут удалены из системы без возможности восстановления. Записи журнала сохранятся." %}</p>
+<div class="operation-summary"><h2>{% tr "Выбрано:" %} {{ rows|length }}</h2>
+{% for row in rows %}<div class="delete-review-row"><strong>{{ row.item.name }}</strong><small>ID {{ row.item.printed_number }}</small>{% if row.reason %}<span class="state state-problem">{{ row.reason|ui }}</span>{% endif %}</div>{% empty %}<p>{% tr "Нет доступных карточек." %}</p>{% endfor %}</div>
+{% if allowed %}<form method="post">{% csrf_token %}<input type="hidden" name="stage" value="confirm"><input type="hidden" name="token" value="{{ token }}"><label class="check-line"><input type="checkbox" name="ack" value="yes" required> {% tr "Понимаю, что удаление необратимо." %}</label><div class="operation-actions"><a class="button secondary" href="{% if single %}{% url 'item' single.pk %}{% else %}{% url 'workspace' %}{% endif %}">{% tr "Отмена" %}</a><button type="submit" class="danger">{% tr "Удалить навсегда" %}</button></div></form>{% else %}<p class="muted">{% tr "Если хотя бы одну карточку нельзя удалить, группа не удаляется." %}</p><a class="button secondary" href="{% if single %}{% url 'item' single.pk %}{% else %}{% url 'workspace' %}{% endif %}">{% tr "Вернуться" %}</a>{% endif %}
+</section>{% endblock %}

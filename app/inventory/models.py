@@ -54,6 +54,11 @@ class NumberedObject(models.Model):
         db = kwargs.get("using") or router.db_for_write(type(self), instance=self)
         for attempt in range(16):
             self.public_number = self.number_start + secrets.randbelow(5_000_000_000)
+            if self.number_start == 0 and Event.objects.using(db).filter(
+                action="Удаление · Карточка предмета",
+                arguments__deleted_public_number=self.public_number,
+            ).exists():
+                continue
             try:
                 with transaction.atomic(using=db):
                     return super().save(*args, **kwargs)
@@ -61,6 +66,7 @@ class NumberedObject(models.Model):
                 duplicate = type(self).objects.using(db).filter(public_number=self.public_number)
                 if attempt == 15 or not duplicate.exists():
                     raise
+        raise IntegrityError("Unable to allocate a unique unused public number")
 
 
 class Place(NumberedObject):

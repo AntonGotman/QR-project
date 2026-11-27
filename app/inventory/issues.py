@@ -81,7 +81,9 @@ def apply_issue(actor_id, data):
         if previous.arguments != data:
             raise Conflict("Параметры этой операции изменились.")
         return previous
-    item = Item.objects.select_for_update().get(pk=data["item"])
+    item = Item.objects.select_for_update().filter(pk=data["item"]).first()
+    if item is None:
+        raise Conflict("Предмет удалён. Обновите каталог.")
     if item.version != data["version"] or item.technical != data["health"]:
         raise Conflict("Состояние изменилось. Сверьтесь с карточкой.")
     if item.archived != (action in (ARCHIVED, "restore")):

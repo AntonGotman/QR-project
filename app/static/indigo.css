@@ -688,3 +688,32 @@ dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
   .editor-choice { min-height:0; }
   .editor-footer .button,.editor-footer button { flex:1 1 140px; min-width:0; }
 }
+
+@media screen {
+  .overview-event-body { flex:1; min-width:0; }
+  .overview-item-link { position:relative; display:block; color:var(--ink); text-decoration:none; padding:4px 26px 4px 0; border-radius:var(--radius-status); }
+  .overview-item-link small { color:var(--brand); }
+  .overview-item-link svg { position:absolute; right:4px; top:calc(50% - 9px); color:var(--brand); }
+  .overview-item-link:hover { background:var(--soft); text-decoration:none; }
+  .item-delete-action { border-top:1px solid var(--line); padding-top:12px; margin-top:12px; }
+  #catalog-delete-form { margin:0; }
+  .catalog-select-entry { min-width:0; position:relative; }
+  .item-grid-view .catalog-select-entry { width:100%; max-width:320px; justify-self:start; }
+  .catalog-select-entry > .item-row { width:100%; }
+  .catalog-selection-bar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:12px; }
+  .catalog-selection-bar label { margin:0; }
+  .catalog-selection-bar button { margin:0; }
+  .catalog-selection-bar [role=status] { margin-inline-end:auto; }
+  .catalog-select-check { display:flex; gap:8px; align-items:center; padding:8px 10px; background:var(--canvas); border:1px solid var(--line); border-radius:var(--radius-control); margin:0 0 4px; min-height:40px; cursor:pointer; }
+  .catalog-select-check input { flex:none; margin:0; }
+  .catalog-select-entry.selected .item-row,.catalog-select-entry.selected .catalog-select-check { border-color:var(--brand); background:var(--soft); }
+  #catalog-select-toggle[aria-pressed=true] { color:var(--on-primary); background:var(--primary); }
+  .delete-review-row { display:grid; gap:4px; padding:10px 0; border-top:1px solid var(--line); }
+  .delete-review-row small { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .delete-review-row .state { justify-self:start; }
+  #catalog-delete-form [hidden],#catalog-select-toggle[hidden] { display:none!important; }
+}
+@media screen and (max-width:680px) {
+  .item-grid-view .catalog-select-entry { max-width:100%; }
+  .catalog-selection-bar button { flex:1 1 130px; }
+}
