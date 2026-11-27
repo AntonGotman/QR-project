@@ -56,7 +56,7 @@ flowchart LR
 
 ### Пример. Выдача предмета
 
-1. Сотрудник открывает `/scanner/`. Браузер читает QR через `scanner.js` и отправляет код в `inventory.views.scanner`. `parse_label` находит `Item` по метке.
+1. Сотрудник открывает `/scanner/`. При автосканировании браузер читает QR из видеопотока. Для снимка или файла браузер отправляет фото в `POST /scanner/photo/`, где [scan_photos.py](../../app/inventory/scan_photos.py) распознаёт QR через ZXing-C++. В обоих случаях `scanner.js` передаёт строку в форму текущего действия. На странице сканера `inventory.views.scanner` вызывает `parse_label` и открывает карточку по метке.
 2. Действие на карточке ведёт к `prepare`, который создаёт подписанные параметры операции. `confirmation` проверяет их и передаёт в `record_movement`.
 3. `record_movement` в одной транзакции проверяет права и версию предмета, открывает `UsePeriod`, записывает держателя в `Item` и сохраняет `Event`. Повтор той же команды возвращает прежнее событие.
 4. Квитанция читается из события, а список «Мои предметы» — из текущих записей `Item`. [Путь в ручной проверке](../testing/manual-testing.md#4-сканирование-первое-размещение-и-выдача)
@@ -72,7 +72,7 @@ flowchart LR
 
 | Скрипты | Назначение |
 |---|---|
-| [`scanner.js`](../../app/static/scanner.js), [`vendor/qr-scanner/`](../../app/static/vendor/qr-scanner/) | Камера и отправка распознанной строки. В `vendor/` лежат библиотека распознавания, worker и лицензия. |
+| [`camera.html`](../../app/templates/inventory/camera.html), [`scanner.js`](../../app/static/scanner.js), [`vendor/qr-scanner/`](../../app/static/vendor/qr-scanner/) | Общий блок для сканера, передачи, сверки и регистрации проблем. Управляет автосканированием, выбором камеры, съёмкой кадра и загрузкой фото на сервер. В `vendor/` лежат библиотека распознавания, worker и лицензия. |
 | [`movement.js`](../../app/static/movement.js), [`transfer.js`](../../app/static/transfer.js) | Поведение формы подтверждения движения и обмен сигналами состояния передачи. |
 | [`notices.js`](../../app/static/notices.js) | Периодическая проверка новых уведомлений и изменений доступа. |
 | [`registration.js`](../../app/static/registration.js), [`confirm.js`](../../app/static/confirm.js) | Подсказки регистрации и обработка ссылки восстановления или смены почты. |

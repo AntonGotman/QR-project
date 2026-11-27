@@ -211,6 +211,12 @@ dd {
 video {
   width: 100%;
 }
+.qr-reader [hidden] { display: none; }
+.qr-controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .75rem; }
+#camera { display: block; max-height: 45vh; object-fit: contain; background: #183c33; }
+@media (hover: hover) and (pointer: fine) {
+  .qr-reader .native-camera { display: none; }
+}
 summary {
   cursor: pointer;
 }

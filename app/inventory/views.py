@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.http import Http404, HttpResponse, HttpResponseBadRequest
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -16,6 +16,7 @@ from accounts.administration import manager_only
 from accounts.models import User
 from .labels import parse_label, public_number, qr_svg
 from .models import Category, Event, Incident, Item, Place
+from .scan_photos import ScanPhotoError, read_qr
 from .services import ACTIONS, Action, Conflict, available_actions, record_movement
 
 
@@ -346,6 +347,16 @@ def scanner(request):
                     return redirect("account", pk=pk)
         context["error"] = error
     return render(request, "scanner.html", context)
+
+
+@active_only
+@require_POST
+def scan_photo(request):
+    try:
+        code = read_qr(request.FILES.get("photo"))
+    except ScanPhotoError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    return JsonResponse({"code": code})
 
 
 @active_only

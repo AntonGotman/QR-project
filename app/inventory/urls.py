@@ -13,6 +13,7 @@ urlpatterns = [
     path("workspace/", views.search, name="workspace"),
     path("my-items/", views.mine, name="mine"),
     path("scanner/", views.scanner, name="scanner"),
+    path("scanner/photo/", views.scan_photo, name="scan_photo"),
     path("items/<int:pk>/", views.item_view, name="item"),
     path("items/<int:pk>/photo/", views.picture, name="picture"),
     path("items/<int:pk>/action/", views.prepare, name="prepare"),

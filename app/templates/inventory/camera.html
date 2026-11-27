@@ -1,5 +1,20 @@
 {% load static %}
-<div id="camera-preview" hidden><video id="camera" muted playsinline></video></div>
-<button id="scan" type="button" aria-controls="camera-preview">Включить камеру</button>
-<p id="feedback" role="status"></p>
+<div class="qr-reader" data-photo-url="{% url 'scan_photo' %}">
+  <div class="qr-controls">
+    <button type="button" id="take-photo" class="native-camera">Сфотографировать</button>
+    <button type="button" id="scan" aria-controls="camera-preview">Включить камеру</button>
+    <button type="button" id="choose-photo" class="secondary">Выбрать фото</button>
+  </div>
+  <input type="file" id="native-photo" accept="image/*" capture="environment" hidden>
+  <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden>
+  <div id="camera-preview" hidden>
+    <video id="camera" muted playsinline></video>
+    <div class="qr-controls">
+      <button type="button" id="capture" disabled>Снять кадр</button>
+      <button type="button" id="stop-camera" class="secondary">Выключить камеру</button>
+    </div>
+    <label id="camera-choice" hidden>Камера <select id="camera-device"></select></label>
+  </div>
+  <p id="feedback" role="status" aria-live="polite"></p>
+</div>
 <script src="{% static 'scanner.js' %}" type="module"></script>
