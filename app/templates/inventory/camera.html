@@ -2,13 +2,13 @@
 <link rel="stylesheet" href="{% static 'scanner.css' %}">
 <div class="qr-reader" data-photo-url="{% url 'scan_photo' %}">
   <div class="qr-controls qr-entry">
-    <button type="button" id="choose-photo">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg>
-      Выбрать фото
-    </button>
-    <button type="button" id="scan" class="secondary" aria-controls="camera-preview" aria-haspopup="dialog">
+    <button type="button" id="scan" aria-controls="camera-preview" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z" stroke-linejoin="round"/><circle cx="12" cy="13" r="4"/></svg>
       Камера
+    </button>
+    <button type="button" id="choose-photo" class="secondary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg>
+      Выбрать фото
     </button>
   </div>
   <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden>
