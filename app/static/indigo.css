@@ -7,7 +7,7 @@
   --success: #237544; --success-soft: #e4f5e9;
   --radius: 14px; --radius-control: 10px; --radius-status: 6px;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px;
-  --control-height: 46px; --touch-size: 44px; --primary: #5548c8; --primary-hover: #4537ad;
+  --control-height: 46px; --field-font-size: 16px; --field-focus-bg: var(--soft); --touch-size: 44px; --primary: #5548c8; --primary-hover: #4537ad;
   --on-primary: #fff; --danger-fill: #a1382f; --logout-fill: #b9433c; --warning-ink: #754500;
   --focus-ring: #887ae6; --hover-line: #b6afe9; --notice-line: #b27316; --notice-ink: #754500;
   --sidebar-width: 240px;
@@ -62,7 +62,22 @@ label, dt { color: var(--ink); font-size: 13px; font-weight: 600; }
 dt { color: var(--muted); font-weight: 500; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select:where(:not(.qr-camera-dialog *)), textarea {
   width: 100%; min-width: 0; min-height: var(--control-height); border: 1px solid var(--field-line);
-  border-radius: var(--radius-control); padding: 10px 12px; background: var(--canvas); color: var(--ink); font: inherit; font-size: 16px;
+  border-radius: var(--radius-control); padding: 10px 12px; background: var(--canvas); color: var(--ink); font: inherit; font-size: var(--field-font-size);
+}
+/* Match the Indigo choice trigger for ordinary editable fields. Keep native
+   date pickers and specialized camera controls functional. */
+@media screen {
+  main :is(input:not([type]),input[type=text],input[type=search],input[type=email],input[type=password],input[type=number],input[type=tel],input[type=url],input[type=date],input[type=time],input[type=datetime-local],textarea,select:not([multiple]):not(.choice-native)):not(.qr-camera-dialog *) {
+    box-sizing:border-box; max-width:100%; min-width:0; border-radius:var(--radius-control);
+    background:var(--canvas); color:var(--ink); font-weight:500; line-height:1.4;
+  }
+  main :is(input:not([type]),input[type=text],input[type=search],input[type=email],input[type=password],input[type=number],input[type=tel],input[type=url],input[type=date],input[type=time],input[type=datetime-local],textarea,select:not([multiple]):not(.choice-native)):not(.qr-camera-dialog *):not([readonly]):not(:disabled):focus {
+    border-color:var(--brand); background:var(--field-focus-bg);
+    outline:2px solid var(--focus-ring); outline-offset:1px;
+  }
+  main :is(input,textarea,select):not(.qr-camera-dialog *)[aria-invalid=true]:not(.choice-native) { border-color:var(--danger); background:var(--danger-soft); }
+  main :is(input,textarea,select):not(.qr-camera-dialog *)[aria-invalid=true]:focus { border-color:var(--danger); background:var(--danger-soft); outline-color:var(--danger); }
+  main input:is([type=date],[type=time],[type=datetime-local]):not(.qr-camera-dialog *) { font-variant-numeric:tabular-nums; }
 }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 input[type=checkbox], input[type=radio] { width: auto; min-width: 18px; min-height: 18px; accent-color: var(--brand); vertical-align: middle; }
@@ -500,9 +515,24 @@ dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
 .filter-chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
 .filter-chips a { background:var(--soft); color:var(--brand); padding:5px 10px; border-radius:999px; text-decoration:none; font-size:13px; }
 .result-count { margin-left:auto; }
-.journal-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:10px; margin-bottom:16px; }
-.journal-actions { grid-column:1/-1; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-.journal-actions button { margin:0; }
+.journal-filters { display:grid; gap:14px; margin-bottom:16px; container:journal / inline-size; }
+.journal-filter-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; }
+.journal-field { display:grid; grid-template-rows:auto auto; align-content:start; gap:6px; min-width:0; }
+.journal-field > label { display:block; margin:0; font-size:13px; line-height:1.35; }
+.journal-field > input,.journal-field > select:not(.choice-native) { display:block; width:100%; height:var(--control-height); margin:0; padding:10px 12px; }
+.journal-field > .choice-control { margin:0; min-width:0; }
+.journal-operation { grid-column:1/-1; }
+.journal-actions { display:flex; justify-content:flex-end; align-items:center; gap:10px; flex-wrap:wrap; }
+.journal-actions button,.journal-actions .button { margin:0; min-height:var(--control-height); }
+@container journal (min-width:960px) {
+  .journal-filter-fields { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr); }
+  .journal-operation { grid-column:auto; }
+}
+@container journal (max-width:440px) {
+  .journal-filter-fields { grid-template-columns:minmax(0,1fr); }
+  .journal-operation { grid-column:auto; }
+  .journal-actions > * { flex:1 1 135px; }
+}
 .favorite-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
 .favorite-row a { min-width:0; overflow-wrap:anywhere; }
 .connection-state { display:flex; align-items:center; gap:8px; background:var(--warning); color:var(--ink); border:1px solid var(--line); padding:10px 12px; border-radius:8px; margin-bottom:14px; font-size:13px; }
@@ -603,7 +633,6 @@ dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
   .stocktake-record-title { display:flex; align-items:start; justify-content:space-between; gap:8px; flex-wrap:wrap; }
   .stocktake-record-title strong { flex:1 1 160px; min-width:0; overflow-wrap:anywhere; }
   .stocktake-record form button { margin-top:8px; }
-  .journal-query { grid-column:1/-1; }
   .journal-result-count { color:var(--muted); font-size:14px; }
   .journal-result-count strong { color:var(--ink); }
   .history-events .event-summary-main,.history-events .event-subject,.history-events summary time { display:block; }

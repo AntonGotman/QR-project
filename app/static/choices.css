@@ -8,13 +8,16 @@
 .choice-control { display: block; min-width: 0; width: 100%; margin-top: 5px; }
 .choice-control .choice-trigger {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  width: 100%; min-width: 0; min-height: 46px; margin: 0; padding: 10px 12px;
+  width: 100%; min-width: 0; min-height: var(--control-height); margin: 0; padding: 10px 12px;
   background: var(--canvas); color: var(--ink); border: 1px solid var(--field-line);
-  border-radius: var(--radius-control); text-align: left; font-size: 15px; font-weight: 500;
+  border-radius: var(--radius-control); text-align: left; font-size: var(--field-font-size); font-weight: 500;
 }
 .choice-value { min-width: 0; overflow-wrap: anywhere; }
 .choice-chevron { flex: 0 0 9px; width: 9px; height: 9px; border-right: 1.8px solid var(--brand); border-bottom: 1.8px solid var(--brand); transform: translateY(-2px) rotate(45deg); margin-right: 3px; }
-.choice-trigger[aria-expanded="true"] { border-color: var(--brand); background: var(--soft); }
+.choice-trigger[aria-expanded="true"] { border-color: var(--brand); background: var(--field-focus-bg, var(--soft)); }
+.choice-trigger:focus-visible { outline:2px solid var(--focus-ring); outline-offset:1px; }
+.journal-field .choice-trigger { height:var(--control-height); }
+.journal-field .choice-value { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .choice-trigger[aria-invalid="true"] { border-color: var(--danger); background: var(--danger-soft); }
 .choice-validation { display: block; margin-top: 6px; background: var(--danger-soft); color: var(--danger); border-radius: 7px; padding: 8px; font-size: 13px; }
 .choice-validation[hidden], .indigo-choice-dialog [hidden] { display: none !important; }
@@ -85,6 +88,7 @@ dialog.indigo-choice-dialog[open] { display: flex; flex-direction: column; }
 }
 #camera-choice .choice-control { margin-top: 4px; }
 #camera-choice .choice-trigger { min-height: 38px; padding: 7px 8px; gap: 6px; font-size: 12px; }
+#camera-choice .choice-trigger[aria-expanded="true"] { background:var(--soft); }
 #camera-choice .choice-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #camera-preview .indigo-choice-dialog { color-scheme: dark; }
 #camera-preview .indigo-choice-dialog .choice-option { font-size: 14px; }

@@ -75,3 +75,17 @@ class Indigo17Tests(TestCase):
         csv = self.client.get(journal, {"action": "Test", "export": "csv"})
         self.assertEqual(csv.status_code, 200)
         self.assertIn("'=1+1", csv.content.decode("utf-8-sig"))
+
+    def test_journal_fields_have_explicit_labels_and_preserve_filter_values(self):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("journal"), {
+            "q": "test", "actor": "Manager", "item": "0042",
+            "start": "2026-11-01", "end": "2026-11-28",
+        })
+        self.assertEqual(response.status_code, 200)
+        for field in ("q", "actor", "item", "action", "start", "end"):
+            self.assertContains(response, f'for="journal-{field}"')
+            self.assertContains(response, f'id="journal-{field}"', count=1)
+        self.assertContains(response, 'class="journal-filter-fields"')
+        self.assertContains(response, 'name="item" value="0042"')
+        self.assertContains(response, 'name="start" value="2026-11-01"')

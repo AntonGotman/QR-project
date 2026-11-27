@@ -1,5 +1,36 @@
 {% extends "base.html" %}{% load ui_language %}{% block title %}{% tr "Журнал" %}{% endblock %}
 {% block content %}<div class="heading"><h1>{% tr "Журнал каталога" %}</h1><a class="button secondary" href="?{{ params }}&amp;export=csv">{% tr "Экспорт CSV" %}</a></div>
-<form method="get" class="sheet journal-filters"><label class="journal-query">{% tr "Поиск" %}<input type="search" name="q" value="{{ filters.q }}"></label><label>{% tr "Сотрудник" %}<input name="actor" value="{{ filters.actor }}"></label><label>{% tr "Предмет" %}<input name="item" value="{{ filters.item }}"></label><label>{% tr "Операция" %}<select name="action"><option value="">{% tr "Все" %}</option>{% for action in actions %}<option value="{{ action }}" {% if filters.action == action %}selected{% endif %}>{{ action|ui }}</option>{% endfor %}</select></label><label>{% tr "Дата с" %}<input type="date" name="start" value="{{ filters.start }}"></label><label>{% tr "Дата по" %}<input type="date" name="end" value="{{ filters.end }}"></label><div class="journal-actions"><button>{% tr "Применить фильтры" %}</button><a href="{% url 'journal' %}">{% tr "Сбросить фильтры" %}</a></div></form>
+<form method="get" class="sheet journal-filters">
+  <div class="journal-field journal-query">
+    <label for="journal-q">{% tr "Поиск" %}</label>
+    <input id="journal-q" type="search" name="q" value="{{ filters.q }}">
+  </div>
+  <div class="journal-filter-fields">
+    <div class="journal-field">
+      <label for="journal-actor">{% tr "Сотрудник" %}</label>
+      <input id="journal-actor" type="text" name="actor" value="{{ filters.actor }}">
+    </div>
+    <div class="journal-field">
+      <label for="journal-item">{% tr "Предмет" %}</label>
+      <input id="journal-item" type="text" name="item" value="{{ filters.item }}">
+    </div>
+    <div class="journal-field journal-operation">
+      <label for="journal-action">{% tr "Операция" %}</label>
+      <select id="journal-action" name="action"><option value="">{% tr "Все" %}</option>{% for action in actions %}<option value="{{ action }}" {% if filters.action == action %}selected{% endif %}>{{ action|ui }}</option>{% endfor %}</select>
+    </div>
+    <div class="journal-field journal-date">
+      <label for="journal-start">{% tr "Дата с" %}</label>
+      <input id="journal-start" type="date" name="start" value="{{ filters.start }}">
+    </div>
+    <div class="journal-field journal-date">
+      <label for="journal-end">{% tr "Дата по" %}</label>
+      <input id="journal-end" type="date" name="end" value="{{ filters.end }}">
+    </div>
+  </div>
+  <div class="journal-actions">
+    <a class="button secondary" href="{% url 'journal' %}">{% tr "Сбросить фильтры" %}</a>
+    <button type="submit">{% tr "Применить фильтры" %}</button>
+  </div>
+</form>
 <p class="journal-result-count">{% tr "Найдено" %}: <strong>{{ page.paginator.count }}</strong></p>{% include "inventory/events.html" %}
 {% if page.has_other_pages %}<nav class="pagination">{% if page.has_previous %}<a class="button secondary" href="?{{ params }}&amp;page={{ page.previous_page_number }}">{% tr "← Назад" %}</a>{% endif %}<span>{{ page.number }} / {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="button secondary" href="?{{ params }}&amp;page={{ page.next_page_number }}">{% tr "Далее →" %}</a>{% endif %}</nav>{% endif %}{% endblock %}
