@@ -3,5 +3,5 @@
 {% if obj.category_id %}<small>{{ obj.category.name }}</small>{% endif %}
 {% if obj.technical != 'ready' or obj.missing %}<small>{{ obj.get_technical_display }}{% if obj.missing %} · Не найден{% endif %}</small>{% endif %}
 {% if show_timer %}<small>В работе с {{ obj.period.started_at|date:"d.m.Y H:i T" }} · {{ obj.period.duration }}</small>{% endif %}</span>
-<span class="state">{{ obj.get_kind_display }}</span></a>
+<span class="state {% if obj.missing or obj.technical != 'ready' %}state-problem{% elif not obj.holder_id and obj.place_id %}state-ready{% endif %}">{{ obj.get_kind_display }}</span></a>
 {% empty %}<p>Предметов нет.</p>{% endfor %}</div>

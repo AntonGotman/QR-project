@@ -1,14 +1,53 @@
 {% load static %}<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Мастерская{% endblock %} · QR-учёт</title>
-<link rel="stylesheet" href="{% static 'workshop.css' %}"></head>
-<body><header class="bar"><a class="brand" href="{% url 'profile' %}"><span class="mark" aria-hidden="true">▦</span> QR-учёт</a>
-<nav aria-label="Основная навигация">{% if user.is_authenticated %}
-<span class="mobile-nav"><a href="{% url 'scanner' %}">Сканер</a> · <a href="{% url 'workspace' %}">Поиск</a> · <a href="{% url 'mine' %}">Мои предметы</a> · <a href="{% url 'profile' %}">Профиль</a></span>
-{% if user.status == "active" %}<a id="inbox" data-user="{{ user.pk }}" href="{% url 'notices' %}" data-state="{% url 'notice_state' %}" data-profile="{% url 'profile' %}" data-status="{{ user.status }}" data-limited="{{ user.finish_required|yesno:'true,false' }}">Уведомления</a><script type="module" src="{% static 'notices.js' %}"></script>{% else %}<a href="{% url 'notices' %}">Уведомления</a>{% endif %}
-{% if user.can_manage %}<a href="{% url 'people' %}">Сотрудники</a>{% endif %}
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">Выйти</button></form>
-{% else %}<a href="{% url 'login' %}">Вход</a><a href="{% url 'register' %}">Регистрация</a>{% endif %}</nav></header>
-{% if user.status == "active" %}<aside id="notice-popup" aria-live="polite" aria-label="Новые уведомления"></aside>{% endif %}
-<main>{% for message in messages %}<p role="status" class="notice">{{ message }}</p>{% endfor %}
-{% block content %}{% endblock %}</main></body></html>
+<link rel="stylesheet" href="{% static 'workshop.css' %}">
+<link rel="stylesheet" href="{% static 'indigo.css' %}">
+{% if user.is_authenticated %}<script defer src="{% static 'navigation.js' %}"></script>{% endif %}
+</head>
+<body class="{% if user.is_authenticated %}app-shell{% else %}guest-shell{% endif %}">
+<a class="skip-link" href="#main-content">Перейти к содержимому</a>
+<header class="bar app-header">
+  <div class="brand-row">
+    <a class="brand" href="{% if user.is_authenticated %}{% url 'profile' %}{% else %}{% url 'login' %}{% endif %}">QR-учёт</a>
+    {% if user.is_authenticated %}
+    <button type="button" id="menu-toggle" class="menu-toggle secondary" aria-expanded="false" aria-controls="app-nav">
+      <svg class="menu-open-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <svg class="menu-close-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      <span class="menu-open-label">Меню</span><span class="menu-close-label">Закрыть</span>
+    </button>
+    {% endif %}
+  </div>
+  {% if user.is_authenticated %}
+  <nav id="app-nav" class="app-nav" aria-label="Основная навигация">
+    {% if user.status == "active" %}
+    <p class="nav-heading">Рабочее пространство</p>
+    <a href="{% url 'scanner' %}" {% if request.resolver_match.url_name == 'scanner' %}aria-current="page"{% endif %}>{% if user.finish_required %}Сканер для возврата{% else %}Сканер{% endif %}</a>
+    {% if user.can_work %}
+      <a href="{% url 'workspace' %}" {% if request.resolver_match.url_name == 'workspace' %}aria-current="page"{% endif %}>Поиск / каталог</a>
+    {% endif %}
+    <a href="{% url 'mine' %}" {% if request.resolver_match.url_name == 'mine' %}aria-current="page"{% endif %}>Мои предметы</a>
+    {% if user.can_work %}<a href="{% url 'transfers' %}" {% if request.resolver_match.url_name == 'transfers' or request.resolver_match.url_name == 'transfer' or request.resolver_match.url_name == 'transfer_start' %}aria-current="page"{% endif %}>Передачи</a>{% endif %}
+    <a id="inbox" data-user="{{ user.pk }}" href="{% url 'notices' %}" data-state="{% url 'notice_state' %}" data-profile="{% url 'profile' %}" data-status="{{ user.status }}" data-limited="{{ user.finish_required|yesno:'true,false' }}" {% if request.resolver_match.url_name == 'notices' %}aria-current="page"{% endif %}>Уведомления</a>
+    {% endif %}
+    {% if user.can_manage %}
+    <p class="nav-heading">Управление</p>
+    <a href="{% url 'people' %}" {% if request.resolver_match.url_name == 'people' or request.resolver_match.url_name == 'account' %}aria-current="page"{% endif %}>Сотрудники</a>
+    <a href="{% url 'directory' %}" {% if request.resolver_match.url_name == 'directory' %}aria-current="page"{% endif %}>Места и категории</a>
+    <a href="{% url 'stocktakes' %}" {% if request.resolver_match.url_name == 'stocktakes' or request.resolver_match.url_name == 'stocktake' %}aria-current="page"{% endif %}>Инвентаризация</a>
+    <a href="{% url 'in_use' %}" {% if request.resolver_match.url_name == 'in_use' %}aria-current="page"{% endif %}>Предметы в работе</a>
+    <a href="{% url 'journal' %}" {% if request.resolver_match.url_name == 'journal' %}aria-current="page"{% endif %}>Журнал</a>
+    <a href="{% url 'problems' %}" {% if request.resolver_match.url_name == 'problems' %}aria-current="page"{% endif %}>Проблемы</a>
+    <a href="{% url 'archive' %}" {% if request.resolver_match.url_name == 'archive' %}aria-current="page"{% endif %}>Архив</a>
+    {% endif %}
+    <p class="nav-heading">Аккаунт</p>
+    <a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}aria-current="page"{% endif %}>Профиль</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">Выйти</button></form>
+  </nav>
+  {% endif %}
+</header>
+{% if user.status == "active" %}<aside id="notice-popup" aria-live="polite" aria-label="Новые уведомления"></aside><script type="module" src="{% static 'notices.js' %}"></script>{% endif %}
+<main id="main-content" tabindex="-1">
+{% for message in messages %}<p role="status" class="notice">{{ message }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main></body></html>

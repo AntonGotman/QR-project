@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<section class="sheet narrow"><h1>{{ title }}</h1>
-{% if description %}<p>{{ description }}</p>{% endif %}
+<div class="narrow"><header class="page-heading"><h1>{{ title }}</h1>
+{% if description %}<p>{{ description }}</p>{% elif sign_in %}<p>QR-учёт оборудования</p>{% endif %}</header><section class="sheet">
 <form method="post" class="account-form"{% if registration %} id="registration-form" novalidate{% endif %}>
 {% csrf_token %}
 {% if form.non_field_errors %}<div class="form-alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
@@ -24,4 +24,4 @@
 {% if verify %}<form method="post">{% csrf_token %}<button name="action" value="resend" class="secondary">Запросить новый код</button></form>
 <a href="{% url 'register' %}">Начать регистрацию заново</a>{% endif %}
 {% if sign_in %}<p class="foot">Впервые в мастерской? <a href="{% url 'register' %}">Создать профиль</a></p>
-<p class="muted">Для восстановления доступа обратитесь к администратору.</p>{% endif %}</section>{% endblock %}
+<p class="muted">Для восстановления доступа обратитесь к администратору.</p>{% endif %}</section></div>{% endblock %}

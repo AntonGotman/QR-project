@@ -1,35 +1,34 @@
 {% extends "base.html" %}{% block title %}{{ item }}{% endblock %}
 {% block content %}
-<a href="{% url 'workspace' %}">← Каталог</a>
-<h1>{{ item }}</h1>
-{% if user.can_manage %}<nav class="filters"><a href="{% url 'label_item' item.pk %}">Печать метки</a><a href="{% url 'edit_item' item.pk %}">Изменить карточку</a></nav>{% endif %}
-<div class="grid"><section class="sheet">
+<header class="page-heading"><a class="back-link" href="{% if user.can_work %}{% url 'workspace' %}{% else %}{% url 'mine' %}{% endif %}">← {% if user.can_work %}Каталог{% else %}Мои предметы{% endif %}</a>
+<h1>{{ item }}</h1></header>
+<div class="grid item-grid"><section class="sheet item-data">
+{% if has_photo and user.can_work %}<div class="media-photo"><img class="photo" src="{% url 'picture' item.pk %}" alt="{{ item.name }}"></div>{% endif %}
 <span class="state">{{ item.get_kind_display }}</span>
 <dl class="card-facts">
+{% if item.category %}<dt>Категория</dt><dd>{{ item.category }}</dd>{% endif %}
 {% if item.holder %}<dt>Держатель</dt><dd>{% include "employee_link.html" with employee=item.holder only %}</dd>
 {% else %}<dt>Место</dt><dd>{% if item.place %}{{ item.place }}{% else %}Не назначено{% endif %}</dd>{% endif %}
-<dt>Техническое состояние</dt><dd>{{ item.get_technical_display }}</dd>
+<dt>Техническое состояние</dt><dd><span class="state {% if item.technical == 'ready' %}state-ready{% else %}state-problem{% endif %}">{{ item.get_technical_display }}</span></dd>
 {% if item.missing %}<dt>Наличие</dt><dd>Не найден на месте</dd>{% endif %}</dl>
-{% if has_photo %}<img class="photo" src="{% url 'picture' item.pk %}" alt="{{ item.name }}">{% endif %}
-{% if item.category %}<p>Категория · {{ item.category }}</p>{% endif %}
-{% if item.description %}{{ item.description|linebreaks }}{% endif %}
+{% if item.description %}<h3>Описание и состав комплекта</h3>{{ item.description|linebreaks }}{% endif %}
 {% if user.can_manage and item.period_id %}<p>В работе с {{ item.period.started_at|date:"d.m.Y H:i T" }} · {{ item.period.duration }}</p>{% endif %}
-</section><section class="sheet"><h2>Операции</h2>
+</section><div><section class="sheet item-actions"><h2>Операции</h2>
 {% if actions %}
 {% if scanned %}<form action="{% url 'prepare' item.pk %}" method="post">{% csrf_token %}
-<input type="hidden" name="ticket" value="{{ ticket }}">{% for value, label in actions %}<button name="action" value="{{ value }}">{{ label }}</button> {% endfor %}</form>
-{% else %}<a class="button" href="{% url 'scanner' %}?item={{ item.pk }}">Сканировать предмет для операции</a>{% endif %}
+<input type="hidden" name="ticket" value="{{ ticket }}">{% for value, label in actions %}<button{% if value == 'move' %} class="secondary"{% endif %} name="action" value="{{ value }}">{{ label }}</button> {% endfor %}</form>
+{% else %}<p class="muted">Для выполнения операции подтвердите физическое наличие.</p><a class="button" href="{% url 'scanner' %}?item={{ item.pk }}">Сканировать предмет для операции</a>{% endif %}
 {% else %}<p>Для этого экземпляра сейчас нет доступных действий.</p>{% endif %}
-<h3>Проблемы</h3>
-{% if item.place_id and user.can_work %}<p><a href="{% url 'problem_action' item.pk 'missing' %}">Не найден на месте</a></p>{% endif %}
-{% if scanned %}<p><a href="{% url 'problem_action' item.pk 'found' %}?scan={{ ticket|urlencode }}">Сообщить о находке</a></p>
-{% if item.technical == 'ready' %}{% if not item.holder_id or item.holder_id == user.pk %}<p><a href="{% url 'problem_action' item.pk 'fault' %}?scan={{ ticket|urlencode }}">Предполагаемая неисправность</a></p>{% endif %}{% endif %}
-{% else %}<p><a href="{% url 'scanner' %}?item={{ item.pk }}">Сканировать для сообщения о проблеме</a></p>{% endif %}
+{% if user.can_work or scanned or reports %}<h3>Проблемы</h3>
+{% if item.place_id and user.can_work %}<a class="button secondary" href="{% url 'problem_action' item.pk 'missing' %}">Не найден на месте</a>{% endif %}
+{% if scanned %}<a class="button secondary" href="{% url 'problem_action' item.pk 'found' %}?scan={{ ticket|urlencode }}">Сообщить о находке</a>
+{% if item.technical == 'ready' %}{% if not item.holder_id or item.holder_id == user.pk %}<a class="button secondary" href="{% url 'problem_action' item.pk 'fault' %}?scan={{ ticket|urlencode }}">Предполагаемая неисправность</a>{% endif %}{% endif %}
+{% elif user.can_work %}<a class="button secondary" href="{% url 'scanner' %}?item={{ item.pk }}">Сканировать для сообщения о проблеме</a>{% endif %}
 {% for r in reports %}<p><a href="{% url 'incident' r.pk %}">Продолжить оформление находки № {{ r.pk }}</a></p>{% endfor %}
-{% if user.can_manage %}{% if item.technical != 'ready' %}<p><a href="{% url 'problem_action' item.pk 'ready' %}">Разрешить использование</a></p>{% endif %}
-{% if item.technical == 'check' %}<p><a href="{% url 'problem_action' item.pk 'broken' %}">Признать неисправным</a></p>{% endif %}
-{% if item.missing or item.holder_id or item.technical == 'broken' %}<p><a href="{% url 'problem_action' item.pk 'retire' %}">Списать после проверки</a></p>{% endif %}{% endif %}
-<h3>Разрешённые места</h3>{% if item.unrestricted %}<p>Любое обычное место</p>{% else %}
+{% if user.can_manage %}{% if item.technical != 'ready' %}<a class="button secondary" href="{% url 'problem_action' item.pk 'ready' %}">Разрешить использование</a>{% endif %}
+{% if item.technical == 'check' %}<a class="button secondary" href="{% url 'problem_action' item.pk 'broken' %}">Признать неисправным</a>{% endif %}
+{% if item.missing or item.holder_id or item.technical == 'broken' %}<a class="button secondary danger-secondary" href="{% url 'problem_action' item.pk 'retire' %}">Списать после проверки</a>{% endif %}{% endif %}
+{% endif %}<h3>Разрешённые места</h3>{% if item.unrestricted %}<p>Любое обычное место</p>{% else %}
 <ul>{% for t in item.allowed_types.all %}<li>Тип · {{ t }}</li>{% endfor %}{% for p in item.allowed_places.all %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
-</section></div>
+</section>{% if user.can_manage %}<section class="sheet item-admin"><h2>Управление предметом</h2><a class="button secondary" href="{% url 'edit_item' item.pk %}">Изменить карточку</a><a class="button secondary" href="{% url 'label_item' item.pk %}">Печать метки</a></section>{% endif %}</div></div>
 {% if user.can_manage %}{% include "inventory/item_history.html" %}{% endif %}{% endblock %}

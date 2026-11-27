@@ -1,5 +1,4 @@
 {% extends "base.html" %}{% block title %}{{ place }}{% endblock %}
-{% block content %}<h1>{{ place }}</h1><section class="sheet"><dl class="card-facts"><dt>Тип места</dt><dd>{{ place.kind }}{% if place.is_zone %} · Зона сдачи администратору{% endif %}</dd></dl>{% if place.description %}{{ place.description|linebreaks }}{% endif %}
-{% if place.photo %}<img class="photo" src="{% url 'place_photo' place.pk %}" alt="Фото места">{% endif %}
+{% block content %}<header class="page-heading"><a class="back-link" href="{% url 'workspace' %}">← Каталог</a><h1>{{ place }}</h1><p>Место хранения</p></header><section class="sheet">{% if place.photo %}<div class="media-photo"><img class="photo" src="{% url 'place_photo' place.pk %}" alt="Фото места"></div>{% endif %}<dl class="card-facts"><dt>Тип места</dt><dd>{{ place.kind }}{% if place.is_zone %} · Зона сдачи администратору{% endif %}</dd></dl>{% if place.description %}{{ place.description|linebreaks }}{% endif %}
 {% if user.can_manage %}<nav class="filters"><a href="{% url 'label_place' place.pk %}">Печать метки</a><a href="{% url 'edit_place' place.pk %}">Изменить место</a></nav>{% endif %}
 </section><h2>Зарегистрированные предметы</h2>{% include "inventory/rows.html" %}{% if user.can_manage %}<h2>История места</h2>{% include "inventory/events.html" %}{% endif %}{% endblock %}
