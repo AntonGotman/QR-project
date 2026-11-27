@@ -10,10 +10,10 @@
       {% include "inventory/item_status.html" %}
     </span>
     <small class="item-number">ID {{ obj.printed_number|slice:":-4" }}<strong>{{ obj.printed_number|slice:"-4:" }}</strong></small>
-    {% if not hide_position %}{% if obj.holder_id or obj.place_id or obj.missing or obj.technical != 'ready' %}<small>{{ obj.position|ui }}</small>{% endif %}{% endif %}
-    <small>{{ obj.get_kind_display|ui }}{% if obj.category_id %} · {{ obj.category.name }}{% endif %}</small>
+    {% if not hide_position %}{% if obj.holder_id or obj.place_id or obj.missing or obj.technical != 'ready' %}<small class="record-position">{{ obj.position|ui }}</small>{% endif %}{% endif %}
+    <small class="record-classification">{{ obj.get_kind_display|ui }}{% if obj.category_id %} · {{ obj.category.name }}{% endif %}</small>
     {% if obj.missing and obj.technical != 'ready' %}<small>{{ obj.get_technical_display|ui }}</small>{% endif %}
-    {% if show_timer %}<small>{% tr "В работе с" %} {{ obj.period.started_at|date:"d.m.Y H:i T" }} · {{ obj.period.duration }}</small>{% endif %}
+    {% if show_timer %}<small class="record-timer"><strong>{{ obj.period.duration }}</strong><span>{% tr "В работе с" %} {{ obj.period.started_at|date:"d.m.Y H:i T" }}</span></small>{% endif %}
   </span>
   <svg class="item-row-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
 </a>

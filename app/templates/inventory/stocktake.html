@@ -4,19 +4,19 @@
 <a class="button" href="{% url 'stocktake_pdf' audit.pk %}">{% tr "Скачать PDF" %}</a>
 {% include "inventory/stocktake_report.html" %}
 {% else %}<p>{{ report.inspector|historical_employee }} · {{ report.opened }}</p><p>{{ audit.note }}</p>
-<a href="{% url 'stocktake_summary' audit.pk %}">{% tr "Предпросмотр и завершение" %}</a>
-<section class="sheet"><h2>{% tr "Место обхода" %}</h2><nav class="filters">{% for pk,label in audit.scope.items %}<a href="?place={{ pk }}" {% if pk == selected %}aria-current="page"{% endif %}>{{ label|ui }}</a>{% endfor %}</nav>
+<a class="button secondary stocktake-finish-link" href="{% url 'stocktake_summary' audit.pk %}">{% tr "Предпросмотр и завершение" %}</a>
+<section class="sheet"><form method="get" class="stocktake-place-select"><label>{% tr "Место обхода" %}<select name="place" required><option value="">{% tr "Выберите место" %}</option>{% for pk,label in audit.scope.items %}<option value="{{ pk }}" {% if pk == selected %}selected{% endif %}>{{ label|ui }}</option>{% endfor %}</select></label><button type="submit" class="secondary">{% tr "Перейти к месту" %}</button></form>
 {% if error %}<p role="alert" class="notice">{{ error|ui }}</p>{% endif %}
 <form id="result" method="post">{% csrf_token %}<input type="hidden" name="operation" value="scan"><input type="hidden" name="ticket" value="{{ ticket }}"><input type="hidden" name="code">
 {% if selected %}<label>{% tr "Примечание к скану" %} <input name="note" maxlength="240"></label><p>{% tr "Сканируйте предмет для подтверждения его физического наличия или метку другого места для перехода." %}</p>
 {% else %}<p>{% tr "Выберите место выше или сканируйте его этикетку." %}</p>{% endif %}</form>{% include "inventory/camera.html" %}
-</section>{% if selected %}<section class="sheet"><h2>{% tr "Если этикетка повреждена" %}</h2>
+</section>{% if selected %}<details class="sheet detail-fold" {% if manual or error %}open{% endif %}><summary>{% tr "Если этикетка повреждена" %}</summary>
 <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="lookup"><input type="hidden" name="ticket" value="{{ ticket }}">
 <label>{% tr "Полный номер предмета" %} <input name="number" placeholder="4287510042" required></label><button>{% tr "Найти по номеру" %}</button></form>
 {% if manual %}<form method="post">{% csrf_token %}<input type="hidden" name="operation" value="confirm"><input type="hidden" name="ticket" value="{{ manual.ticket }}">
-<p>{{ manual.item }} · {{ manual.item.position }}</p><label>{% tr "Примечание" %} <input name="note" maxlength="240"></label><button>{% tr "Подтвердить физическое наличие" %}</button></form>{% endif %}</section>
-<section class="sheet"><h2>{% tr "Ожидаемые предметы места" %}</h2>{% for r in rows %}<article><p>{{ r.name }} · {{ r.status|ui }}</p>{% if r.status == "Требует уточнения" %}<p>{% tr "Наблюдения расходятся. Проверьте экземпляр на месте ещё раз." %}</p>{% endif %}
-<form method="post">{% csrf_token %}<input type="hidden" name="operation" value="confirm"><input type="hidden" name="ticket" value="{{ r.ticket }}"><button>{% tr "Отметить отсутствие" %} {{ r.name }}</button></form></article>
+<p>{{ manual.item }} · {{ manual.item.position|ui }}</p><label>{% tr "Примечание" %} <input name="note" maxlength="240"></label><button>{% tr "Подтвердить физическое наличие" %}</button></form>{% endif %}</details>
+<section class="sheet"><h2>{% tr "Ожидаемые предметы места" %}</h2>{% for r in rows %}<article class="stocktake-record"><div class="stocktake-record-title"><strong>{{ r.name }}</strong><span class="state {% if r.status == 'Требует уточнения' %}state-problem{% else %}state-neutral{% endif %}">{{ r.status|ui }}</span></div>{% if r.status == "Требует уточнения" %}<p>{% tr "Наблюдения расходятся. Проверьте экземпляр на месте ещё раз." %}</p>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="operation" value="confirm"><input type="hidden" name="ticket" value="{{ r.ticket }}"><button class="secondary danger-secondary" aria-label="{% tr "Отметить отсутствие" %}: {{ r.name }}">{% tr "Отметить отсутствие" %}</button></form></article>
 {% empty %}<p>{% tr "На месте нет ожидаемых предметов." %}</p>{% endfor %}</section>{% endif %}
 <section class="sheet"><h2>{% tr "Наблюдения" %}</h2>{% for o in report.observations reversed %}<p>{{ o.name }} · {{ o.place }} · {{ o.result|ui }} · {{ o.method|ui }}</p>
 {% if o.correction %}<p>{{ o.correction }}</p>{% elif o.result == "Найден в другом месте" %}<form method="post" action="{% url 'stocktake_correct' audit.pk o.id %}">{% csrf_token %}{% if o.holder %}<p>{{ o.expected|historical_employee }}{% tr ". После регистрации находки потребуется отдельно подтвердить физическую сдачу." %}</p><label><input type="checkbox" name="unattended" value="yes" required> {% tr "Предмет оставлен без держателя рядом" %}</label>{% endif %}<button>{% tr "Оформить исправление по наблюдению №" %} {{ o.id }}</button></form>{% endif %}

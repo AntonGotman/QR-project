@@ -2,6 +2,7 @@ import re
 from uuid import uuid4
 
 from django.core.exceptions import PermissionDenied
+from django.db.models import Case, When, Value, IntegerField
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -64,8 +65,12 @@ def index(request):
         "inventory/stocktakes.html",
         {
             "audits": Stocktake.objects.defer("snapshot", "pdf", "baseline").order_by(
-                "-pk"
+                Case(When(closed__isnull=True, then=Value(0)), default=Value(1), output_field=IntegerField()), "-pk"
             ),
+            "draft_title": request.POST.get("title", "") if error else "",
+            "draft_note": request.POST.get("note", "") if error else "",
+            "draft_all": bool(error and request.POST.get("all")),
+            "draft_places": request.POST.getlist("places") if error else [],
             "places": Place.objects.defer("photo").order_by("name", "pk"),
             "error": error,
         },

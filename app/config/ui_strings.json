@@ -763,5 +763,10 @@
   "Метка отправителя": "Sender's QR code",
   "Текущее размещение": "Current location or holder",
   "Место назначения": "Destination",
-  "Получатель": "Recipient"
+  "Получатель": "Recipient",
+  "Вид предмета": "Item type",
+  "Выберите место": "Select a location",
+  "Перейти к месту": "Go to location",
+  "Исходящая": "Outgoing",
+  "Входящая": "Incoming"
 }

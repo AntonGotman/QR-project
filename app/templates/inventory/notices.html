@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load ui_language %}{% block content %}<h1>{% tr "Мои уведомления" %}</h1><div class="sheet">
-{% for n in notices %}<article class="event"><h2>{{ n.get_kind_display|ui }}</h2><small>{% include "employee_link.html" with employee=n.sender only %} · {{ n.created_at }}</small>
+{% for n in notices %}<article class="event notice-record{% if not n.acknowledged_at %} notice-unread{% endif %}"><div class="notice-record-heading"><h2>{{ n.get_kind_display|ui }}</h2>{% if not n.acknowledged_at %}<span class="state">{% tr "Новое" %}</span>{% endif %}</div><small>{% include "employee_link.html" with employee=n.sender only %} · {{ n.created_at }}</small>
 {% if n.text %}<p>{{ n.text }}</p>{% endif %}
 {% if n.kind == 'finish' %}<p>{% if n.released_at %}{% tr "Ограничение снято ·" %} {{ n.released_at }}{% else %}{% tr "Ограничение действует до решения администратора." %}{% endif %}</p>{% endif %}
 {% if n.acknowledged_at %}<p>{% if n.kind == "finish" %}{% tr "Отмечено выполненным" %}{% else %}{% tr "Ознакомлен" %}{% endif %} · {{ n.acknowledged_at }}</p>

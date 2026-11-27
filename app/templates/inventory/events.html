@@ -1,6 +1,6 @@
 {% load ui_language %}{% load history %}
 <div class="{% if not embedded %}sheet {% endif %}history-events{% if embedded %} embedded{% endif %}">{% for event in events %}<details class="event">
-<summary>{% if event.action == "Создание · Карточка предмета" %}{% tr "Создан" %}{% elif event.action == "Создание · Место" %}{% tr "Место создано" %}{% else %}{{ event.action|ui }}{% endif %}{% if not item %} · {{ event.subject }}{% endif %} · <time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d.m.Y, H:i" }}</time></summary>
+<summary><span class="event-summary-main">{% if event.action == "Создание · Карточка предмета" %}{% tr "Создан" %}{% elif event.action == "Создание · Место" %}{% tr "Место создано" %}{% else %}{{ event.action|ui }}{% endif %}</span>{% if not item %}<span class="event-subject">{{ event.subject }}</span>{% endif %}<time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d.m.Y, H:i" }}</time></summary>
 <p>{% include "employee_link.html" with employee=event.actor only %}</p>
 <dl>{% for label,old,new in event|changes %}<dt>{{ label|ui }}</dt><dd>{% if event.before %}{% if label == "Место или держатель" %}{{ old|historical_employee }}{% else %}{{ old }}{% endif %} → {% endif %}{% if label == "Место или держатель" %}{{ new|historical_employee }}{% else %}{{ new }}{% endif %}</dd>{% endfor %}</dl>
 {% if event.transfer_id %}<small>{% tr "Передача" %} {{ event.transfer_id }}</small>{% endif %}

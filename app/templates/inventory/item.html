@@ -2,10 +2,9 @@
 {% block content %}
 <header class="page-heading"><a class="back-link" {% if user.can_work %}data-catalog-link{% endif %} href="{% if user.can_work %}{% url 'workspace' %}{% else %}{% url 'mine' %}{% endif %}">← {% if user.can_work %}{% tr "Каталог" %}{% else %}{% tr "Мои предметы" %}{% endif %}</a>
 <div class="detail-title"><h1 data-recent-item="{{ item.pk }}" aria-label="{{ item }}">{{ item.name }}</h1>{% include "inventory/item_status.html" with obj=item %}</div>{% include "inventory/detail_tools.html" with obj=item entity="item" %}</header>
-<div class="grid item-grid"><section class="sheet item-data">
+<div class="grid item-grid"><section class="sheet item-data record-data">
 {% if has_photo and user.can_work %}<button type="button" class="media-photo photo-open" aria-label="{% tr "Увеличить фото" %} {{ item.name }}"><img class="photo" src="{% url 'picture' item.pk %}" alt="{{ item.name }}"><span class="photo-enlarge">{% tr "↗ Увеличить" %}</span></button>{% endif %}
-<span class="state">{{ item.get_kind_display|ui }}</span>
-<dl class="card-facts">
+<dl class="card-facts record-facts"><dt>{% tr "Вид предмета" %}</dt><dd>{{ item.get_kind_display|ui }}</dd>
 {% if item.category %}<dt>{% tr "Категория" %}</dt><dd>{{ item.category }}</dd>{% endif %}
 {% if item.holder %}<dt>{% tr "Держатель" %}</dt><dd>{% include "employee_link.html" with employee=item.holder only %}</dd>
 {% else %}<dt>{% tr "Зарегистрированное место" %}</dt><dd>{% if item.place %}{% if user.can_work %}<a href="{% url 'place' item.place.pk %}">{{ item.place }}</a>{% else %}{{ item.place }}{% endif %}{% else %}{% tr "Не назначено" %}{% endif %}</dd>{% endif %}
@@ -30,5 +29,5 @@
 {% if item.missing or item.holder_id or item.technical == 'broken' %}<a class="button secondary danger-secondary" href="{% url 'problem_action' item.pk 'retire' %}">{% tr "Списать после проверки" %}</a>{% endif %}{% endif %}
 </details>{% endif %}<details class="detail-fold"><summary>{% tr "Разрешённые места" %}</summary>{% if item.unrestricted %}<p>{% tr "Любое обычное место" %}</p>{% else %}
 <ul>{% for t in item.allowed_types.all %}<li>{% tr "Тип ·" %} {{ t }}</li>{% endfor %}{% for p in item.allowed_places.all %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
-</details></section>{% if user.can_manage %}<section class="sheet item-admin"><h2>{% tr "Управление предметом" %}</h2><a class="button secondary" href="{% url 'edit_item' item.pk %}">{% tr "Изменить карточку" %}</a><a class="button secondary" href="{% url 'batch_create' %}?copy={{ item.pk }}">{% tr "Дублировать карточку" %}</a><a class="button secondary" href="{% url 'label_item' item.pk %}">{% tr "Печать метки" %}</a></section>{% endif %}</div></div>
+</details></section>{% if user.can_manage %}<section class="sheet item-admin record-admin"><h2>{% tr "Управление предметом" %}</h2><div class="record-admin-actions"><a class="button secondary" href="{% url 'edit_item' item.pk %}">{% tr "Изменить карточку" %}</a><a class="button secondary" href="{% url 'batch_create' %}?copy={{ item.pk }}">{% tr "Дублировать карточку" %}</a><a class="button secondary" href="{% url 'label_item' item.pk %}">{% tr "Печать метки" %}</a></div></section>{% endif %}</div></div>
 {% if user.can_manage %}<details id="item-history" class="sheet detail-fold"{% if request.GET.history %} open{% endif %}><summary>{% tr "История операций" %}</summary>{% include "inventory/item_history.html" with hide_history_title=True %}</details>{% endif %}{% endblock %}
