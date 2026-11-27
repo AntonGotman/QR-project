@@ -36,6 +36,14 @@ let operation = null;
 let pendingPhoto = null;
 let submitted = false;
 let decoderPromise;
+const CAMERA_PREFERENCE_KEY = "qr-camera-explicit-device-v4";
+let chosenCameraId = null;
+try { chosenCameraId = localStorage.getItem(CAMERA_PREFERENCE_KEY); } catch {}
+
+function rememberCamera(id) {
+  chosenCameraId = id;
+  try { localStorage.setItem(CAMERA_PREFERENCE_KEY, id); } catch {}
+}
 
 function decoder() {
   if (!decoderPromise) {
@@ -206,9 +214,25 @@ function cameraError(error) {
   }
 }
 
-// Prefer the ordinary rear camera, not a camera remembered from a previous visit.
-// Browser camera names are not standardized. Only switch automatically when a
-// rear lens is explicitly identified as the main/standard lens.
+// Prefer an explicitly selected camera, then the ordinary rear Camera 0
+// reported by Android, then a uniquely identified main rear lens.
+// Camera numbering is not standardized: never infer Camera 0 from list position.
+function isCameraZero(label = "") {
+  const name = label.toLowerCase();
+  return /(?:^|[^\p{L}\p{N}])(?:camera|камера)\s*[:#-]?\s*0(?!\d)/u.test(name) &&
+    !/front|user-facing|selfie|ultra|tele|macro|depth|фронт|передн|селфи|сверх|теле|макро/.test(name);
+}
+
+function preferredLens(devices) {
+  const videoInputs = devices.filter(input => input.kind === "videoinput" && input.deviceId);
+  const remembered = videoInputs.find(input => input.deviceId === chosenCameraId);
+  if (remembered) return remembered;
+  const zero = videoInputs.filter(input => isCameraZero(input.label));
+  if (zero.length === 1) return zero[0];
+  const main = videoInputs.filter(input => mainRearLens(input.label));
+  return main.length === 1 ? main[0] : null;
+}
+
 function mainRearLens(label = "") {
   const name = label.toLowerCase();
   return /back|rear|environment|задн|тылов/.test(name) &&
@@ -241,13 +265,10 @@ async function acquireCamera(session, deviceId) {
   if (camera !== session) return null;
   const track = stream.getVideoTracks()[0];
   const currentId = track.getSettings().deviceId;
-  const currentLabel = devices.find(item => item.deviceId === currentId)?.label || track.label;
-  if (mainRearLens(currentLabel)) return stream;
-  const candidates = devices.filter(item => item.kind === "videoinput" && item.deviceId &&
-    item.deviceId !== currentId && mainRearLens(item.label));
-  if (candidates.length !== 1) return stream;
+  const preferred = preferredLens(devices);
+  if (!preferred || preferred.deviceId === currentId) return stream;
   stream.getTracks().forEach(item => item.stop());
-  try { stream = await request(candidates[0].deviceId); }
+  try { stream = await request(preferred.deviceId); }
   catch (error) {
     if (camera !== session) return null;
     stream = await request();
@@ -306,6 +327,8 @@ async function openCamera(deviceId) {
     if (camera !== session) return;
     session.ready = true;
     session.track = track;
+    // Persist only a successful explicit selection; never persist automatic fallbacks.
+    if (deviceId) rememberCamera(track.getSettings().deviceId || deviceId);
     torch.hidden = !capabilities.torch;
     showCameraInfo(session);
     syncControls();
