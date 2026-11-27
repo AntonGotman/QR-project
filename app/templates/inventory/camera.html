@@ -17,7 +17,7 @@
       <button type="button" id="stop-camera" class="qr-camera-icon" aria-label="{% tr "Закрыть камеру" %}" autofocus>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
-      <h2 id="camera-heading">{% tr "Камера" %} <span class="qr-ratio">1:1</span></h2>
+      <h2 id="camera-heading">{% tr "Камера" %}</h2>
       <button type="button" id="camera-torch" class="qr-camera-icon qr-torch" aria-label="{% tr "Включить фонарик" %}" aria-pressed="false" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-7z"/></svg>
         <span id="torch-label">{% tr "Фонарик" %}</span>
@@ -42,6 +42,5 @@
   <p id="feedback" role="status" aria-live="polite"></p>
   <button type="button" id="server-photo" class="secondary" hidden>{% tr "Распознать фото на сервере" %}</button>
   
-  <p class="qr-entry-hint"><small>{% tr "Выберите снимок из памяти устройства или сделайте новый, если браузер предлагает такую возможность." %}</small></p>
 </div>
 <script src="{% static 'scanner.js' %}" type="module"></script>

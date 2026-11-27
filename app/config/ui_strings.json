@@ -768,5 +768,9 @@
   "Выберите место": "Select a location",
   "Перейти к месту": "Go to location",
   "Исходящая": "Outgoing",
-  "Входящая": "Incoming"
+  "Входящая": "Incoming",
+  "Управление доступом": "Access management",
+  "Интерфейс": "Interface",
+  "Приложение": "Application",
+  "Новое фото будет сохранено вместе с карточкой.": "The new photo will be saved with the record."
 }

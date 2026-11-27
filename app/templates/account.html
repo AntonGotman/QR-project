@@ -1,18 +1,13 @@
 {% extends "base.html" %}{% load ui_language %}{% load static %}{% block title %}{{ person.full_name }}{% endblock %}{% block content %}
 <a href="{% url 'people' %}">{% tr "← Сотрудники" %}</a><h1>{{ person.full_name }}</h1><div class="grid">
-<section class="sheet"><div class="heading account-access-heading"><h2>{% tr "Доступ" %}</h2>{% include "account_status_badge.html" with person=person only %}</div>
-{% include "avatar_thumbnail.html" with editable=False %}
+<section class="sheet account-identity"><div class="profile-identity">{% include "avatar_thumbnail.html" with editable=False %}<div class="profile-name">{% include "account_status_badge.html" with person=person only %}<strong>{% if person.is_staff %}{% tr "Администратор" %}{% else %}{% tr "Сотрудник" %}{% endif %}</strong></div></div>
 <div class="employee-label"><img src="{% url 'employee_qr' person.pk %}" alt="{% tr "Персональная метка" %} {{ person.full_name }}"><strong>US {{ person.us }}</strong></div>
-<a href="{% url 'employee_label' person.pk %}">{% tr "Печать персональной метки" %}</a>
-<p><a href="{% url 'send_notice' person.pk %}">{% tr "Обращения сотруднику" %}</a></p>
-<p>{% if person.is_superuser and user != person or form.is_bound %}{{ person.email }} · {% endif %}{% if person.is_staff %}{% tr "Администратор" %}{% else %}{% tr "Сотрудник" %}{% endif %}</p>
+<div class="record-admin-actions"><a class="button secondary" href="{% url 'employee_label' person.pk %}">{% tr "Печать персональной метки" %}</a><a class="button secondary" href="{% url 'send_notice' person.pk %}">{% tr "Обращения сотруднику" %}</a></div>
+{% if person.is_superuser and user != person or form.is_bound %}<p>{{ person.email }}</p>{% endif %}
 {% if person.block_reason %}<p>{% tr "Причина:" %} {{ person.block_reason }}</p>{% endif %}
-{% if user.is_superuser and not person.is_superuser %}
-<details><summary>{% tr "Удалить профиль" %}</summary><form method="post">{% csrf_token %}
-<p>{% tr "Вход будет закрыт навсегда. История операций сохранится. Восстановить профиль невозможно." %}</p>
-<label>{% tr "Для подтверждения введите US сотрудника" %} <input name="confirm_us" inputmode="numeric" pattern="[0-9]{8}" required></label>
-<button class="danger" name="action" value="delete">{% tr "Удалить профиль навсегда" %}</button></form></details>{% endif %}
-{% if not person.is_superuser %}
+</section>{% if not person.is_superuser or user == person %}<section class="sheet"><h2>{% tr "Данные профиля" %}</h2>
+{% if person.pending_email %}<p>{% tr "Ожидает подтверждения:" %} {{ person.pending_email }}</p>{% endif %}
+<form method="post">{% csrf_token %}{% localize_form form %}{{ form.as_div }}<button name="action" value="edit">{% tr "Сохранить профиль" %}</button></form></section>{% endif %}</div>{% if not person.is_superuser or user == person %}<section class="sheet account-management"><h2>{% tr "Управление доступом" %}</h2><div class="account-management-actions">{% if not person.is_superuser %}
 {% if person.status != "active" %}<form method="post">{% csrf_token %}<button name="action" value="activate">{% tr "Активировать профиль" %}</button></form>
 {% else %}<button type="button" class="secondary" data-dialog="deactivate-dialog">{% tr "Деактивировать" %}</button>
 <dialog id="deactivate-dialog" aria-labelledby="deactivate-title"><h2 id="deactivate-title">{% tr "Отменить активацию?" %}</h2>
@@ -25,6 +20,9 @@
 <script defer src="{% static 'block-dialog.js' %}"></script>{% endif %}
 {% endif %}
 {% if not person.is_superuser or user == person %}<form method="post">{% csrf_token %}<button class="secondary" name="action" value="reset">{% tr "Отправить ссылку для восстановления" %}</button></form>{% endif %}
-</section>{% if not person.is_superuser or user == person %}<section class="sheet"><h2>{% tr "Данные профиля" %}</h2>
-{% if person.pending_email %}<p>{% tr "Ожидает подтверждения:" %} {{ person.pending_email }}</p>{% endif %}
-<form method="post">{% csrf_token %}{% localize_form form %}{{ form.as_div }}<button name="action" value="edit">{% tr "Сохранить профиль" %}</button></form></section>{% endif %}</div>{% include "avatar_viewer.html" with editable=False %}{% endblock %}
+</div>{% if user.is_superuser and not person.is_superuser %}
+<details><summary>{% tr "Удалить профиль" %}</summary><form method="post">{% csrf_token %}
+<p>{% tr "Вход будет закрыт навсегда. История операций сохранится. Восстановить профиль невозможно." %}</p>
+<label>{% tr "Для подтверждения введите US сотрудника" %} <input name="confirm_us" inputmode="numeric" pattern="[0-9]{8}" required></label>
+<button class="danger" name="action" value="delete">{% tr "Удалить профиль навсегда" %}</button></form></details>{% endif %}
+</section>{% endif %}{% include "avatar_viewer.html" with editable=False %}{% endblock %}

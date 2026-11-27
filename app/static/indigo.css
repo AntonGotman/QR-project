@@ -589,3 +589,30 @@ dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
   .stocktake-place-select button { width:100%; }
   .item-row-details .record-position { font-size:calc(13px * var(--ui-font-factor,1)); }
 }
+
+@media screen {
+  .account-management { margin-top:16px; }
+  .account-management-actions { display:flex; flex-wrap:wrap; align-items:start; gap:8px; }
+  .account-management-actions > form { margin:0; flex:0 1 auto; }
+  .account-management-actions > button,.account-management-actions > form > button { margin:0; }
+  .account-management > details { border-top:1px solid var(--line); margin-top:16px; }
+  .account-management > details > summary { color:var(--danger); }
+  .account-identity .profile-identity { align-items:flex-start; }
+  .record-edit-form > div:not(.operation-actions) { margin-bottom:12px; }
+  .record-photo-field { min-width:0; border:1px solid var(--line); border-radius:var(--radius-control); padding:12px; margin:14px 0; }
+  .record-photo-field legend { padding:0 6px; font-weight:650; color:var(--ink); }
+  .record-photo-field .photo { margin:0 auto 12px; width:100%; max-height:240px; object-fit:contain; background:var(--canvas); }
+  .record-photo-actions { display:flex; flex-wrap:wrap; gap:8px; }
+  .record-photo-actions button { margin:0; }
+  .record-photo-field[data-photo-ready] .record-photo-native > label,
+  .record-photo-field[data-photo-ready] .record-photo-native > input[type="file"] { display:none; }
+  .record-photo-field .record-photo-native > small { display:block; margin-top:6px; }
+  .settings-group-title { font-size:14px; color:var(--muted); font-weight:650; margin:18px 0 8px; letter-spacing:0; }
+  .settings-page > .settings-card { margin:0; }
+  button.danger-secondary { background:var(--danger-soft); color:var(--danger); }
+}
+@media screen and (max-width:480px) {
+  .account-management-actions > form,.account-management-actions > button { flex:1 1 100%; width:100%; }
+  .account-management-actions > form > button { width:100%; }
+  .record-photo-actions button { flex:1 1 120px; }
+}
