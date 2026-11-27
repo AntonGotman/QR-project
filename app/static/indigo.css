@@ -315,3 +315,9 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
   }
   .nav-ready .app-header .nav-backdrop { touch-action: none; }
 }
+
+/* Shared navigation icons, without external assets or dependencies. */
+.app-nav a { gap: 10px; }
+.app-nav a > .nav-icon { flex: 0 0 20px; width: 20px; height: 20px; color: var(--muted); }
+.app-nav a > span { min-width: 0; overflow-wrap: anywhere; }
+.app-nav a:hover > .nav-icon, .app-nav a[aria-current="page"] > .nav-icon { color: var(--brand); }

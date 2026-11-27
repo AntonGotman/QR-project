@@ -36,7 +36,7 @@ async function refresh() {
       location.replace(inbox.dataset.profile);
       return;
     }
-    inbox.textContent = state.unread ? "Уведомления (" + state.unread + ")" : "Уведомления";
+    (inbox.querySelector("#inbox-label") || inbox).textContent = state.unread ? "Уведомления (" + state.unread + ")" : "Уведомления";
     for (const notice of state.notices) {
       show(notice);
       last = notice.id;
