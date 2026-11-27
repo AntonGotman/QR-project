@@ -30,7 +30,10 @@
   }
   function setOpen(open, returnFocus = false) {
     open = Boolean(open && !desktop.matches);
-    if (open) lockPage();
+    if (open && !isOpen()) {
+      lockPage();
+      nav.scrollTop = 0;
+    }
     if (!open && !desktop.matches && (returnFocus || nav.contains(document.activeElement))) {
       toggle.focus({ preventScroll: true });
     }

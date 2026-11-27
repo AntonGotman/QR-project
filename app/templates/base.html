@@ -20,7 +20,7 @@
   </div>
   {% if user.is_authenticated %}
   <div class="nav-backdrop" aria-hidden="true"></div>
-  <nav id="app-nav" class="app-nav" aria-label="Основная навигация">
+  <div class="nav-viewport"><nav id="app-nav" class="app-nav" aria-label="Основная навигация">
     {% if user.status == "active" %}
     <p class="nav-heading">Рабочее пространство</p>
     <a class="nav-scanner" href="{% url 'scanner' %}" {% if request.resolver_match.url_name == 'scanner' %}aria-current="page"{% endif %}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M4 12h16"/></svg><span>{% if user.finish_required %}Сканер для возврата{% else %}Сканер{% endif %}</span></a>
@@ -43,7 +43,7 @@
     {% endif %}
     <p class="nav-heading">Аккаунт</p>
     <a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}aria-current="page"{% endif %}>Профиль</a>
-  </nav>
+  </nav></div>
   {% endif %}
 </header>
 {% if user.status == "active" %}<aside id="notice-popup" aria-live="polite" aria-label="Новые уведомления"></aside><script type="module" src="{% static 'notices.js' %}"></script>{% endif %}

@@ -254,6 +254,7 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
 
 /* Mobile navigation: right-hand drawer. Without JS, the ordinary navigation remains visible. */
 .nav-backdrop { display: none; }
+.nav-viewport { display: contents; }
 @media screen and (max-width: 899px) {
   .nav-ready .app-header { overflow: visible; }
   .nav-ready .app-header .brand-row { position: relative; z-index: 2; background: var(--surface); }
@@ -263,10 +264,16 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
     opacity: 0; visibility: hidden; pointer-events: none;
     transition: opacity 240ms ease, visibility 0s linear 240ms;
   }
+  .nav-ready .app-header .nav-viewport {
+    display: block; position: absolute; top: 100%; left: 0; right: 0; z-index: 1;
+    height: calc(100vh - var(--drawer-header-height, 69px));
+    height: calc(100dvh - var(--drawer-header-height, 69px));
+    overflow: hidden; pointer-events: none;
+  }
   .nav-ready .app-header .app-nav {
-    display: flex; position: absolute; top: 100%; right: 0; z-index: 1;
+    display: flex; position: absolute; top: 0; right: 0;
     width: min(360px, calc(100% - 24px));
-    height: calc(100vh - 69px); height: calc(100dvh - 69px);
+    height: 100%;
     max-height: none; overflow-y: auto; overscroll-behavior: contain;
     padding: 12px 16px max(20px, env(safe-area-inset-bottom));
     border-left: 1px solid var(--line); box-shadow: -8px 0 28px rgb(36 33 57 / 12%);
@@ -282,8 +289,7 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
     opacity: 1; visibility: visible; pointer-events: auto;
     transition: opacity 240ms ease, visibility 0s;
   }
-  /* Clip the moving drawer without changing the sticky header's scroll container. */
-  .nav-ready.app-shell { overflow-x: clip; }
+  /* The local viewport clips the drawer at every animation frame, including on mobile WebKit. */
   @media (prefers-reduced-motion: reduce) {
     .nav-ready .app-header .app-nav, .nav-ready .app-header .nav-backdrop {
       transition: none;
