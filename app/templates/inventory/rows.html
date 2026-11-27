@@ -1,4 +1,4 @@
-<div class="sheet listing item-list{% if catalog_layout == 'grid' %} item-grid-view{% endif %}"{% if catalog_layout %} id="catalog-items"{% endif %}>
+{% load ui_language %}<div class="sheet listing item-list{% if catalog_layout == 'grid' %} item-grid-view{% endif %}"{% if catalog_layout %} id="catalog-items"{% endif %}>
 {% for obj in items %}
 <a class="row item-row" href="{% url 'item' obj.pk %}">
   {% if user.can_work %}<span class="item-thumb">
@@ -7,20 +7,20 @@
   </span>{% endif %}
   <span class="item-row-details">
     <span class="item-row-title"><strong aria-label="{{ obj }}">{{ obj.name }}</strong>
-      {% if obj.missing %}<span class="state state-problem">Не найден</span>
-      {% elif obj.technical == 'broken' %}<span class="state state-blocked">Неисправен</span>
-      {% elif obj.technical == 'check' %}<span class="state state-problem">На проверке</span>
-      {% elif obj.holder_id %}<span class="state">В работе</span>
-      {% elif obj.place_id %}<span class="state state-ready">Доступен</span>
-      {% else %}<span class="state state-neutral">Не размещён</span>{% endif %}
+      {% if obj.missing %}<span class="state state-problem">{% tr "Не найден" %}</span>
+      {% elif obj.technical == 'broken' %}<span class="state state-blocked">{% tr "Неисправен" %}</span>
+      {% elif obj.technical == 'check' %}<span class="state state-problem">{% tr "На проверке" %}</span>
+      {% elif obj.holder_id %}<span class="state">{% tr "В работе" %}</span>
+      {% elif obj.place_id %}<span class="state state-ready">{% tr "Доступен" %}</span>
+      {% else %}<span class="state state-neutral">{% tr "Не размещён" %}</span>{% endif %}
     </span>
     <small>ID {{ obj.printed_number }}</small>
-    <small>{{ obj.position }}</small>
-    <small>{{ obj.get_kind_display }}{% if obj.category_id %} · {{ obj.category.name }}{% endif %}</small>
-    {% if obj.missing and obj.technical != 'ready' %}<small>{{ obj.get_technical_display }}</small>{% endif %}
-    {% if show_timer %}<small>В работе с {{ obj.period.started_at|date:"d.m.Y H:i T" }} · {{ obj.period.duration }}</small>{% endif %}
+    <small>{{ obj.position|ui }}</small>
+    <small>{{ obj.get_kind_display|ui }}{% if obj.category_id %} · {{ obj.category.name }}{% endif %}</small>
+    {% if obj.missing and obj.technical != 'ready' %}<small>{{ obj.get_technical_display|ui }}</small>{% endif %}
+    {% if show_timer %}<small>{% tr "В работе с" %} {{ obj.period.started_at|date:"d.m.Y H:i T" }} · {{ obj.period.duration }}</small>{% endif %}
   </span>
   <svg class="item-row-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
 </a>
-{% empty %}<p>Предметов нет.</p>{% endfor %}
+{% empty %}<p>{% tr "Предметов нет." %}</p>{% endfor %}
 </div>

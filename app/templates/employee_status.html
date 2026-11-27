@@ -1,10 +1,10 @@
-{% extends "base.html" %}{% block content %}
-<section class="sheet narrow"><h1>US {{ person.us }}</h1><p>{{ person.get_status_display }}</p>
+{% extends "base.html" %}{% load ui_language %}{% block content %}
+<section class="sheet narrow"><h1>US {{ person.us }}</h1><p>{{ person.get_status_display|ui }}</p>
 {% if user.is_superuser and person.status == "deleted" %}
-<dl><dt>ФИО</dt><dd>{{ person.full_name }}</dd><dt>Логин</dt><dd>{{ person.username }}</dd>
-<dt>Почта</dt><dd>{{ person.email }}</dd><dt>Дата рождения</dt><dd>{{ person.birth_date|default_if_none:"—" }}</dd>
-<dt>Должность</dt><dd>{{ person.position|default:"—" }}</dd>
-<dt>Права</dt><dd>{{ person.is_staff|yesno:"Администратор,Сотрудник" }}</dd></dl>
-{% if person.block_reason %}<p>Причина блокировки: {{ person.block_reason }}</p>{% endif %}
-{% if person.avatar %}<img class="avatar" src="{% url 'avatar' person.pk %}" alt="Фото сотрудника">{% endif %}
+<dl><dt>{% tr "ФИО" %}</dt><dd>{{ person.full_name }}</dd><dt>{% tr "Логин" %}</dt><dd>{{ person.username }}</dd>
+<dt>{% tr "Почта" %}</dt><dd>{{ person.email }}</dd><dt>{% tr "Дата рождения" %}</dt><dd>{{ person.birth_date|default_if_none:"—" }}</dd>
+<dt>{% tr "Должность" %}</dt><dd>{{ person.position|default:"—" }}</dd>
+<dt>{% tr "Права" %}</dt><dd>{% if person.is_staff %}{% tr "Администратор" %}{% else %}{% tr "Сотрудник" %}{% endif %}</dd></dl>
+{% if person.block_reason %}<p>{% tr "Причина блокировки:" %} {{ person.block_reason }}</p>{% endif %}
+{% if person.avatar %}<img class="avatar" src="{% url 'avatar' person.pk %}" alt="{% tr "Фото сотрудника" %}">{% endif %}
 {% endif %}</section>{% endblock %}

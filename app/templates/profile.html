@@ -1,25 +1,25 @@
-{% extends "base.html" %}{% load static %}{% block title %}Профиль{% endblock %}{% block content %}
-<header class="page-heading"><h1>Мой профиль</h1><p>{{ user.get_status_display }}</p></header>
-{% if user.status == "waiting" %}<section class="sheet profile-alert"><h2>Ожидает подтверждения</h2><p>Почта подтверждена. Покажите администратору персональную метку или сообщите US для активации профиля.</p></section>{% elif user.block_reason %}<p class="notice profile-alert">Причина блокировки: {{ user.block_reason }}</p>{% elif user.status == "active" and user.finish_required %}<p class="notice profile-alert">Требуется завершить работу. Доступны возврат собственных предметов и предусмотренное правилами оформление находок и сдачи.</p>{% endif %}
-<div class="grid profile-grid"><section class="sheet label profile-qr"><h2>Персональная метка</h2><img src="{% url 'personal_qr' %}" alt="Персональный QR пользователя {{ user.us }}" width="200" height="200"><strong>US {{ user.us }}</strong><p class="muted">Покажите метку для идентификации</p></section><section class="sheet profile-facts"><span class="state {% if user.status == 'blocked' %}state-blocked{% elif user.status == 'waiting' %}state-problem{% else %}state-ready{% endif %}">{{ user.get_status_display }}</span>
-<div class="profile-identity">{% if has_avatar %}<img class="avatar" src="{% url 'avatar' user.pk %}" alt="Фото сотрудника">{% endif %}<h2>{{ user.full_name }}</h2></div>
-{% if user.status != "blocked" %}<details {% if avatar_form.errors %}open{% endif %}><summary>Изменить фото</summary>
-<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ avatar_form.as_div }}
-<img id="avatar-preview" class="avatar" hidden alt="Предпросмотр выбранного фото">
-<button>Сохранить фото</button></form>
-{% if has_avatar %}<form method="post">{% csrf_token %}<button class="secondary" name="action" value="remove_avatar">Удалить фото</button></form>{% endif %}
+{% extends "base.html" %}{% load ui_language %}{% load static %}{% block title %}{% tr "Профиль" %}{% endblock %}{% block content %}
+<header class="page-heading"><h1>{% tr "Мой профиль" %}</h1><p>{{ user.get_status_display|ui }}</p></header>
+{% if user.status == "waiting" %}<section class="sheet profile-alert"><h2>{% tr "Ожидает подтверждения" %}</h2><p>{% tr "Почта подтверждена. Покажите администратору персональную метку или сообщите US для активации профиля." %}</p></section>{% elif user.block_reason %}<p class="notice profile-alert">{% tr "Причина блокировки:" %} {{ user.block_reason }}</p>{% elif user.status == "active" and user.finish_required %}<p class="notice profile-alert">{% tr "Требуется завершить работу. Доступны возврат собственных предметов и предусмотренное правилами оформление находок и сдачи." %}</p>{% endif %}
+<div class="grid profile-grid"><section class="sheet label profile-qr"><h2>{% tr "Персональная метка" %}</h2><img src="{% url 'personal_qr' %}" alt="Персональный QR пользователя {{ user.us }}" width="200" height="200"><strong>US {{ user.us }}</strong><p class="muted">{% tr "Покажите метку для идентификации" %}</p></section><section class="sheet profile-facts"><span class="state {% if user.status == 'blocked' %}state-blocked{% elif user.status == 'waiting' %}state-problem{% else %}state-ready{% endif %}">{{ user.get_status_display|ui }}</span>
+<div class="profile-identity">{% if has_avatar %}<img class="avatar" src="{% url 'avatar' user.pk %}" alt="{% tr "Фото сотрудника" %}">{% endif %}<h2>{{ user.full_name }}</h2></div>
+{% if user.status != "blocked" %}<details {% if avatar_form.errors %}open{% endif %}><summary>{% tr "Изменить фото" %}</summary>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{% localize_form avatar_form %}{{ avatar_form.as_div }}
+<img id="avatar-preview" class="avatar" hidden alt="{% tr "Предпросмотр выбранного фото" %}">
+<button>{% tr "Сохранить фото" %}</button></form>
+{% if has_avatar %}<form method="post">{% csrf_token %}<button class="secondary" name="action" value="remove_avatar">{% tr "Удалить фото" %}</button></form>{% endif %}
 </details><script defer src="{% static 'avatar.js' %}"></script>{% endif %}<dl>
-<dt>Логин</dt><dd>{{ user.username }}</dd><dt>Почта</dt><dd>{{ user.email }}</dd>
-{% if user.birth_date %}<dt>Дата рождения</dt><dd>{{ user.birth_date }}</dd>{% endif %}
-{% if user.position %}<dt>Должность</dt><dd>{{ user.position }}</dd>{% endif %}
-<dt>Права</dt><dd>{% if user.is_staff %}Администратор{% else %}Сотрудник{% endif %}</dd></dl>
-{% if user.status == "active" and user.finish_required %}<h3>Действующие требования</h3>
-{% for demand in demands %}<article><strong>№ {{ demand.pk }} · {% include "employee_link.html" with employee=demand.sender only %}</strong><p>{{ demand.created_at|date:"d.m.Y H:i T" }}{% if demand.text %} · {{ demand.text }}{% endif %}</p>{% if demand.acknowledged_at %}<p>Отмечено выполненным</p>{% else %}<form method="post" action="{% url 'acknowledge' demand.pk %}">{% csrf_token %}<button>Выполнено</button></form>{% endif %}</article>{% endfor %}{% endif %}
-<section class="profile-preferences"><h3>Настройки интерфейса</h3><label>Тема оформления <select id="ui-theme" data-native-select><option value="light">Светлая</option><option value="dark">Тёмная</option><option value="system">Как в системе</option></select></label><button type="button" id="install-app" class="secondary" hidden>Установить QR-учёт</button><p class="muted" id="install-hint">Для установки используйте меню браузера «Добавить на главный экран» или «Установить приложение».</p></section>
+<dt>{% tr "Логин" %}</dt><dd>{{ user.username }}</dd><dt>{% tr "Почта" %}</dt><dd>{{ user.email }}</dd>
+{% if user.birth_date %}<dt>{% tr "Дата рождения" %}</dt><dd>{{ user.birth_date }}</dd>{% endif %}
+{% if user.position %}<dt>{% tr "Должность" %}</dt><dd>{{ user.position }}</dd>{% endif %}
+<dt>{% tr "Права" %}</dt><dd>{% if user.is_staff %}{% tr "Администратор" %}{% else %}{% tr "Сотрудник" %}{% endif %}</dd></dl>
+{% if user.status == "active" and user.finish_required %}<h3>{% tr "Действующие требования" %}</h3>
+{% for demand in demands %}<article><strong>№ {{ demand.pk }} · {% include "employee_link.html" with employee=demand.sender only %}</strong><p>{{ demand.created_at|date:"d.m.Y H:i T" }}{% if demand.text %} · {{ demand.text }}{% endif %}</p>{% if demand.acknowledged_at %}<p>{% tr "Отмечено выполненным" %}</p>{% else %}<form method="post" action="{% url 'acknowledge' demand.pk %}">{% csrf_token %}<button>{% tr "Выполнено" %}</button></form>{% endif %}</article>{% endfor %}{% endif %}
+
 <div class="profile-session">
-  {% if user.status == "active" and user.finish_required %}<a class="button" href="{% url 'scanner' %}">Сканер для возврата или сдачи</a><a href="{% url 'mine' %}">Мои предметы</a>
+  {% if user.status == "active" and user.finish_required %}<a class="button" href="{% url 'scanner' %}">{% tr "Сканер для возврата или сдачи" %}</a><a href="{% url 'mine' %}">{% tr "Мои предметы" %}</a>
   {% endif %}
-  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="danger logout-button">Выйти</button></form>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="danger logout-button">{% tr "Выйти" %}</button></form>
 </div></section>
 </div>
 {% endblock %}

@@ -59,3 +59,23 @@ main [role="alert"]:not(.auth-alert):not(.choice-validation) { border-radius:8px
 
 .form-submitting button[type="submit"],.form-submitting button:not([type]) { pointer-events:none; cursor:wait; }
 @media screen { :root[data-theme="dark"] .notice { color:#f5dfb5; } :root[data-theme="dark"] .errorlist { color:var(--danger); } :root[data-theme="dark"] .sheet { background:var(--surface); } }
+
+.settings-page { margin-inline:auto; }
+.settings-card { padding:0 16px; }
+.settings-row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:0; padding:17px 0; border-bottom:1px solid var(--line); }
+.settings-row:last-child { border-bottom:0; }
+.settings-icon { flex:0 0 24px; color:var(--brand); }
+.settings-copy { flex:1 1 150px; min-width:0; }
+.settings-copy label,.settings-copy strong { font-size:15px; margin:0; display:block; }
+.settings-copy small { display:block; margin-top:4px; line-height:1.4; }
+.settings-row select { width:auto; max-width:100%; flex:0 1 150px; }
+.settings-row .settings-switch { appearance:none; width:44px; min-width:44px; height:26px; border-radius:999px; background:var(--field-line); border:0; margin:0; cursor:pointer; position:relative; }
+.settings-switch::after { content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; border-radius:50%; background:white; transition:transform .15s; }
+.settings-switch:checked { background:#5548c8; }
+.settings-switch:checked::after { transform:translateX(18px); }
+.settings-install { align-items:flex-start; }
+.settings-install button { margin-top:10px; }
+.settings-back { margin-top:16px; width:100%; }
+.guest-shell .brand-row { position:relative; }
+.guest-settings { position:absolute; right:16px; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:42px; height:42px; background:var(--soft); color:var(--brand); border-radius:9px; }
+@media screen and (max-width:420px) { .settings-row select { flex:1 1 100%; margin-left:36px; width:calc(100% - 36px); } }

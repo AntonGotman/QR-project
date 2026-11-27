@@ -1,13 +1,13 @@
-{% extends "base.html" %}{% load static %}{% block content %}<section class="sheet narrow operation-confirm">
-<h1>Передача</h1><p>{% include "employee_link.html" with employee=group.sender only %} → {% include "employee_link.html" with employee=group.receiver only %}</p><small>{{ group.pk }}</small>
-<p class="state">{{ group.get_state_display }}</p>{% if group.reason %}<p>{{ group.reason }}</p>{% endif %}
+{% extends "base.html" %}{% load ui_language %}{% load static %}{% block content %}<section class="sheet narrow operation-confirm">
+<h1>{% tr "Передача" %}</h1><p>{% include "employee_link.html" with employee=group.sender only %} → {% include "employee_link.html" with employee=group.receiver only %}</p><small>{{ group.pk }}</small>
+<p class="state">{{ group.get_state_display|ui }}</p>{% if group.reason %}<p>{{ group.reason }}</p>{% endif %}
 <div class="operation-summary"><ul>{% for line in lines %}<li>{{ line.name }} · ID {{ line.item.printed_number }}</li>{% endfor %}</ul></div>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}{% if group.state == "waiting" %}
-{% if live %}<p>Покажите получателю свою метку. Оставьте этот экран открытым до подтверждения.</p>
+{% if error %}<p role="alert">{{ error|ui }}</p>{% endif %}{% if group.state == "waiting" %}
+{% if live %}<p>{% tr "Покажите получателю свою метку. Оставьте этот экран открытым до подтверждения." %}</p>
 <div class="transfer-qr"><img src="{% url 'personal_qr' %}" width="200" height="200" alt="Метка отправителя"><strong>US {{ user.us }}</strong></div>
-{% elif user.pk == group.receiver_id %}<p>Чтобы принять эти предметы, отсканируйте персональную метку отправителя.</p>
+{% elif user.pk == group.receiver_id %}<p>{% tr "Чтобы принять эти предметы, отсканируйте персональную метку отправителя." %}</p>
 <form id="result" method="post">{% csrf_token %}<input type="hidden" name="code"></form>{% include "inventory/camera.html" %}{% endif %}
 <form id="lease" data-live="{{ live|yesno:'true,false' }}" data-status="{% url 'transfer_status' group.pk %}" data-beat="{% url 'transfer_heartbeat' group.pk %}" data-cancel="{% url 'transfer_cancel' group.pk %}" data-detail="{% url 'transfer' group.pk %}">
-{% csrf_token %}{% if live %}<input type="hidden" name="screen" value="{{ group.screen }}"><button type="button" class="danger" id="cancel">Отменить передачу</button>{% endif %}</form>
+{% csrf_token %}{% if live %}<input type="hidden" name="screen" value="{{ group.screen }}"><button type="button" class="danger" id="cancel">{% tr "Отменить передачу" %}</button>{% endif %}</form>
 <script type="module" src="{% static 'transfer.js' %}"></script>{% endif %}
-<p><a href="{% url 'transfers' %}">Все мои передачи</a></p></section>{% endblock %}
+<p><a href="{% url 'transfers' %}">{% tr "Все мои передачи" %}</a></p></section>{% endblock %}

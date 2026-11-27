@@ -1,13 +1,13 @@
-{% extends "base.html" %}{% block title %}Инвентаризация{% endblock %}
-{% block content %}<h1>Инвентаризация</h1>
-<form class="sheet narrow" method="post">{% csrf_token %}<h2>Новая сверка</h2>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-<label>Название <input name="title" maxlength="150" required></label>
-<label>Примечание <textarea name="note" maxlength="240"></textarea></label>
-<fieldset><legend>Область сверки</legend>
-<div class="choice-cards"><label class="choice-card"><input type="checkbox" name="all"><span>Все места на момент открытия</span></label>
+{% extends "base.html" %}{% load ui_language %}{% block title %}{% tr "Инвентаризация" %}{% endblock %}
+{% block content %}<h1>{% tr "Инвентаризация" %}</h1>
+<form class="sheet narrow" method="post">{% csrf_token %}<h2>{% tr "Новая сверка" %}</h2>
+{% if error %}<p role="alert">{{ error|ui }}</p>{% endif %}
+<label>{% tr "Название" %} <input name="title" maxlength="150" required></label>
+<label>{% tr "Примечание" %} <textarea name="note" maxlength="240"></textarea></label>
+<fieldset><legend>{% tr "Область сверки" %}</legend>
+<div class="choice-cards"><label class="choice-card"><input type="checkbox" name="all"><span>{% tr "Все места на момент открытия" %}</span></label>
 {% for place in places %}<label class="choice-card"><input type="checkbox" name="places" value="{{ place.pk }}"><span>{{ place }}</span></label>{% endfor %}</div>
-</fieldset><button>Открыть сверку</button></form>
-<h2>Открытые и завершённые сверки</h2><div class="sheet">{% for a in audits %}
-<p><a href="{% url 'stocktake' a.pk %}">№ {{ a.pk }} · {{ a.title }}</a> · {% if a.closed %}Завершена{% else %}В работе{% endif %}</p>
-{% empty %}<p>Сверок пока нет.</p>{% endfor %}</div>{% endblock %}
+</fieldset><button>{% tr "Открыть сверку" %}</button></form>
+<h2>{% tr "Открытые и завершённые сверки" %}</h2><div class="sheet">{% for a in audits %}
+<p><a href="{% url 'stocktake' a.pk %}">№ {{ a.pk }} · {{ a.title }}</a> · {% if a.closed %}{% tr "Завершена" %}{% else %}{% tr "В работе" %}{% endif %}</p>
+{% empty %}<p>{% tr "Сверок пока нет." %}</p>{% endfor %}</div>{% endblock %}

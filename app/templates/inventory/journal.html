@@ -1,2 +1,2 @@
-{% extends "base.html" %}{% block title %}Журнал{% endblock %}
-{% block content %}<h1>Журнал каталога</h1>{% include "inventory/events.html" %}{% endblock %}
+{% extends "base.html" %}{% load ui_language %}{% block title %}{% tr "Журнал" %}{% endblock %}
+{% block content %}<h1>{% tr "Журнал каталога" %}</h1>{% include "inventory/events.html" %}{% endblock %}

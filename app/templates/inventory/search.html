@@ -1,44 +1,44 @@
-{% extends "base.html" %}{% load static %}{% block title %}Поиск{% endblock %}
+{% extends "base.html" %}{% load ui_language %}{% load static %}{% block title %}{% tr "Поиск" %}{% endblock %}
 {% block content %}
-<div class="heading"><h1>Каталог мастерской</h1>{% if user.can_manage %}<a class="button" href="{% url 'new_item' %}">Создать предмет</a>{% endif %}</div>
-<p class="muted">Поиск предметов и мест</p>
+<div class="heading"><h1>{% tr "Каталог мастерской" %}</h1>{% if user.can_manage %}<a class="button" href="{% url 'new_item' %}">{% tr "Создать предмет" %}</a>{% endif %}</div>
+<p class="muted">{% tr "Поиск предметов и мест" %}</p>
 <form class="sheet catalog-search" method="get" id="catalog-form">
   <input type="hidden" name="layout" value="{{ layout }}" id="catalog-layout">
   <div class="catalog-query">
-    <label>Название или полный номер<input type="search" name="q" value="{{ query }}"></label>
-    <button type="submit" aria-label="Найти" title="Найти"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Найти</span></button>
+    <label>{% tr "Название или полный номер" %}<input type="search" name="q" value="{{ query }}"></label>
+    <button type="submit" aria-label="{% tr "Найти" %}" title="{% tr "Найти" %}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>{% tr "Найти" %}</span></button>
   </div>
   <details class="catalog-filters" id="catalog-filters" open>
-    <summary><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="16" cy="12" r="2" fill="white"/><circle cx="10" cy="18" r="2" fill="white"/></svg>Фильтры{% if filters_active %} <span class="state">Активны</span>{% endif %}</summary>
+    <summary><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="16" cy="12" r="2" fill="white"/><circle cx="10" cy="18" r="2" fill="white"/></svg>{% tr "Фильтры" %}{% if filters_active %} <span class="state">{% tr "Активны" %}</span>{% endif %}</summary>
     <div class="catalog-filter-fields">
-<label>Категория<select name="category"><option value="">Все категории</option>{% for c in categories %}<option value="{{ c.pk }}" {% if category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
-<label>Место<select name="place"><option value="">Все места</option>{% for p in places %}<option value="{{ p.pk }}" {% if place == p.pk|stringformat:"s" %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
-<label>Доступность<select name="state"><option value="">Все</option><option value="available" {% if state == 'available' %}selected{% endif %}>Можно получить</option><option value="busy" {% if state == 'busy' %}selected{% endif %}>У сотрудника</option><option value="unavailable" {% if state == 'unavailable' %}selected{% endif %}>Получение недоступно</option></select></label>
+<label>{% tr "Категория" %}<select name="category"><option value="">{% tr "Все категории" %}</option>{% for c in categories %}<option value="{{ c.pk }}" {% if category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+<label>{% tr "Место" %}<select name="place"><option value="">{% tr "Все места" %}</option>{% for p in places %}<option value="{{ p.pk }}" {% if place == p.pk|stringformat:"s" %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+<label>{% tr "Доступность" %}<select name="state"><option value="">{% tr "Все" %}</option><option value="available" {% if state == 'available' %}selected{% endif %}>{% tr "Можно получить" %}</option><option value="busy" {% if state == 'busy' %}selected{% endif %}>{% tr "У сотрудника" %}</option><option value="unavailable" {% if state == 'unavailable' %}selected{% endif %}>{% tr "Получение недоступно" %}</option></select></label>
 
     </div>
-    <div class="catalog-filter-actions"><button type="submit" class="secondary">Применить фильтры</button></div>
+    <div class="catalog-filter-actions"><button type="submit" class="secondary">{% tr "Применить фильтры" %}</button></div>
   </details>
   <div class="catalog-sort">
-    <label>Сортировка<select name="sort" id="catalog-sort"><option value="name" {% if sort == 'name' %}selected{% endif %}>По названию</option><option value="number" {% if sort == 'number' %}selected{% endif %}>По номеру</option><option value="category" {% if sort == 'category' %}selected{% endif %}>По категории</option></select></label>
-    <noscript><button type="submit" class="secondary">Применить сортировку</button></noscript>
-    {% if searched %}<a href="{% url 'workspace' %}">Сбросить фильтры</a>{% endif %}
+    <label>{% tr "Сортировка" %}<select name="sort" id="catalog-sort"><option value="name" {% if sort == 'name' %}selected{% endif %}>{% tr "По названию" %}</option><option value="number" {% if sort == 'number' %}selected{% endif %}>{% tr "По номеру" %}</option><option value="category" {% if sort == 'category' %}selected{% endif %}>{% tr "По категории" %}</option></select></label>
+    <noscript><button type="submit" class="secondary">{% tr "Применить сортировку" %}</button></noscript>
+    {% if searched %}<a href="{% url 'workspace' %}">{% tr "Сбросить фильтры" %}</a>{% endif %}
   </div>
 </form>
-<header class="results-heading catalog-results-heading"><h2>{% if searched %}Результаты поиска{% else %}Каталог{% endif %}</h2>
-{% if items %}<div class="catalog-layout-switch" role="group" aria-label="Вид каталога">
-<button type="button" data-layout="list" aria-label="Список" title="Список" aria-pressed="{% if layout == 'list' %}true{% else %}false{% endif %}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 5h2m4 0h10M4 12h2m4 0h10M4 19h2m4 0h10"/></svg></button>
-<button type="button" data-layout="grid" aria-label="Сетка" title="Сетка" aria-pressed="{% if layout == 'grid' %}true{% else %}false{% endif %}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button></div>{% endif %}</header>
+<header class="results-heading catalog-results-heading"><h2>{% if searched %}{% tr "Результаты поиска" %}{% else %}{% tr "Каталог" %}{% endif %}</h2>
+{% if items %}<div class="catalog-layout-switch" role="group" aria-label="{% tr "Вид каталога" %}">
+<button type="button" data-layout="list" aria-label="{% tr "Список" %}" title="{% tr "Список" %}" aria-pressed="{% if layout == 'list' %}true{% else %}false{% endif %}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 5h2m4 0h10M4 12h2m4 0h10M4 19h2m4 0h10"/></svg></button>
+<button type="button" data-layout="grid" aria-label="{% tr "Сетка" %}" title="{% tr "Сетка" %}" aria-pressed="{% if layout == 'grid' %}true{% else %}false{% endif %}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button></div>{% endif %}</header>
 {% if not items and not locations %}
 <section class="sheet empty-results" role="status">
-{% if searched %}<strong>Ничего не найдено</strong><p>Измените запрос или сбросьте фильтры.</p>
-{% else %}<strong>Каталог пока пуст</strong><p>В каталоге пока нет предметов.</p>{% endif %}
+{% if searched %}<strong>{% tr "Ничего не найдено" %}</strong><p>{% tr "Измените запрос или сбросьте фильтры." %}</p>
+{% else %}<strong>{% tr "Каталог пока пуст" %}</strong><p>{% tr "В каталоге пока нет предметов." %}</p>{% endif %}
 </section>
 {% else %}{% if items %}
-{% if searched and locations %}<h3>Предметы</h3>{% endif %}{% include "inventory/rows.html" with catalog_layout=layout %}{% endif %}
-{% if item_page.has_other_pages %}<nav class="pagination" aria-label="Страницы предметов">{% if item_page.has_previous %}<a class="button secondary" href="?{{ catalog_params }}&page={{ item_page.previous_page_number }}">← Назад</a>{% endif %}<span>{{ item_page.number }} / {{ item_page.paginator.num_pages }}</span>{% if item_page.has_next %}<a class="button secondary" href="?{{ catalog_params }}&page={{ item_page.next_page_number }}">Далее →</a>{% endif %}</nav>{% endif %}
-{% if locations %}<h2>Места</h2><div class="sheet listing">{% for p in locations %}<a class="row" href="{% url 'place' p.pk %}">{{ p }} <small>{{ p.kind }}</small></a>{% endfor %}</div>{% endif %}
+{% if searched and locations %}<h3>{% tr "Предметы" %}</h3>{% endif %}{% include "inventory/rows.html" with catalog_layout=layout %}{% endif %}
+{% if item_page.has_other_pages %}<nav class="pagination" aria-label="{% tr "Страницы предметов" %}">{% if item_page.has_previous %}<a class="button secondary" href="?{{ catalog_params }}&page={{ item_page.previous_page_number }}">{% tr "← Назад" %}</a>{% endif %}<span>{{ item_page.number }} / {{ item_page.paginator.num_pages }}</span>{% if item_page.has_next %}<a class="button secondary" href="?{{ catalog_params }}&page={{ item_page.next_page_number }}">{% tr "Далее →" %}</a>{% endif %}</nav>{% endif %}
+{% if locations %}<h2>{% tr "Места" %}</h2><div class="sheet listing">{% for p in locations %}<a class="row" href="{% url 'place' p.pk %}">{{ p }} <small>{{ p.kind }}</small></a>{% endfor %}</div>{% endif %}
 {% endif %}
-{% if location_page.has_other_pages %}<nav class="pagination" aria-label="Страницы мест">{% if location_page.has_previous %}<a class="button secondary" href="?{{ location_params }}&place_page={{ location_page.previous_page_number }}">← Назад</a>{% endif %}<span>{{ location_page.number }} / {{ location_page.paginator.num_pages }}</span>{% if location_page.has_next %}<a class="button secondary" href="?{{ location_params }}&place_page={{ location_page.next_page_number }}">Далее →</a>{% endif %}</nav>{% endif %}
-<section id="recent-items" class="sheet recent-items" data-url="{% url 'recent_items' %}" hidden><div class="heading"><h2>Недавно просмотренные</h2><button type="button" class="secondary" id="recent-clear">Очистить</button></div><div id="recent-list"></div></section>
+{% if location_page.has_other_pages %}<nav class="pagination" aria-label="{% tr "Страницы мест" %}">{% if location_page.has_previous %}<a class="button secondary" href="?{{ location_params }}&place_page={{ location_page.previous_page_number }}">{% tr "← Назад" %}</a>{% endif %}<span>{{ location_page.number }} / {{ location_page.paginator.num_pages }}</span>{% if location_page.has_next %}<a class="button secondary" href="?{{ location_params }}&place_page={{ location_page.next_page_number }}">{% tr "Далее →" %}</a>{% endif %}</nav>{% endif %}
+<section id="recent-items" class="sheet recent-items" data-url="{% url 'recent_items' %}" hidden><div class="heading"><h2>{% tr "Недавно просмотренные" %}</h2><button type="button" class="secondary" id="recent-clear">{% tr "Очистить" %}</button></div><div id="recent-list"></div></section>
 <script defer src="{% static 'catalog-ui.js' %}"></script>
 {% endblock %}

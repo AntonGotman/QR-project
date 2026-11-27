@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% block title %}Правила категории{% endblock %}
-{% block content %}<section class="sheet narrow"><h1>Замена правил</h1>
-<p>Подтверждение заменит индивидуальные правила перечисленных предметов. Зарегистрированные места сохранятся.</p>
-<form method="post">{% csrf_token %}{{ form.as_div }}
-<button>Показать предметы</button>
-{% if preview %}<h2>Предметы · {{ items|length }}</h2><ul>{% for item in items %}<li>{{ item }}</li>{% empty %}<li>Список пуст.</li>{% endfor %}</ul>
-{% if items %}<button name="preview" value="{{ preview }}">Подтвердить замену</button>{% endif %}{% endif %}
+{% extends "base.html" %}{% load ui_language %}{% block title %}{% tr "Правила категории" %}{% endblock %}
+{% block content %}<section class="sheet narrow"><h1>{% tr "Замена правил" %}</h1>
+<p>{% tr "Подтверждение заменит индивидуальные правила перечисленных предметов. Зарегистрированные места сохранятся." %}</p>
+<form method="post">{% csrf_token %}{% localize_form form %}{{ form.as_div }}
+<button>{% tr "Показать предметы" %}</button>
+{% if preview %}<h2>{% tr "Предметы ·" %} {{ items|length }}</h2><ul>{% for item in items %}<li>{{ item }}</li>{% empty %}<li>{% tr "Список пуст." %}</li>{% endfor %}</ul>
+{% if items %}<button name="preview" value="{{ preview }}">{% tr "Подтвердить замену" %}</button>{% endif %}{% endif %}
 </form></section>{% endblock %}

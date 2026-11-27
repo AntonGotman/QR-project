@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load static %}{% block title %}Метка US {{ person.us }}{% endblock %}
+{% extends "base.html" %}{% load ui_language %}{% load static %}{% block title %}{% tr "Метка US" %} {{ person.us }}{% endblock %}
 {% block content %}<h1 class="screen-only">{{ person.full_name }}</h1>
-<div class="employee-label"><img src="{% url 'employee_qr' person.pk %}" alt="Персональная метка"><strong>US {{ person.us }}</strong></div>
-<button id="print" class="screen-only">Распечатать</button><script defer src="{% static 'print.js' %}"></script>{% endblock %}
+<div class="employee-label"><img src="{% url 'employee_qr' person.pk %}" alt="{% tr "Персональная метка" %}"><strong>US {{ person.us }}</strong></div>
+<button id="print" class="screen-only">{% tr "Распечатать" %}</button><script defer src="{% static 'print.js' %}"></script>{% endblock %}

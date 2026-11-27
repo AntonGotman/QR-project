@@ -1,3 +1,3 @@
-{% extends "base.html" %}{% block title %}Рабочее место{% endblock %}{% block content %}
-<h1>Рабочее место</h1><section class="sheet narrow"><h2>{{ user.full_name }}</h2><p>Доступ сотрудника активен. Ваш номер — US {{ user.us }}.</p>
-{% if user.can_manage %}<a class="button" href="{% url 'people' %}">Управление сотрудниками</a>{% else %}<a href="{% url 'profile' %}">Показать персональную метку</a>{% endif %}</section>{% endblock %}
+{% extends "base.html" %}{% load ui_language %}{% block title %}{% tr "Рабочее место" %}{% endblock %}{% block content %}
+<h1>{% tr "Рабочее место" %}</h1><section class="sheet narrow"><h2>{{ user.full_name }}</h2><p>{% tr "Доступ сотрудника активен. Ваш номер — US" %} {{ user.us }}.</p>
+{% if user.can_manage %}<a class="button" href="{% url 'people' %}">{% tr "Управление сотрудниками" %}</a>{% else %}<a href="{% url 'profile' %}">{% tr "Показать персональную метку" %}</a>{% endif %}</section>{% endblock %}

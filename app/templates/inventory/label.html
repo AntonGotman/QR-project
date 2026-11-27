@@ -1,7 +1,7 @@
-{% extends "base.html" %}{% load static %}
-{% block title %}Этикетка {{ code }}{% endblock %}
+{% extends "base.html" %}{% load ui_language %}{% load static %}
+{% block title %}{% tr "Этикетка" %} {{ code }}{% endblock %}
 {% block content %}
-<h1 class="screen-only">Печать этикетки</h1>
+<h1 class="screen-only">{% tr "Печать этикетки" %}</h1>
 <p class="screen-only">{{ object.name }} · {{ code }}</p>
 <div class="paper-label paper-label--{{ entity }}">
   <div class="paper-label__header">
@@ -16,7 +16,7 @@
     <span class="paper-label__suffix"><strong>{{ number|slice:"-4:" }}</strong></span>
   </div>
 </div>
-<p class="screen-only">Размер этикетки 59 × 50 мм. В окне печати выберите масштаб 100 % и отключите колонтитулы.</p>
-<button id="print" class="screen-only">Распечатать</button>
+<p class="screen-only">{% tr "Размер этикетки 59 × 50 мм. В окне печати выберите масштаб 100 % и отключите колонтитулы." %}</p>
+<button id="print" class="screen-only">{% tr "Распечатать" %}</button>
 <script src="{% static 'print.js' %}" defer></script>
 {% endblock %}

@@ -1,7 +1,7 @@
-<h2>История экземпляра</h2>
-<nav class="filters" aria-label="История экземпляра">
-<a href="?history=all{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}">Все записи</a>
-<a href="?history=incidents{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}">Расхождения и находки</a>
-<a href="?history=technical{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}">Технические решения и состояние</a>
+{% load ui_language %}<h2>{% tr "История экземпляра" %}</h2>
+<nav class="filters" aria-label="{% tr "История экземпляра" %}">
+<a href="?history=all{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}">{% tr "Все записи" %}</a>
+<a href="?history=incidents{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}">{% tr "Расхождения и находки" %}</a>
+<a href="?history=technical{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}">{% tr "Технические решения и состояние" %}</a>
 </nav>
 {% include "inventory/events.html" %}

@@ -1,8 +1,11 @@
 from accounts import administration, views
 from django.urls import include, path
-from . import pwa
+from . import pwa, preferences
 
 urlpatterns = [
+    path("settings/", preferences.settings_view, name="ui_settings"),
+    path("settings/language/", preferences.language, name="ui_language"),
+    path("settings/translations.js", preferences.translations, name="ui_translations"),
     path("manifest.webmanifest", pwa.manifest, name="app_manifest"),
     path("app-icon/<int:size>.png", pwa.icon, name="app_icon"),
     path("service-worker.js", pwa.worker, name="app_worker"),

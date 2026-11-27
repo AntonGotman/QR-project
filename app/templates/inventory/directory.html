@@ -1,7 +1,7 @@
-{% extends "base.html" %}{% block title %}Справочники{% endblock %}
-{% block content %}<h1>Места и категории</h1><div class="grid">
-<section class="sheet"><div class="heading"><h2>Места</h2><a href="{% url 'new_place' %}">Создать место</a></div>
-{% for p in places %}<a class="row" href="{% url 'place' p.pk %}">{{ p }} <small>{{ p.kind }}{% if p.is_zone %} · Зона сдачи{% endif %}</small></a>{% empty %}<p>Нет зарегистрированных мест.</p>{% endfor %}</section>
-<section class="sheet"><div class="heading"><h2>Категории</h2><a href="{% url 'new_category' %}">Создать категорию</a></div>
-{% for c in categories %}<a class="row" href="{% url 'edit_category' c.pk %}"><span>{{ c }}{% if c.parent %}<small>В категории «{{ c.parent }}»</small>{% endif %}</span></a>{% empty %}<p>Категорий пока нет.</p>{% endfor %}
-{% if categories %}<p><a href="{% url 'bulk_rules' %}">Заменить правила размещения</a></p>{% endif %}</section></div>{% endblock %}
+{% extends "base.html" %}{% load ui_language %}{% block title %}{% tr "Справочники" %}{% endblock %}
+{% block content %}<h1>{% tr "Места и категории" %}</h1><div class="grid">
+<section class="sheet"><div class="heading"><h2>{% tr "Места" %}</h2><a href="{% url 'new_place' %}">{% tr "Создать место" %}</a></div>
+{% for p in places %}<a class="row" href="{% url 'place' p.pk %}">{{ p }} <small>{{ p.kind }}{% if p.is_zone %} {% tr "· Зона сдачи" %}{% endif %}</small></a>{% empty %}<p>{% tr "Нет зарегистрированных мест." %}</p>{% endfor %}</section>
+<section class="sheet"><div class="heading"><h2>{% tr "Категории" %}</h2><a href="{% url 'new_category' %}">{% tr "Создать категорию" %}</a></div>
+{% for c in categories %}<a class="row" href="{% url 'edit_category' c.pk %}"><span>{{ c }}{% if c.parent %}<small>{% tr "В категории «" %}{{ c.parent }}»</small>{% endif %}</span></a>{% empty %}<p>{% tr "Категорий пока нет." %}</p>{% endfor %}
+{% if categories %}<p><a href="{% url 'bulk_rules' %}">{% tr "Заменить правила размещения" %}</a></p>{% endif %}</section></div>{% endblock %}

@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% block content %}<section class="sheet narrow"><h1>{{ issue.get_kind_display }}</h1>
+{% extends "base.html" %}{% load ui_language %}{% block content %}<section class="sheet narrow"><h1>{{ issue.get_kind_display|ui }}</h1>
 <h2>{{ issue.event.subject }}</h2><p>{% include "employee_link.html" with employee=issue.event.actor only %} · {{ issue.event.created_at|date:"d.m.Y H:i T" }}</p>
-{% if issue.observed_place %}<p>Указанное место · {{ issue.observed_place }}</p>{% endif %}
+{% if issue.observed_place %}<p>{% tr "Указанное место ·" %} {{ issue.observed_place }}</p>{% endif %}
 {% if issue.event.reason %}<p>{{ issue.event.reason }}</p>{% endif %}
-{% if issue.read_at %}<p>Прочитано администратором · {{ issue.read_at }}</p>{% elif user.can_manage %}<form method="post" action="{% url 'read_issue' issue.pk %}">{% csrf_token %}<button>Отметить прочитанным</button></form>{% endif %}
-{% if issue.resolution_id %}<p>Последующее действие · {{ issue.resolution.action }} ({{ issue.resolution.created_at }})</p>
-{% elif issue.kind == "archived" %}<p>Передайте найденный предмет администратору для проверки и восстановления.</p>
-{% elif issue.kind == "fault" %}<p>Требуется техническое решение администратора.</p>{% endif %}
-{% if actions %}<h2>Что сделать с находкой</h2><p>Поместите предмет в разрешённое место или принесите в зону сдачи.</p>
+{% if issue.read_at %}<p>{% tr "Прочитано администратором ·" %} {{ issue.read_at }}</p>{% elif user.can_manage %}<form method="post" action="{% url 'read_issue' issue.pk %}">{% csrf_token %}<button>{% tr "Отметить прочитанным" %}</button></form>{% endif %}
+{% if issue.resolution_id %}<p>{% tr "Последующее действие ·" %} {{ issue.resolution.action }} ({{ issue.resolution.created_at }})</p>
+{% elif issue.kind == "archived" %}<p>{% tr "Передайте найденный предмет администратору для проверки и восстановления." %}</p>
+{% elif issue.kind == "fault" %}<p>{% tr "Требуется техническое решение администратора." %}</p>{% endif %}
+{% if actions %}<h2>{% tr "Что сделать с находкой" %}</h2><p>{% tr "Поместите предмет в разрешённое место или принесите в зону сдачи." %}</p>
 {% for code,name in actions %}<p><a href="{% url 'problem_action' item.pk code %}?issue={{ issue.pk }}">{{ name }}</a></p>{% endfor %}{% endif %}
-{% if user.can_manage %}<a href="{% url 'item' item.pk %}">Карточка предмета</a>{% endif %}</section>{% endblock %}
+{% if user.can_manage %}<a href="{% url 'item' item.pk %}">{% tr "Карточка предмета" %}</a>{% endif %}</section>{% endblock %}

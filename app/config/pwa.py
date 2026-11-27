@@ -5,13 +5,16 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 from PIL import Image, ImageDraw
+from django.utils.translation import get_language
+from django.utils.cache import patch_vary_headers
+from .ui_language import ui
 
 
 @require_GET
 def manifest(request):
-    return JsonResponse({
-        "id": "/", "name": "QR-учёт оборудования", "short_name": "QR-учёт",
-        "lang": "ru", "start_url": "/", "scope": "/", "display": "standalone",
+    response = JsonResponse({
+        "id": "/", "name": ui("QR-учёт оборудования"), "short_name": ui("QR-учёт"),
+        "lang": get_language() or "ru", "start_url": "/", "scope": "/", "display": "standalone",
         "background_color": "#f5f4fa", "theme_color": "#5548c8",
         "icons": [
             {"src": reverse("app_icon", args=[size]), "sizes": f"{size}x{size}",
@@ -19,6 +22,8 @@ def manifest(request):
             for size in (192, 512)
         ],
     }, content_type="application/manifest+json")
+    patch_vary_headers(response, ["Cookie", "Accept-Language"])
+    return response
 
 
 @lru_cache(maxsize=2)

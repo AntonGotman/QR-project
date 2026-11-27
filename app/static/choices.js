@@ -17,14 +17,14 @@
   const close = document.createElement("button");
   close.type = "button";
   close.className = "choice-close";
-  close.setAttribute("aria-label", "Закрыть список выбора");
+  close.setAttribute("aria-label", (window.uiText?.("Закрыть список выбора") ?? "Закрыть список выбора"));
   close.textContent = "×";
   header.append(title, close);
   const search = document.createElement("input");
   search.type = "search";
   search.className = "choice-search";
-  search.placeholder = "Поиск по списку";
-  search.setAttribute("aria-label", "Поиск по списку");
+  search.placeholder = (window.uiText?.("Поиск по списку") ?? "Поиск по списку");
+  search.setAttribute("aria-label", (window.uiText?.("Поиск по списку") ?? "Поиск по списку"));
   search.autocomplete = "off";
   const list = document.createElement("div");
   list.className = "choice-options";
@@ -37,7 +37,7 @@
   count.setAttribute("aria-live", "polite");
   const apply = document.createElement("button");
   apply.type = "button";
-  apply.textContent = "Применить";
+  apply.textContent = (window.uiText?.("Применить") ?? "Применить");
   footer.append(count, apply);
   dialog.append(header, search, list, footer);
   document.body.append(dialog);
@@ -61,14 +61,14 @@
       const name = copy.textContent.trim();
       if (name) return name;
     }
-    return select.getAttribute("aria-label") || "Выберите значение";
+    return select.getAttribute("aria-label") || (window.uiText?.("Выберите значение") ?? "Выберите значение");
   }
   function sync(record) {
     const { select, trigger, value, message } = record;
     const values = selected(select).filter(option => option.value !== "" || !select.multiple);
     value.textContent = select.multiple
-      ? (values.length ? "Выбрано: " + values.length : "Выберите варианты")
-      : (values[0]?.label || "Выберите значение");
+      ? (values.length ? (window.uiText?.("Выбрано: ") ?? "Выбрано: ") + values.length : (window.uiText?.("Выберите варианты") ?? "Выберите варианты"))
+      : (values[0]?.label || (window.uiText?.("Выберите значение") ?? "Выберите значение"));
     trigger.disabled = select.matches(":disabled");
     trigger.setAttribute("aria-label", record.label + ": " + value.textContent);
     trigger.setAttribute("aria-invalid", String(select.getAttribute("aria-invalid") === "true" || message.dataset.invalid === "true"));
@@ -105,7 +105,7 @@
     const measured = dialog.getBoundingClientRect().height;
     dialog.style.setProperty("--choice-top", Math.max(topEdge + 4, downward ? rect.bottom + 4 : rect.top - measured - 4) + "px");
   }
-  function updateCount() { count.textContent = "Выбрано: " + draft.size; }
+  function updateCount() { count.textContent = (window.uiText?.("Выбрано: ") ?? "Выбрано: ") + draft.size; }
   function render() {
     if (!current) return;
     const { select } = current;
@@ -152,7 +152,7 @@
     if (!options.length) {
       const empty = document.createElement("p");
       empty.className = "choice-empty";
-      empty.textContent = query ? "Ничего не найдено" : "Нет доступных вариантов";
+      empty.textContent = query ? (window.uiText?.("Ничего не найдено") ?? "Ничего не найдено") : (window.uiText?.("Нет доступных вариантов") ?? "Нет доступных вариантов");
       fragment.append(empty);
     }
     list.replaceChildren(fragment);
@@ -303,7 +303,7 @@
     select.addEventListener("focus", () => trigger.focus({ preventScroll: true }));
     select.addEventListener("invalid", event => {
       event.preventDefault();
-      message.textContent = select.validationMessage || "Выберите значение.";
+      message.textContent = select.validationMessage || (window.uiText?.("Выберите значение.") ?? "Выберите значение.");
       message.hidden = false;
       message.dataset.invalid = "true";
       sync(record);

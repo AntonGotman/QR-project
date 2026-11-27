@@ -7,16 +7,16 @@ let pending = false;
 function show(notice) {
   const card = document.createElement("article");
   const title = document.createElement("strong");
-  title.textContent = notice.title;
+  title.textContent = window.uiText?.(notice.title) ?? notice.title;
   const text = document.createElement("p");
   text.textContent = notice.text;
   const open = document.createElement("a");
   open.href = inbox.href;
-  open.textContent = "Открыть уведомления";
+  open.textContent = (window.uiText?.("Открыть уведомления") ?? "Открыть уведомления");
   const close = document.createElement("button");
   close.type = "button";
   close.className = "secondary";
-  close.textContent = "Закрыть";
+  close.textContent = (window.uiText?.("Закрыть") ?? "Закрыть");
   close.onclick = () => card.remove();
   card.append(title, text, open, close);
   popup.append(card);
@@ -41,7 +41,7 @@ async function refresh() {
       if (!badge) continue;
       badge.hidden = !state.unread;
       badge.textContent = state.unread > 99 ? "99+" : String(state.unread);
-      badge.setAttribute("aria-label", "Непрочитанных: " + state.unread);
+      badge.setAttribute("aria-label", (window.uiText?.("Непрочитанных: ") ?? "Непрочитанных: ") + state.unread);
     }
     for (const notice of state.notices) {
       show(notice);

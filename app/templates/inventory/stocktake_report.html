@@ -1,11 +1,11 @@
-{% load history %}<section><h2>Область и полнота</h2><p>{{ report.scope|join:"; " }}</p><p>{{ report.note }}</p>
-<p>{% if report.incomplete %}Неполный охват{% else %}Полный охват{% endif %}</p>
-{% for label,n in report.counts.items %}<span>{{ label }} · {{ n }}. </span>{% endfor %}</section>
-<h2>Ожидаемые размещения</h2><table><thead><tr><th>Экземпляр</th><th>Ожидаемое место</th><th>Версия</th><th>Итог</th></tr></thead><tbody>
-{% for r in report.rows %}<tr><td>{{ r.name }}</td><td>{{ r.expected|historical_employee }}</td><td>{{ r.version }}</td><td>{{ r.status }}</td></tr>{% empty %}<tr><td colspan="4">Ожидаемых размещений не было.</td></tr>{% endfor %}</tbody></table>
-{% if report.extra %}<h2>Обнаружено сверх ведомости</h2>{% for r in report.extra %}<p>{{ r.name }} · {{ r.expected|historical_employee }} · {{ r.status }}</p>{% endfor %}{% endif %}
-<h2>Протокол наблюдений и исправлений</h2>{% for o in report.observations %}<article>
-<strong>№ {{ o.id }} · {{ o.name }} · {{ o.result }}</strong><p>По учёту · {{ o.expected|historical_employee }}. Обход · {{ o.place }}. Версия {{ o.version }}.</p>
-<p>{{ o.method }} · {{ o.by|historical_employee }} · {{ o.time }}{% if o.note %} · {{ o.note }}{% endif %}</p>{% if o.correction %}<p>Исправление · {{ o.correction }}</p>{% endif %}</article>
-{% empty %}<p>Наблюдений нет.</p>{% endfor %}
-<h2>Движения во время сверки</h2>{% for m in report.movements %}<article><strong>№ {{ m.seq }} · {{ m.subject }} · {{ m.action }}</strong><p>{{ m.before|historical_employee }} → {{ m.after|historical_employee }} · {{ m.time }}</p></article>{% empty %}<p>Движений в области сверки не было.</p>{% endfor %}
+{% load ui_language %}{% load history %}<section><h2>{% tr "Область и полнота" %}</h2><p>{{ report.scope|join:"; " }}</p><p>{{ report.note }}</p>
+<p>{% if report.incomplete %}{% tr "Неполный охват" %}{% else %}{% tr "Полный охват" %}{% endif %}</p>
+{% for label,n in report.counts.items %}<span>{{ label|ui }} · {{ n }}. </span>{% endfor %}</section>
+<h2>{% tr "Ожидаемые размещения" %}</h2><table><thead><tr><th>{% tr "Экземпляр" %}</th><th>{% tr "Ожидаемое место" %}</th><th>{% tr "Версия" %}</th><th>{% tr "Итог" %}</th></tr></thead><tbody>
+{% for r in report.rows %}<tr><td>{{ r.name }}</td><td>{{ r.expected|historical_employee }}</td><td>{{ r.version }}</td><td>{{ r.status|ui }}</td></tr>{% empty %}<tr><td colspan="4">{% tr "Ожидаемых размещений не было." %}</td></tr>{% endfor %}</tbody></table>
+{% if report.extra %}<h2>{% tr "Обнаружено сверх ведомости" %}</h2>{% for r in report.extra %}<p>{{ r.name }} · {{ r.expected|historical_employee }} · {{ r.status|ui }}</p>{% endfor %}{% endif %}
+<h2>{% tr "Протокол наблюдений и исправлений" %}</h2>{% for o in report.observations %}<article>
+<strong>№ {{ o.id }} · {{ o.name }} · {{ o.result|ui }}</strong><p>{% tr "По учёту ·" %} {{ o.expected|historical_employee }}{% tr ". Обход ·" %} {{ o.place }}{% tr ". Версия" %} {{ o.version }}.</p>
+<p>{{ o.method|ui }} · {{ o.by|historical_employee }} · {{ o.time }}{% if o.note %} · {{ o.note }}{% endif %}</p>{% if o.correction %}<p>{% tr "Исправление ·" %} {{ o.correction }}</p>{% endif %}</article>
+{% empty %}<p>{% tr "Наблюдений нет." %}</p>{% endfor %}
+<h2>{% tr "Движения во время сверки" %}</h2>{% for m in report.movements %}<article><strong>№ {{ m.seq }} · {{ m.subject }} · {{ m.action|ui }}</strong><p>{{ m.before|historical_employee }} → {{ m.after|historical_employee }} · {{ m.time }}</p></article>{% empty %}<p>{% tr "Движений в области сверки не было." %}</p>{% endfor %}

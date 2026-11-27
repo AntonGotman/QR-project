@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% block content %}<section class="sheet"><span class="state">Списан</span><h1>{{ item }}</h1>
-{% if scanned %}<p>Укажите место находки и передайте предмет администратору.</p><a href="{% url 'problem_action' item.pk 'archived' %}?scan={{ ticket|urlencode }}">Сообщить о находке</a>{% endif %}
-{% if user.can_manage %}<p><a href="{% url 'problem_action' item.pk 'restore' %}">Восстановить после физического приёма</a></p>
+{% extends "base.html" %}{% load ui_language %}{% block content %}<section class="sheet"><span class="state">{% tr "Списан" %}</span><h1>{{ item }}</h1>
+{% if scanned %}<p>{% tr "Укажите место находки и передайте предмет администратору." %}</p><a href="{% url 'problem_action' item.pk 'archived' %}?scan={{ ticket|urlencode }}">{% tr "Сообщить о находке" %}</a>{% endif %}
+{% if user.can_manage %}<p><a href="{% url 'problem_action' item.pk 'restore' %}">{% tr "Восстановить после физического приёма" %}</a></p>
 {% include "inventory/item_history.html" %}{% endif %}</section>{% endblock %}

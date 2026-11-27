@@ -1,30 +1,30 @@
-{% extends "base.html" %}{% load static %}{% block title %}{{ person.full_name }}{% endblock %}{% block content %}
-<a href="{% url 'people' %}">← Сотрудники</a><h1>{{ person.full_name }}</h1><div class="grid">
-<section class="sheet"><span class="state">{{ person.get_status_display }}</span><h2>Доступ · US {{ person.us }}</h2>
-{% if has_avatar %}<img class="avatar" src="{% url 'avatar' person.pk %}" alt="Фото сотрудника">{% endif %}
+{% extends "base.html" %}{% load ui_language %}{% load static %}{% block title %}{{ person.full_name }}{% endblock %}{% block content %}
+<a href="{% url 'people' %}">{% tr "← Сотрудники" %}</a><h1>{{ person.full_name }}</h1><div class="grid">
+<section class="sheet"><span class="state">{{ person.get_status_display|ui }}</span><h2>{% tr "Доступ · US" %} {{ person.us }}</h2>
+{% if has_avatar %}<img class="avatar" src="{% url 'avatar' person.pk %}" alt="{% tr "Фото сотрудника" %}">{% endif %}
 <div class="employee-label"><img src="{% url 'employee_qr' person.pk %}" alt="Персональный QR {{ person.full_name }}"><strong>US {{ person.us }}</strong></div>
-<a href="{% url 'employee_label' person.pk %}">Печать персональной метки</a>
-<p><a href="{% url 'send_notice' person.pk %}">Обращения сотруднику</a></p>
-<p>{{ person.email }} · {% if person.is_staff %}Администратор{% else %}Сотрудник{% endif %}</p>
-{% if person.block_reason %}<p>Причина: {{ person.block_reason }}</p>{% endif %}
+<a href="{% url 'employee_label' person.pk %}">{% tr "Печать персональной метки" %}</a>
+<p><a href="{% url 'send_notice' person.pk %}">{% tr "Обращения сотруднику" %}</a></p>
+<p>{{ person.email }} · {% if person.is_staff %}{% tr "Администратор" %}{% else %}{% tr "Сотрудник" %}{% endif %}</p>
+{% if person.block_reason %}<p>{% tr "Причина:" %} {{ person.block_reason }}</p>{% endif %}
 {% if user.is_superuser and not person.is_superuser %}
-<details><summary>Удалить профиль</summary><form method="post">{% csrf_token %}
-<p>Вход будет закрыт навсегда. История операций сохранится. Восстановить профиль невозможно.</p>
-<label>Для подтверждения введите US сотрудника <input name="confirm_us" inputmode="numeric" pattern="[0-9]{8}" required></label>
-<button class="danger" name="action" value="delete">Удалить профиль навсегда</button></form></details>{% endif %}
+<details><summary>{% tr "Удалить профиль" %}</summary><form method="post">{% csrf_token %}
+<p>{% tr "Вход будет закрыт навсегда. История операций сохранится. Восстановить профиль невозможно." %}</p>
+<label>{% tr "Для подтверждения введите US сотрудника" %} <input name="confirm_us" inputmode="numeric" pattern="[0-9]{8}" required></label>
+<button class="danger" name="action" value="delete">{% tr "Удалить профиль навсегда" %}</button></form></details>{% endif %}
 {% if not person.is_superuser %}
-{% if person.status != "active" %}<form method="post">{% csrf_token %}<button name="action" value="activate">Активировать профиль</button></form>
-{% else %}<button type="button" class="secondary" data-dialog="deactivate-dialog">Деактивировать</button>
-<dialog id="deactivate-dialog" aria-labelledby="deactivate-title"><h2 id="deactivate-title">Отменить активацию?</h2>
-<p>{{ person.full_name }} · US {{ person.us }} вернётся в ожидание активации.</p>
+{% if person.status != "active" %}<form method="post">{% csrf_token %}<button name="action" value="activate">{% tr "Активировать профиль" %}</button></form>
+{% else %}<button type="button" class="secondary" data-dialog="deactivate-dialog">{% tr "Деактивировать" %}</button>
+<dialog id="deactivate-dialog" aria-labelledby="deactivate-title"><h2 id="deactivate-title">{% tr "Отменить активацию?" %}</h2>
+<p>{{ person.full_name }} · US {{ person.us }} {% tr "вернётся в ожидание активации." %}</p>
 {% include "access_consequences.html" %}
-<form method="post">{% csrf_token %}<button name="action" value="deactivate">Подтвердить деактивацию</button> <button type="button" class="secondary" data-close>Отмена</button></form></dialog>
-<form method="post">{% csrf_token %}{% if person.is_staff %}<button class="secondary" name="action" value="demote">Снять права администратора</button>{% else %}<button class="secondary" name="action" value="promote">Назначить администратором</button>{% endif %}</form>{% endif %}
-{% if person.status != "blocked" %}<button class="danger" data-dialog="block-dialog" type="button">Заблокировать профиль</button>
-<dialog id="block-dialog" aria-labelledby="block-title"><h2 id="block-title">Блокировка профиля</h2><p>{{ person.full_name }} · US {{ person.us }}</p><form method="post">{% csrf_token %}{% include "access_consequences.html" %}<label for="reason">Причина блокировки</label><input id="reason" name="reason" maxlength="240" required><button class="danger" name="action" value="block">Заблокировать</button> <button type="button" class="secondary" data-close>Отмена</button></form></dialog>
+<form method="post">{% csrf_token %}<button name="action" value="deactivate">{% tr "Подтвердить деактивацию" %}</button> <button type="button" class="secondary" data-close>{% tr "Отмена" %}</button></form></dialog>
+<form method="post">{% csrf_token %}{% if person.is_staff %}<button class="secondary" name="action" value="demote">{% tr "Снять права администратора" %}</button>{% else %}<button class="secondary" name="action" value="promote">{% tr "Назначить администратором" %}</button>{% endif %}</form>{% endif %}
+{% if person.status != "blocked" %}<button class="danger" data-dialog="block-dialog" type="button">{% tr "Заблокировать профиль" %}</button>
+<dialog id="block-dialog" aria-labelledby="block-title"><h2 id="block-title">{% tr "Блокировка профиля" %}</h2><p>{{ person.full_name }} · US {{ person.us }}</p><form method="post">{% csrf_token %}{% include "access_consequences.html" %}<label for="reason">{% tr "Причина блокировки" %}</label><input id="reason" name="reason" maxlength="240" required><button class="danger" name="action" value="block">{% tr "Заблокировать" %}</button> <button type="button" class="secondary" data-close>{% tr "Отмена" %}</button></form></dialog>
 <script defer src="{% static 'block-dialog.js' %}"></script>{% endif %}
 {% endif %}
-{% if not person.is_superuser or user == person %}<form method="post">{% csrf_token %}<button class="secondary" name="action" value="reset">Отправить ссылку для восстановления</button></form>{% endif %}
-</section>{% if not person.is_superuser or user == person %}<section class="sheet"><h2>Данные профиля</h2>
-{% if person.pending_email %}<p>Ожидает подтверждения: {{ person.pending_email }}</p>{% endif %}
-<form method="post">{% csrf_token %}{{ form.as_div }}<button name="action" value="edit">Сохранить профиль</button></form></section>{% endif %}</div>{% endblock %}
+{% if not person.is_superuser or user == person %}<form method="post">{% csrf_token %}<button class="secondary" name="action" value="reset">{% tr "Отправить ссылку для восстановления" %}</button></form>{% endif %}
+</section>{% if not person.is_superuser or user == person %}<section class="sheet"><h2>{% tr "Данные профиля" %}</h2>
+{% if person.pending_email %}<p>{% tr "Ожидает подтверждения:" %} {{ person.pending_email }}</p>{% endif %}
+<form method="post">{% csrf_token %}{% localize_form form %}{{ form.as_div }}<button name="action" value="edit">{% tr "Сохранить профиль" %}</button></form></section>{% endif %}</div>{% endblock %}

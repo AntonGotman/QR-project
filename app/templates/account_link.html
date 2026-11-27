@@ -1,11 +1,11 @@
-{% extends "base.html" %}{% load static %}
-{% block title %}{{ title }}{% endblock %}
+{% extends "base.html" %}{% load ui_language %}{% load static %}
+{% block title %}{{ title|ui }}{% endblock %}
 {% block content %}
 <section class="sheet narrow">
-  <h1>{{ title }}</h1>
+  <h1>{{ title|ui }}</h1>
   {% if checking %}
-    <p role="status">Проверяем ссылку…</p>
-    <noscript>Для проверки ссылки включите JavaScript и снова откройте письмо.</noscript>
+    <p role="status">{% tr "Проверяем ссылку…" %}</p>
+    <noscript>{% tr "Для проверки ссылки включите JavaScript и снова откройте письмо." %}</noscript>
     <form id="link-check" method="post" hidden>
       {% csrf_token %}
       <input type="hidden" name="token">
@@ -13,8 +13,8 @@
     </form>
     <script src="{% static 'confirm.js' %}" defer></script>
   {% else %}
-    <p>Откройте последнюю ссылку из письма или обратитесь к администратору за новой.</p>
-    <a href="{% url 'login' %}">Перейти ко входу</a>
+    <p>{% tr "Откройте последнюю ссылку из письма или обратитесь к администратору за новой." %}</p>
+    <a href="{% url 'login' %}">{% tr "Перейти ко входу" %}</a>
   {% endif %}
 </section>
 {% endblock %}
