@@ -42,7 +42,7 @@
   dialog.append(header, search, list, footer);
   document.body.append(dialog);
 
-  const mobile = window.matchMedia("(max-width: 680px), (pointer: coarse)");
+  const viewport = window.visualViewport;
   let current = null;
   let draft = new Set();
   let originalSelection = [];
@@ -83,26 +83,27 @@
   }
   function positionDialog() {
     if (!current || !dialog.open) return;
-    if (mobile.matches) {
-      dialog.style.removeProperty("--choice-left");
-      dialog.style.removeProperty("--choice-top");
-      dialog.style.removeProperty("--choice-width");
-      dialog.style.removeProperty("--choice-height");
+    const rect = current.trigger.getBoundingClientRect();
+    const leftEdge = viewport?.offsetLeft || 0;
+    const topEdge = viewport?.offsetTop || 0;
+    const w = viewport?.width || document.documentElement.clientWidth;
+    const h = viewport?.height || document.documentElement.clientHeight;
+    const bottomEdge = topEdge + h;
+    if (rect.bottom < topEdge || rect.top > bottomEdge || rect.right < leftEdge || rect.left > leftEdge + w) {
+      closePopup(false);
       return;
     }
-    const rect = current.trigger.getBoundingClientRect();
-    const w = document.documentElement.clientWidth;
-    const h = document.documentElement.clientHeight;
-    const width = Math.min(Math.max(rect.width, 290), 460, w - 24);
-    const below = h - rect.bottom - 12;
-    const above = rect.top - 12;
-    const downward = below >= Math.min(290, above);
-    const room = Math.max(100, downward ? below : above);
-    dialog.style.setProperty("--choice-left", Math.max(12, Math.min(rect.left, w - width - 12)) + "px");
+    const width = Math.max(1, Math.min(rect.width, w - 16));
+    const below = bottomEdge - rect.bottom - 10;
+    const above = rect.top - topEdge - 10;
+    const desired = Math.min(340, list.scrollHeight + (search.hidden ? 0 : 56) + (footer.hidden ? 0 : 62) + 12);
+    const downward = below >= desired || below >= above;
+    const room = Math.max(0, downward ? below : above);
+    dialog.style.setProperty("--choice-left", Math.max(leftEdge + 8, Math.min(rect.left, leftEdge + w - width - 8)) + "px");
     dialog.style.setProperty("--choice-width", width + "px");
-    dialog.style.setProperty("--choice-height", Math.min(460, room) + "px");
+    dialog.style.setProperty("--choice-height", Math.min(340, room) + "px");
     const measured = dialog.getBoundingClientRect().height;
-    dialog.style.setProperty("--choice-top", Math.max(12, downward ? rect.bottom + 6 : rect.top - measured - 6) + "px");
+    dialog.style.setProperty("--choice-top", Math.max(topEdge + 4, downward ? rect.bottom + 4 : rect.top - measured - 4) + "px");
   }
   function updateCount() { count.textContent = "Выбрано: " + draft.size; }
   function render() {
@@ -175,14 +176,16 @@
     const changed = before.length !== after.length || before.some((option, i) => option !== after[i]);
     sync(record);
     clearInvalid(record);
-    dialog.close();
+    closePopup(true);
     if (changed) {
       select.dispatchEvent(new Event("input", { bubbles: true }));
       select.dispatchEvent(new Event("change", { bubbles: true }));
     }
   }
   function open(record) {
-    if (record.select.matches(":disabled") || dialog.open) return;
+    if (record.select.matches(":disabled")) return;
+    if (dialog.open && current === record) { closePopup(true); return; }
+    if (dialog.open) closePopup(false);
     current = record;
     previousFocus = record.trigger;
     originalSelection = selected(record.select);
@@ -194,31 +197,39 @@
     dialog.classList.toggle("choice-multiple", record.select.multiple);
     render();
     record.trigger.setAttribute("aria-expanded", "true");
-    dialog.showModal();
-    document.documentElement.classList.add("choice-modal-open");
+    dialog.show();
     positionDialog();
-    close.focus({ preventScroll: true });
+    if (dialog.open) record.trigger.focus({ preventScroll: true });
     const checked = list.querySelector('[aria-pressed="true"]');
-    if (checked && checked.offsetTop > list.clientHeight) checked.scrollIntoView({block:"nearest"});
+    if (checked && checked.offsetTop > list.clientHeight) list.scrollTop = checked.offsetTop - list.offsetTop;
   }
-  close.addEventListener("click", () => dialog.close());
+  function closePopup(restoreFocus = false) {
+    if (!dialog.open) return;
+    const record = current;
+    current = null;
+    previousFocus = null;
+    draft.clear();
+    record?.trigger.setAttribute("aria-expanded", "false");
+    dialog.close();
+    if (restoreFocus) record?.trigger.focus({ preventScroll: true });
+  }
+  close.addEventListener("click", () => closePopup(true));
   apply.addEventListener("click", commit);
   search.addEventListener("input", () => { render(); positionDialog(); });
-  dialog.addEventListener("click", event => {
-    if (event.target !== dialog) return;
-    const box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right ||
-        event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  document.addEventListener("pointerdown", event => {
+    if (dialog.open && !dialog.contains(event.target) && !current?.trigger.contains(event.target)) closePopup(false);
+  }, true);
+  document.addEventListener("focusin", event => {
+    if (dialog.open && !dialog.contains(event.target) && !current?.trigger.contains(event.target)) closePopup(false);
   });
-  dialog.addEventListener("close", () => {
-    document.documentElement.classList.remove("choice-modal-open");
-    if (current) current.trigger.setAttribute("aria-expanded", "false");
-    current = null;
-    draft.clear();
-    previousFocus?.focus({ preventScroll: true });
-    previousFocus = null;
-  });
-  dialog.addEventListener("keydown", event => {
+  document.addEventListener("keydown", event => {
+    if (!dialog.open || !current) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closePopup(true);
+      return;
+    }
+    if (!dialog.contains(event.target) && !current.trigger.contains(event.target)) return;
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
     if (event.target === search && !["ArrowDown", "ArrowUp"].includes(event.key)) return;
     const options = [...list.querySelectorAll("button:not(:disabled)")];
@@ -231,8 +242,10 @@
     options[next].focus();
   });
   window.addEventListener("resize", positionDialog);
-  mobile.addEventListener?.("change", positionDialog);
-  window.addEventListener("pagehide", () => { if (dialog.open) dialog.close(); });
+  window.addEventListener("scroll", event => { if (!dialog.contains(event.target)) positionDialog(); }, true);
+  viewport?.addEventListener("resize", positionDialog);
+  viewport?.addEventListener("scroll", positionDialog);
+  window.addEventListener("pagehide", () => closePopup(false));
   window.addEventListener("pageshow", () => records.forEach(sync));
 
   for (const select of selects) {
@@ -269,6 +282,15 @@
     records.push(record);
     sync(record);
     trigger.addEventListener("click", event => { event.preventDefault(); open(record); });
+    trigger.addEventListener("keydown", event => {
+      if (["ArrowDown", "ArrowUp"].includes(event.key) && !dialog.open) {
+        event.preventDefault(); event.stopPropagation(); open(record);
+        if (dialog.open) list.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
+      } else if (event.key === "Tab" && dialog.open && current === record && !event.shiftKey) {
+        const target = search.hidden ? list.querySelector("button:not(:disabled)") : search;
+        if (target) { event.preventDefault(); target.focus({preventScroll:true}); }
+      }
+    });
     for (const source of labels) {
       source.htmlFor = select.id;
       source.addEventListener("click", event => {
