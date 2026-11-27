@@ -16,7 +16,7 @@ services:
   mail:
     image: axllent/mailpit:v1.27.8
     ports:
-      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:8026:8025"
   web:
     build: .
     image: qr-workshop-web:local
@@ -27,10 +27,10 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?run scripts/setup_env.py}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
       DJANGO_DEBUG: "1"
-      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8000}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8001}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8001:8000"
     volumes:
       - ./app:/app
     depends_on:
