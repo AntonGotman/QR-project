@@ -17,21 +17,21 @@
       <button type="button" id="stop-camera" class="qr-camera-icon" aria-label="Закрыть камеру" autofocus>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
-      <h2 id="camera-heading">Камера</h2>
+      <h2 id="camera-heading">Камера <span class="qr-ratio">1:1</span></h2>
       <button type="button" id="camera-torch" class="qr-camera-icon qr-torch" aria-label="Включить фонарик" aria-pressed="false" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m13 2-8 12h6l-1 8 9-12h-7z"/></svg>
         <span id="torch-label">Фонарик</span>
       </button>
     </header>
     <div class="qr-camera-stage">
-      <video id="camera" muted playsinline></video>
+      <div class="qr-camera-square"><video id="camera" muted playsinline></video></div>
     </div>
     <footer class="qr-camera-bottom">
       <p id="camera-status" role="status" aria-live="polite">Подключаем камеру…</p>
       <p id="camera-info" hidden></p>
       <div class="qr-camera-modes" role="group" aria-label="Режим съёмки">
-        <button type="button" data-camera-mode="photo" aria-pressed="false">Фото</button>
         <button type="button" data-camera-mode="auto" aria-pressed="true">Авто</button>
+        <button type="button" data-camera-mode="photo" aria-pressed="false">Фото</button>
       </div>
       <div class="qr-shutter-row">
         <label id="camera-choice" hidden><span>Камера</span><select id="camera-device" aria-label="Выбрать камеру"></select></label>

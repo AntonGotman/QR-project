@@ -244,3 +244,10 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
   .transfer-row-action { justify-content: flex-start; width: 100%; }
 }
 @media print { .profile-session { display: none; } }
+
+/* Indigo: scanner is the primary workspace action. */
+.app-nav .nav-heading:not(:first-child) { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.app-nav a.nav-scanner { background: var(--brand); color: white; min-height: 48px; gap: 10px; margin-bottom: 5px; font-weight: 700; }
+.app-nav a.nav-scanner svg { flex: none; }
+.app-nav a.nav-scanner:hover, .app-nav a.nav-scanner[aria-current="page"] { background: var(--brand-hover); color: white; }
+.app-nav a.nav-scanner[aria-current="page"] { box-shadow: inset 3px 0 0 #c9c1ff; }

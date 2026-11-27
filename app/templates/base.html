@@ -13,8 +13,8 @@
     {% if user.is_authenticated %}
     <button type="button" id="menu-toggle" class="menu-toggle secondary" aria-expanded="false" aria-controls="app-nav">
       <svg class="menu-open-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-      <svg class="menu-close-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-      <span class="menu-open-label">Меню</span><span class="menu-close-label">Закрыть</span>
+      <svg class="menu-close-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+      <span class="menu-open-label">Меню</span><span class="menu-close-label">Свернуть</span>
     </button>
     {% endif %}
   </div>
@@ -22,7 +22,7 @@
   <nav id="app-nav" class="app-nav" aria-label="Основная навигация">
     {% if user.status == "active" %}
     <p class="nav-heading">Рабочее пространство</p>
-    <a href="{% url 'scanner' %}" {% if request.resolver_match.url_name == 'scanner' %}aria-current="page"{% endif %}>{% if user.finish_required %}Сканер для возврата{% else %}Сканер{% endif %}</a>
+    <a class="nav-scanner" href="{% url 'scanner' %}" {% if request.resolver_match.url_name == 'scanner' %}aria-current="page"{% endif %}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M4 12h16"/></svg><span>{% if user.finish_required %}Сканер для возврата{% else %}Сканер{% endif %}</span></a>
     {% if user.can_work %}
       <a href="{% url 'workspace' %}" {% if request.resolver_match.url_name == 'workspace' %}aria-current="page"{% endif %}>Поиск / каталог</a>
     {% endif %}

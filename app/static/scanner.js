@@ -15,7 +15,7 @@ const torchLabel = reader.querySelector("#torch-label");
 const modes = [...preview.querySelectorAll("[data-camera-mode]")];
 const cameraInfo = reader.querySelector("#camera-info");
 let cameraMode = "auto";
-const photoHint = "Наведите камеру на одну метку и нажмите кнопку съёмки.";
+const photoHint = "Поместите одну метку в квадрат и нажмите кнопку съёмки.";
 function setFeedback(message) {
   if (feedback.textContent !== message) feedback.textContent = message;
   if (cameraStatus.textContent !== message) cameraStatus.textContent = message;
@@ -29,7 +29,7 @@ function setMode(mode) {
   }
 }
 modes.forEach(button => button.addEventListener("click", () => setMode(button.dataset.cameraMode)));
-const liveHint = "Наведите камеру на одну метку. Код распознаётся автоматически.";
+const liveHint = "Поместите одну метку в квадрат. Код распознаётся автоматически.";
 const MAX_PHOTO = 16 * 1024 * 1024;
 let camera = null;
 let operation = null;
@@ -150,17 +150,21 @@ function submitCode(code) {
   form.requestSubmit();
 }
 
-function drawFrame(source, canvas, limit) {
+function drawFrame(source, canvas, limit, square = false) {
   const width = source.videoWidth || source.naturalWidth || source.width;
   const height = source.videoHeight || source.naturalHeight || source.height;
   if (!width || !height) return false;
-  const scale = Math.min(1, limit / Math.max(width, height));
-  canvas.width = Math.max(1, Math.round(width * scale));
-  canvas.height = Math.max(1, Math.round(height * scale));
+  const sw = square ? Math.min(width, height) : width;
+  const sh = square ? sw : height;
+  const sx = (width - sw) / 2;
+  const sy = (height - sh) / 2;
+  const scale = Math.min(1, limit / Math.max(sw, sh));
+  canvas.width = Math.max(1, Math.round(sw * scale));
+  canvas.height = Math.max(1, Math.round(sh * scale));
   const context = canvas.getContext("2d", { alpha: false });
   context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  context.drawImage(source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
   return true;
 }
 
@@ -173,7 +177,7 @@ async function autoScan(session) {
         if (!session.engine) session.engine = await makeEngine(session);
         if (camera !== session || !session.engine) return;
         if (cameraMode !== "auto" || session.capturing) continue;
-        if (drawFrame(video, canvas, ++frame % 5 === 0 ? 1920 : 1280)) {
+        if (drawFrame(video, canvas, ++frame % 5 === 0 ? 1920 : 1280, true)) {
           const result = await detect(canvas, session.engine);
           if (camera !== session) return;
           if (cameraMode !== "auto" || session.capturing || operation) continue;
@@ -487,7 +491,7 @@ capture.addEventListener("click", () => {
   const session = camera;
   if (!session?.ready || session.capturing || submitted || operation) return;
   const canvas = document.createElement("canvas");
-  if (!drawFrame(video, canvas, 3200)) {
+  if (!drawFrame(video, canvas, 3200, true)) {
     setFeedback("Кадр ещё не готов. Попробуйте ещё раз.");
     return;
   }
