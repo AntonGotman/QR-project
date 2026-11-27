@@ -409,3 +409,38 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
   .item-row { padding: 8px; gap: 6px; }
   .item-row:not(.item-grid-view .item-row) .item-thumb { width: 38px; height: 38px; flex-basis: 38px; }
 }
+
+/* Indigo mobile quick navigation: fixed to the viewport, not the document. */
+.bottom-nav { display: none; }
+@media screen and (max-width: 899px) {
+  .has-bottom-nav { --bottom-nav-size: 76px; --bottom-nav-inset: env(safe-area-inset-bottom, 0px); }
+  .has-bottom-nav main { padding-bottom: calc(var(--bottom-nav-size) + var(--bottom-nav-inset) + 28px); }
+  .has-bottom-nav main :is(input, select, textarea, button, a) { scroll-margin-bottom: calc(var(--bottom-nav-size) + var(--bottom-nav-inset) + 16px); }
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 3;
+    display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); align-items: center;
+    height: calc(var(--bottom-nav-size) + var(--bottom-nav-inset));
+    padding: 5px max(4px,env(safe-area-inset-right,0px)) calc(5px + var(--bottom-nav-inset)) max(4px,env(safe-area-inset-left,0px));
+    margin: 0; background: var(--surface); border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 18px rgb(36 33 57 / 7%);
+  }
+  .bottom-nav--limited { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .bottom-nav > a {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; min-height: 58px; min-width: 0; padding: 2px 0; margin: 0;
+    color: var(--muted); text-align: center; text-decoration: none; border-radius: 10px;
+    font-size: clamp(9px,2.5vw,11px); font-weight: 600; line-height: 1.15;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bottom-nav-icon { position: relative; display: grid; place-items: center; width: 42px; height: 32px; flex: none; border-radius: 10px; }
+  .bottom-nav-label { max-width: 100%; white-space: nowrap; }
+  .bottom-nav > a[aria-current="page"] { color: var(--brand); font-weight: 700; }
+  .bottom-nav > a[aria-current="page"] .bottom-nav-icon { background: var(--soft); color: var(--brand); }
+  .bottom-nav > a.bottom-nav-scanner .bottom-nav-icon { width: 47px; height: 42px; border-radius: 13px; background: #5548c8; color: white; box-shadow: 0 2px 6px rgb(85 72 200 / 24%); }
+  .bottom-nav > a.bottom-nav-scanner[aria-current="page"] .bottom-nav-icon { background: #4537ad; outline: 2px solid var(--brand); outline-offset: 2px; }
+  .bottom-nav .unread-count { position: absolute; top: -3px; right: -6px; min-width: 19px; height: 19px; padding: 0 4px; border: 1px solid var(--surface); font-size: 10px; }
+  .has-bottom-nav #notice-popup { bottom: calc(var(--bottom-nav-size) + var(--bottom-nav-inset) + 12px); }
+  /* The drawer's backdrop remains above the navigation when open. */
+  .nav-scroll-locked .bottom-nav { pointer-events: none; }
+}
+@media print { .bottom-nav { display: none !important; } }

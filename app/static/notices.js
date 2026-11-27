@@ -36,7 +36,7 @@ async function refresh() {
       location.replace(inbox.dataset.profile);
       return;
     }
-    for (const id of ["menu-unread", "inbox-unread"]) {
+    for (const id of ["menu-unread", "inbox-unread", "bottom-unread"]) {
       const badge = document.getElementById(id);
       if (!badge) continue;
       badge.hidden = !state.unread;

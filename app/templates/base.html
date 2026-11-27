@@ -16,7 +16,7 @@
 <script defer src="{% static 'choices.js' %}"></script>
 {% if user.is_authenticated %}<script defer src="{% static 'navigation.js' %}"></script>{% endif %}
 </head>
-<body class="{% if user.is_authenticated %}app-shell{% else %}guest-shell{% endif %}" data-account="{% if user.is_authenticated %}{{ user.pk }}{% endif %}">
+<body class="{% if user.is_authenticated %}app-shell{% if user.status == 'active' %} has-bottom-nav{% endif %}{% else %}guest-shell{% endif %}" data-account="{% if user.is_authenticated %}{{ user.pk }}{% endif %}">
 <a class="skip-link" href="#main-content">{% if user.is_authenticated %}{% tr "Перейти к содержимому" %}{% else %}{% live_text "Перейти к содержимому" %}{% endif %}</a>
 <header class="bar app-header">
   <div class="brand-row">
@@ -63,4 +63,6 @@
 <main id="main-content" tabindex="-1" data-page="{{ request.resolver_match.url_name }}">
 {% for message in messages %}<p role="status" class="notice">{% if user.is_authenticated %}{{ message|ui }}{% else %}{% live_text message %}{% endif %}</p>{% endfor %}
 {% block content %}{% endblock %}
-</main></body></html>
+</main>
+{% if user.is_authenticated and user.status == "active" %}{% include "bottom_nav.html" %}{% endif %}
+</body></html>

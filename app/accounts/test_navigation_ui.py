@@ -77,3 +77,31 @@ class IndigoNavigationTests(TestCase):
             self.client.force_login(self.person)
             self.assertContains(self.client.get(reverse("profile")), f'action="{reverse("logout")}"')
             self.assertRedirects(self.client.post(reverse("logout")), reverse("login"))
+
+    def test_mobile_quick_nav_permissions_and_active_page(self):
+        self.assertNotContains(self.client.get(reverse("login")), 'id="bottom-nav"')
+        self.client.force_login(self.person)
+        def quick_nav(response):
+            return response.content.decode().split('id="bottom-nav"', 1)[1].split("</nav>", 1)[0]
+        for staff in (False, True):
+            self.person.is_staff = staff
+            self.person.save(update_fields=["is_staff"])
+            response = self.client.get(reverse("scanner"), HTTP_ACCEPT_LANGUAGE="ru")
+            panel = quick_nav(response)
+            for name in ("workspace", "mine", "scanner", "notices", "profile"):
+                self.assertIn(f'href="{reverse(name)}"', panel)
+            for name in ("overview", "people", "transfers", "ui_settings"):
+                self.assertNotIn(f'href="{reverse(name)}"', panel)
+            self.assertIn('aria-current="page"', panel)
+            self.assertEqual(panel.count('aria-current="page"'), 1)
+            self.assertIn('id="bottom-unread"', panel)
+            self.assertContains(response, 'id="app-nav"')
+        self.person.finish_required = True
+        self.person.save(update_fields=["finish_required"])
+        panel = quick_nav(self.client.get(reverse("profile")))
+        self.assertNotIn(f'href="{reverse("workspace")}"', panel)
+        self.assertIn(f'href="{reverse("scanner")}"', panel)
+        for status in (User.Status.WAITING, User.Status.BLOCKED):
+            self.person.status = status
+            self.person.save(update_fields=["status"])
+            self.assertNotContains(self.client.get(reverse("profile")), 'id="bottom-nav"')

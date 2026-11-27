@@ -678,5 +678,6 @@
   "Достигнут лимит писем. Повторите попытку через час.": "Email limit reached. Try again in an hour.",
   "Почта временно недоступна. Нажмите «Отправить код повторно».": "Email temporarily unavailable. Request a new code.",
   "Обращение отправлено.": "Notice sent.",
-  "ru": "en"
+  "ru": "en",
+  "Быстрая навигация": "Quick navigation"
 }
