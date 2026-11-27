@@ -1,0 +1,3 @@
+{% load ui_language %}<div class="editor-field{% if field.errors %} editor-field-invalid{% endif %}">
+{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.help_text %}<small id="{{ field.auto_id }}_helptext" class="editor-help">{{ field.help_text|ui }}</small>{% endif %}
+</div>

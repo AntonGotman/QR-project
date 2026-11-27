@@ -7,7 +7,8 @@ from .services import category_ids
 
 class PhotoForm(forms.ModelForm):
     picture = forms.FileField(
-        label="Фотография", required=False, help_text="JPEG, PNG или WebP, до 5 МБ."
+        label="Фотография", required=False, help_text="JPEG, PNG или WebP, до 5 МБ.",
+        widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"})
     )
     remove_photo = forms.BooleanField(label="Убрать фотографию", required=False)
 
@@ -35,6 +36,7 @@ class PlaceForm(PhotoForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["description"].widget.attrs["rows"] = 4
         if self.instance.pk:
             self.fields["type_name"].initial = self.instance.kind.name
             self.fields["is_zone"].disabled = True
@@ -131,6 +133,8 @@ class ItemForm(PlacementFields, PhotoForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         obj = self.instance
+        self.fields["mode"].initial = "any"
+        self.fields["description"].widget.attrs["rows"] = 4
         if obj.pk:
             self.initial.update(
                 mode="any" if obj.unrestricted else "selected",

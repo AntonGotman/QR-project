@@ -616,15 +616,6 @@ dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
   .account-management > details { border-top:1px solid var(--line); margin-top:16px; }
   .account-management > details > summary { color:var(--danger); }
   .account-identity .profile-identity { align-items:flex-start; }
-  .record-edit-form > div:not(.operation-actions) { margin-bottom:12px; }
-  .record-photo-field { min-width:0; border:1px solid var(--line); border-radius:var(--radius-control); padding:12px; margin:14px 0; }
-  .record-photo-field legend { padding:0 6px; font-weight:650; color:var(--ink); }
-  .record-photo-field .photo { margin:0 auto 12px; width:100%; max-height:240px; object-fit:contain; background:var(--canvas); }
-  .record-photo-actions { display:flex; flex-wrap:wrap; gap:8px; }
-  .record-photo-actions button { margin:0; }
-  .record-photo-field[data-photo-ready] .record-photo-native > label,
-  .record-photo-field[data-photo-ready] .record-photo-native > input[type="file"] { display:none; }
-  .record-photo-field .record-photo-native > small { display:block; margin-top:6px; }
   .settings-group-title { font-size:14px; color:var(--muted); font-weight:650; margin:18px 0 8px; letter-spacing:0; }
   .settings-page > .settings-card { margin:0; }
   button.danger-secondary { background:var(--danger-soft); color:var(--danger); }
@@ -633,4 +624,67 @@ dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
   .account-management-actions > form,.account-management-actions > button { flex:1 1 100%; width:100%; }
   .account-management-actions > form > button { width:100%; }
   .record-photo-actions button { flex:1 1 120px; }
+}
+
+/* Record editor: one form, logical sections, no change to operational custody. */
+@media screen {
+  .record-editor { margin:0; max-width:1100px; }
+  .record-editor-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(270px,.68fr); grid-template-areas:"main photo" "placement identity"; gap:16px; align-items:start; }
+  .record-editor-grid.editor-place { grid-template-areas:"main photo" "main identity"; }
+  .record-editor .editor-main { grid-area:main; }
+  .record-editor .editor-photo { grid-area:photo; }
+  .record-editor .editor-placement { grid-area:placement; }
+  .record-editor .editor-id-info { grid-area:identity; }
+  .record-editor .sheet { min-width:0; }
+  .record-editor h2 { margin:0 0 16px; font-size:19px; }
+  .record-editor .editor-fields { display:grid; gap:16px; min-width:0; }
+  .editor-field { min-width:0; }
+  .editor-field > label,.editor-type-field [data-type-picker] > label { display:block; margin:0 0 6px; }
+  .editor-field textarea { resize:vertical; min-height:104px; }
+  .editor-help { display:block; color:var(--muted); font-size:13px; line-height:1.45; margin:6px 0 0; }
+  .editor-choice-field { border:0; padding:0; margin:0; min-width:0; }
+  .editor-choice-field legend { padding:0; margin:0 0 8px; color:var(--ink); font-size:13px; font-weight:650; }
+  .editor-choice-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .editor-choice { display:flex; gap:9px; align-items:flex-start; padding:12px; min-height:78px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--canvas); cursor:pointer; margin:0; min-width:0; }
+  .editor-choice:has(input:checked) { border-color:var(--brand); background:var(--soft); }
+  .editor-choice input { margin:2px 0 0; flex:none; }
+  .editor-choice span { min-width:0; }
+  .editor-choice strong { display:block; color:var(--ink); font-size:14px; overflow-wrap:anywhere; }
+  .editor-choice small { display:block; margin-top:4px; color:var(--muted); font-size:12px; font-weight:400; line-height:1.35; }
+  .editor-zone { min-height:64px; }
+  .editor-type-field [data-type-input] { margin-top:8px; }
+  .editor-type-field [data-type-picker][hidden] + [data-type-input] { margin-top:0; }
+  .editor-info { background:var(--canvas); border-radius:var(--radius-control); padding:12px; }
+  .editor-info p { font-size:13px; color:var(--muted); margin:6px 0 0; }
+  .editor-placement > .editor-help { margin:-8px 0 14px; }
+  .editor-restricted { display:grid; gap:14px; border-top:1px solid var(--line); margin-top:16px; padding-top:16px; }
+  .editor-photo-stage { display:grid; place-items:center; min-height:180px; height:clamp(180px,24vw,280px); border:1px solid var(--line); background:var(--canvas); border-radius:var(--radius-control); overflow:hidden; }
+  .editor-photo-stage img { width:100%; height:100%; min-height:0; object-fit:contain; display:block; }
+  .editor-photo-empty { display:grid; justify-items:center; gap:8px; color:var(--muted); font-size:13px; padding:12px; }
+  .record-photo-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .record-photo-actions button { margin:0; flex:1 1 120px; min-width:0; }
+  .editor-photo[data-photo-ready] .record-photo-native > label,
+  .editor-photo[data-photo-ready] .record-photo-native > input[type="file"] { display:none; }
+  .record-photo-native { margin-top:8px; }
+  .editor-remove-photo { margin:12px 0 0; }
+  .editor-photo-note { margin:10px 0 0; font-size:13px; }
+  .editor-photo-error { color:var(--danger); }
+  .editor-id { font-size:20px; font-variant-numeric:tabular-nums; }
+  .editor-id-info p { margin:6px 0 0; }
+  .editor-errors { margin:0 0 16px; border-color:var(--danger); color:var(--danger); background:var(--danger-soft); }
+  .editor-errors p { margin-top:8px; }
+  .editor-field-invalid > label { color:var(--danger); }
+  .editor-footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin:18px 0 0; padding:14px 0 0; border-top:1px solid var(--line); }
+  .editor-footer .button,.editor-footer button { margin:0; min-width:140px; }
+  .record-editor [hidden] { display:none!important; }
+}
+@media screen and (max-width:1100px) {
+  .record-editor-grid,.record-editor-grid.editor-place { grid-template-columns:minmax(0,1fr); grid-template-areas:"main" "photo" "placement" "identity"; }
+  .record-editor-grid.editor-place { grid-template-areas:"main" "photo" "identity"; }
+  .editor-photo-stage { height:clamp(180px,50vw,300px); }
+}
+@media screen and (max-width:480px) {
+  .editor-choice-grid { grid-template-columns:minmax(0,1fr); }
+  .editor-choice { min-height:0; }
+  .editor-footer .button,.editor-footer button { flex:1 1 140px; min-width:0; }
 }

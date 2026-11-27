@@ -1,0 +1,60 @@
+{% load ui_language %}
+{% if form.errors %}<div class="sheet editor-errors" role="alert"><strong>{% tr "Проверьте выделенные поля перед сохранением." %}</strong>{{ form.non_field_errors }}{% for hidden in form.hidden_fields %}{{ hidden.errors }}{% endfor %}{% if form.files.picture %}<p>{% tr "При повторной отправке выберите фотографию заново." %}</p>{% endif %}</div>{% endif %}
+{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+<div class="record-editor-grid{% if entity == 'place' %} editor-place{% endif %}">
+<section class="sheet editor-main" aria-labelledby="editor-main-title">
+<h2 id="editor-main-title">{% tr "Основные данные" %}</h2>
+<div class="editor-fields">
+{% include "inventory/record_field.html" with field=form.name %}
+{% if entity == 'item' %}
+<fieldset class="editor-choice-field"><legend>{% tr "Вид предмета" %}</legend><div class="editor-choice-grid">
+<label class="editor-choice"><input type="radio" name="{{ form.kind.html_name }}" value="single" {% if form.kind.value == 'single' %}checked{% endif %} required><span><strong>{% tr "Экземпляр" %}</strong><small>{% tr "Один самостоятельный предмет" %}</small></span></label>
+<label class="editor-choice"><input type="radio" name="{{ form.kind.html_name }}" value="kit" {% if form.kind.value == 'kit' %}checked{% endif %} required><span><strong>{% tr "Комплект" %}</strong><small>{% tr "Набор учитывается как один предмет" %}</small></span></label>
+</div>{{ form.kind.errors }}</fieldset>
+{% include "inventory/record_field.html" with field=form.category %}
+{% if batch %}{% include "inventory/record_field.html" with field=form.quantity %}{% endif %}
+{% else %}
+<div class="editor-type-field" data-place-type{% if form.type_name.errors %} data-type-error{% endif %}>
+<div data-type-picker hidden><label for="existing-place-type">{% tr "Тип места" %}</label><select id="existing-place-type"><option value="">{% tr "Новый тип" %}</option>{% for kind in place_types %}<option value="{{ kind.name }}">{{ kind.name }}</option>{% endfor %}</select></div>
+<div data-type-input>{% include "inventory/record_field.html" with field=form.type_name %}</div>
+</div>
+<fieldset class="editor-choice-field"><legend>{% tr "Назначение места" %}</legend>
+{% if form.is_zone.field.disabled %}<div class="editor-info"><strong>{% if object.is_zone %}{% tr "Зона сдачи администратору" %}{% else %}{% tr "Обычное место хранения" %}{% endif %}</strong><p>{% tr "Назначение места нельзя изменить после создания." %}</p><span hidden>{{ form.is_zone }}</span></div>
+{% else %}<label class="editor-choice editor-zone">{{ form.is_zone }}<span><strong>{% tr "Зона сдачи администратору" %}</strong><small>{% tr "Включите только для специальной зоны сдачи. Обычные места используются для хранения." %}</small></span></label>{{ form.is_zone.errors %}{% endif %}
+</fieldset>
+{% endif %}
+{% include "inventory/record_field.html" with field=form.description %}
+</div></section>
+<section class="sheet editor-photo" aria-labelledby="editor-photo-title" data-photo-field>
+<h2 id="editor-photo-title">{% tr "Фотография" %}</h2>
+<div class="editor-photo-stage">
+{% if photo_object.photo %}<img class="record-current-photo" data-photo-current src="{% if entity == 'place' %}{% url 'place_photo' photo_object.pk %}{% else %}{% url 'picture' photo_object.pk %}{% endif %}" alt="{% tr "Сохранённое фото" %}">{% endif %}
+<img class="record-preview-photo" data-photo-preview alt="{% tr "Предпросмотр выбранного фото" %}" hidden>
+<div class="editor-photo-empty" data-photo-empty {% if photo_object.photo %}hidden{% endif %}><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg><span>{% tr "Нет фотографии" %}</span></div>
+</div>
+<div class="record-photo-actions"><button type="button" class="secondary" data-photo-choose hidden>{% if photo_object.photo %}{% tr "Изменить фото" %}{% else %}{% tr "Выбрать фото" %}{% endif %}</button><button type="button" class="secondary" data-photo-cancel hidden>{% tr "Отмена" %}</button></div>
+<div class="record-photo-native">{{ form.picture.label_tag }}{{ form.picture }}{{ form.picture.errors }}{% if form.picture.help_text %}<small class="editor-help" id="{{ form.picture.auto_id }}_helptext">{{ form.picture.help_text|ui }}</small>{% endif %}</div>
+{% if form.remove_photo %}<label class="check-line editor-remove-photo">{{ form.remove_photo }} {{ form.remove_photo.label|ui }}</label>{{ form.remove_photo.errors }}{% endif %}
+<p class="editor-photo-note muted" data-photo-note role="status" hidden></p>
+{% if batch and source and photo_object.photo %}<p class="editor-help">{% tr "По умолчанию фотография исходной карточки будет скопирована." %}</p>{% endif %}
+</section>
+{% if entity == 'item' %}
+<section class="sheet editor-placement" aria-labelledby="editor-placement-title">
+<h2 id="editor-placement-title">{% tr "Правила размещения" %}</h2>
+<p class="editor-help">{% tr "Определите, куда предмет можно возвращать или перемещать." %}</p>
+<fieldset class="editor-choice-field"><legend>{% tr "Размещение" %}</legend><div class="editor-choice-grid">
+<label class="editor-choice"><input type="radio" name="{{ form.mode.html_name }}" value="any" {% if form.mode.value == 'any' %}checked{% endif %} required><span><strong>{% tr "Любое обычное место" %}</strong><small>{% tr "Без дополнительных ограничений" %}</small></span></label>
+<label class="editor-choice"><input type="radio" name="{{ form.mode.html_name }}" value="selected" {% if form.mode.value == 'selected' %}checked{% endif %} required><span><strong>{% tr "Выбранные типы или места" %}</strong><small>{% tr "Только разрешённые варианты" %}</small></span></label>
+</div>{{ form.mode.errors }}</fieldset>
+<div class="editor-restricted" data-placement-fields {% if form.types.errors or form.places.errors %}data-has-errors{% endif %}>
+{% include "inventory/record_field.html" with field=form.types %}
+{% include "inventory/record_field.html" with field=form.places %}
+<p class="editor-help">{% tr "Достаточно выбрать хотя бы один тип или одно конкретное место. Допустимы оба варианта одновременно." %}</p>
+</div>
+</section>
+{% endif %}
+<aside class="sheet editor-id-info">
+<h2>{% tr "Идентификация" %}</h2>
+{% if object %}<strong class="editor-id">ID {{ object.printed_number }}</strong><p class="editor-help">{% tr "ID и QR-метка не изменятся при сохранении." %}</p>{% elif batch %}<p>{% tr "Каждый экземпляр получит отдельный ID. Предметы создаются без размещения." %}</p>{% else %}<p>{% tr "Уникальный ID и QR-метка будут созданы автоматически." %}</p>{% if entity == 'item' %}<p class="editor-help">{% tr "Фактическое размещение назначается сканированием после создания карточки." %}</p>{% endif %}{% endif %}
+</aside>
+</div>

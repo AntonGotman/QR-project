@@ -80,6 +80,8 @@ def create(request):
                        places=list(source.allowed_places.values_list("pk", flat=True)))
     form = BatchForm(request.POST if request.method == "POST" else None,
                      request.FILES if request.method == "POST" else None, initial=initial)
+    if source and source.photo:
+        form.fields["remove_photo"] = forms.BooleanField(label="Не копировать фотографию", required=False)
     if request.method == "POST":
         key = get_key(request)
         if not key:
@@ -89,10 +91,11 @@ def create(request):
             return redirect("batch_labels", key=key)
         if form.is_valid():
             data = {k: form.cleaned_data[k] for k in ("name", "kind", "category", "description")}
-            data["photo"] = form.cleaned_data["picture"] or (source.photo if source else None)
+            inherited_photo = source.photo if source and not form.cleaned_data.get("remove_photo") else None
+            data["photo"] = form.cleaned_data["picture"] or inherited_photo
             create_records(actor, key, [(data, form.rules(), form.cleaned_data["quantity"])])
             return redirect("batch_labels", key=key)
-    return render(request, "inventory/batch_create.html", {"form": form, "batch_token": token(request), "source": source})
+    return render(request, "inventory/batch_create.html", {"form": form, "batch_token": token(request), "source": source, "photo_object": source, "entity": "item", "batch": True})
 
 
 def read_import(file):

@@ -106,7 +106,11 @@ def edit(request, entity, pk=None):
         if entity in ("item", "place"):
             return redirect(entity, pk=obj.pk)
         return redirect("directory")
-    return render(request, "inventory/edit.html", {"form": form, "title": title, "object": obj, "entity": entity})
+    return render(request, "inventory/edit.html", {
+        "form": form, "title": title, "object": obj, "entity": entity,
+        "photo_object": obj if entity in ("item", "place") else None,
+        "place_types": PlaceType.objects.order_by("name") if entity == "place" else (),
+    })
 
 
 @manager_only
