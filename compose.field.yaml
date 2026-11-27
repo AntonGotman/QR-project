@@ -1,3 +1,5 @@
+name: qr-camera-lab-field
+
 services:
   db:
     build: ./docker
@@ -16,11 +18,11 @@ services:
   mail:
     image: axllent/mailpit:v1.27.8
     ports:
-      - "127.0.0.1:18025:8025"
+      - "127.0.0.1:18027:8025"
   # Only the Compose network can reach Gunicorn and supply forwarded headers.
   web:
     build: .
-    image: qr-workshop-web:field
+    image: qr-camera-lab-web:field
     command: >-
       sh -ec 'python manage.py migrate && python manage.py bootstrap_admin &&
       python manage.py collectstatic --noinput &&

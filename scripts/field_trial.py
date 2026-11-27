@@ -13,9 +13,9 @@ from urllib.request import urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SETTINGS = ROOT / ".env.field"
+SETTINGS = ROOT / ".env.field-test"
 COMPOSE = [
-    "docker", "compose", "-p", "qr-field-trial", "--env-file", str(SETTINGS),
+    "docker", "compose", "-p", "qr-camera-lab-field", "--env-file", str(SETTINGS),
     "-f", "compose.field.yaml",
 ]
 CREDENTIALS = ("DJANGO_SECRET_KEY", "MYSQL_PASSWORD", "MYSQL_ROOT_PASSWORD", "ADMIN_PASSWORD")
@@ -106,7 +106,7 @@ def main():
 
     print(f"Стенд готов: {origin}/login/")
     print(f"Логин admin. Пароль первого входа в ADMIN_PASSWORD файла {SETTINGS.name}.")
-    print("Письма тестовой регистрации на ПК: http://127.0.0.1:18025")
+    print("Письма тестовой регистрации на ПК: http://127.0.0.1:18027")
     print("Остановить стенд: python scripts/field_trial.py --stop")
 
 
