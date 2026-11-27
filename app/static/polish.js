@@ -69,7 +69,7 @@
       const saved = get(catalogKey);
       if (saved && saved.startsWith(catalogPath + "?") && page !== "workspace") link.href = saved;
     }
-    document.querySelector("#catalog-form a[href='/workspace/']")?.addEventListener("click", () => del(catalogKey));
+    document.getElementById("catalog-reset")?.addEventListener("click", () => del(catalogKey));
     let recent = [];
     try { recent = JSON.parse(get(recentKey) || "[]").filter(id => /^\d+$/.test(id)).slice(0,8); } catch {}
     const current = main?.querySelector("[data-recent-item]")?.dataset.recentItem;
