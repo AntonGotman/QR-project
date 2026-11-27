@@ -271,8 +271,6 @@ select[multiple] { min-height: 6em; }
 .paper-label--item .paper-label__badge rect { fill: black; }
 .paper-label--item .paper-label__badge text { fill: white; }
 .paper-label__id { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.paper-label__id--medium { font-size: 3.35mm; }
-.paper-label__id--long { font-size: 2.3mm; }
 .paper-label img { display: block; width: 38mm; height: 38mm; }
 .paper-label__suffix {
   display: grid;

@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from weasyprint import HTML
 
 from accounts.administration import manager_only
-from .labels import parse_label
+from .labels import parse_label, public_number
 from .models import Item, Place, Stocktake
 from .services import Conflict
 from .stocktakes import (
@@ -103,18 +103,21 @@ def detail(request, pk):
                 raise Conflict("Сначала выберите или сканируйте место.")
             method = data.get("method")
             if operation == "lookup" and not method:
+                raw_number = request.POST.get("number", "").strip().upper()
+                public = public_number(raw_number)
                 match = re.fullmatch(
                     r"П-([1-9][0-9]{0,17})",
-                    request.POST.get("number", "").strip().upper(),
+                    raw_number,
                 )
-                item = (
-                    Item.objects.filter(pk=int(match[1]), archived=False).first()
-                    if match
-                    else None
-                )
+                active = Item.objects.filter(archived=False)
+                item = None
+                if public is not None:
+                    item = active.filter(public_number=public).first()
+                elif match:
+                    item = active.filter(pk=int(match[1])).first()
                 if not item:
                     raise Conflict(
-                        "Введите полный номер действующего экземпляра, например П-17."
+                        "Введите полный номер действующего экземпляра, например 4287510042."
                     )
                 manual = {
                     "item": item,

@@ -9,6 +9,7 @@ from . import (
 )
 
 urlpatterns = [
+    path("q/catalog/<str:pk>/", views.external, name="external_catalog"),
     path("workspace/", views.search, name="workspace"),
     path("my-items/", views.mine, name="mine"),
     path("scanner/", views.scanner, name="scanner"),

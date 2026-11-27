@@ -3,7 +3,7 @@
 <h1>{% if subject %}Сканируйте место{% else %}Сканер{% endif %}</h1>
 {% if user.status == "active" %}
 {% if subject %}<p>Выберите место для {{ subject }}. После сканирования проверьте назначение.</p>
-{% elif expected %}<p>Наведите камеру на метку предмета П-{{ expected }}.</p>
+{% elif expected %}<p>Наведите камеру на метку выбранного предмета.</p>
 {% else %}<p>Наведите камеру на метку предмета{% if user.can_work %} или места{% endif %}{% if user.can_manage %}, либо на персональный QR сотрудника{% endif %}.</p>{% endif %}
 {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
 <video id="camera" muted playsinline hidden></video><button id="scan" type="button">Включить камеру</button><p id="feedback" role="status"></p>

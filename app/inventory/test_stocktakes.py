@@ -95,6 +95,10 @@ class StocktakeTests(TestCase):
             at, {"operation": "lookup", "ticket": ticket, "number": f"П-{self.j.pk}"}
         )
         self.assertContains(lookup, "Подтвердить физическое наличие")
+        lookup = self.client.post(
+            at, {"operation": "lookup", "ticket": ticket, "number": self.j.printed_number}
+        )
+        self.assertContains(lookup, str(self.j))
         manual = lookup.context["manual"]["ticket"]
         self.client.post(at, {"operation": "confirm", "ticket": manual})
         other = Item.objects.create(name="Ключ", place=self.q)

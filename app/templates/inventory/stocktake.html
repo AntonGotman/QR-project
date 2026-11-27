@@ -12,7 +12,7 @@
 {% else %}<p>Выберите место выше или сканируйте его этикетку.</p>{% endif %}</form>{% include "inventory/camera.html" %}
 </section>{% if selected %}<section class="sheet"><h2>Если этикетка повреждена</h2>
 <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="lookup"><input type="hidden" name="ticket" value="{{ ticket }}">
-<label>Полный номер предмета <input name="number" placeholder="П-17" required></label><button>Найти по номеру</button></form>
+<label>Полный номер предмета <input name="number" placeholder="4287510042" required></label><button>Найти по номеру</button></form>
 {% if manual %}<form method="post">{% csrf_token %}<input type="hidden" name="operation" value="confirm"><input type="hidden" name="ticket" value="{{ manual.ticket }}">
 <p>{{ manual.item }} · {{ manual.item.position }}</p><label>Примечание <input name="note" maxlength="240"></label><button>Подтвердить физическое наличие</button></form>{% endif %}</section>
 <section class="sheet"><h2>Ожидаемые предметы места</h2>{% for r in rows %}<article><p>{{ r.name }} · {{ r.status }}</p>{% if r.status == "Требует уточнения" %}<p>Наблюдения расходятся. Проверьте экземпляр на месте ещё раз.</p>{% endif %}

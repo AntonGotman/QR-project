@@ -68,7 +68,7 @@ def open_stocktake(actor_id, title, note, place_ids=None):
     baseline = [
         placement(i.pk, str(i), i.place_id, i.version)
         for i in Item.objects.filter(archived=False, holder=None, place_id__in=scope)
-        .only("pk", "name", "place_id", "version")
+        .only("pk", "name", "place_id", "version", "public_number")
         .order_by("pk")
     ]
     audit = Stocktake.objects.create(

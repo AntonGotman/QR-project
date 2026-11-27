@@ -1,5 +1,7 @@
+import secrets
+
 from django.conf import settings
-from django.db import models
+from django.db import IntegrityError, models, router, transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -31,18 +33,55 @@ class PlaceType(models.Model):
         return self.name
 
 
-class Place(models.Model):
+class NumberedObject(models.Model):
+    public_number = models.PositiveBigIntegerField(unique=True, editable=False)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def printed_number(self):
+        return f"{self.public_number:010d}"
+
+    def __str__(self):
+        if self.public_number is None:
+            return self.name
+        return f"{self.name} · ID {self.printed_number}"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding or self.public_number is not None:
+            return super().save(*args, **kwargs)
+        db = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        for attempt in range(16):
+            self.public_number = self.number_start + secrets.randbelow(5_000_000_000)
+            try:
+                with transaction.atomic(using=db):
+                    return super().save(*args, **kwargs)
+            except IntegrityError:
+                duplicate = type(self).objects.using(db).filter(public_number=self.public_number)
+                if attempt == 15 or not duplicate.exists():
+                    raise
+
+
+class Place(NumberedObject):
+    number_start = 5_000_000_000
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(name="place_number_range",
+                                   condition=Q(public_number__range=(5_000_000_000, 9_999_999_999))),
+        ]
+
     description = models.TextField("Описание", blank=True, default="")
     photo = models.BinaryField(null=True)
     name = models.CharField("Название", max_length=150)
     kind = models.ForeignKey(PlaceType, on_delete=models.PROTECT)
     is_zone = models.BooleanField("Зона сдачи администратору", default=False)
 
-    def __str__(self):
-        return f"{self.name} · М-{self.pk}"
 
+class Item(NumberedObject):
+    number_start = 0
 
-class Item(models.Model):
     class Kind(models.TextChoices):
         SINGLE = "single", "Экземпляр"
         KIT = "kit", "Комплект"
@@ -92,6 +131,8 @@ class Item(models.Model):
 
     class Meta:
         constraints = [
+            models.CheckConstraint(name="item_number_range",
+                                   condition=Q(public_number__range=(0, 4_999_999_999))),
             models.CheckConstraint(
                 name="inventory_valid_custody",
                 condition=(
@@ -100,9 +141,6 @@ class Item(models.Model):
                 ),
             )
         ]
-
-    def __str__(self):
-        return f"{self.name} · П-{self.pk}"
 
     @property
     def position(self):

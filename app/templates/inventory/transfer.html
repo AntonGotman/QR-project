@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load static %}{% block content %}<section class="sheet narrow">
 <h1>Передача</h1><p>{% include "employee_link.html" with employee=group.sender only %} → {% include "employee_link.html" with employee=group.receiver only %}</p><small>{{ group.pk }}</small>
 <p class="state">{{ group.get_state_display }}</p>{% if group.reason %}<p>{{ group.reason }}</p>{% endif %}
-<ul>{% for line in group.lines.all %}<li>{{ line.name }} · П-{{ line.item_id }}</li>{% endfor %}</ul>
+<ul>{% for line in lines %}<li>{{ line.name }} · ID {{ line.item.printed_number }}</li>{% endfor %}</ul>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}{% if group.state == "waiting" %}
 {% if live %}<p>Покажите получателю свою метку. Оставьте этот экран открытым до подтверждения.</p>
 <img src="{% url 'personal_qr' %}" width="200" height="200" alt="Метка отправителя">

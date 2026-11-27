@@ -2,6 +2,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from threading import Barrier
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -11,7 +12,7 @@ from django.urls import reverse
 from PIL import Image
 
 from accounts.models import User
-from .labels import label_url
+from .labels import label_url, parse_label
 from .models import Category, Item, Place, PlaceType, UsePeriod
 from .services import Action, Conflict, record_movement
 
@@ -192,15 +193,29 @@ class CatalogTests(TestCase):
         )
 
     def test_printed_identifiers_follow_the_selected_object(self):
-        for pk in (17, 10042, 987654321012345678):
-            item = Item.objects.create(pk=pk, name="Комплект", kind=Item.Kind.KIT)
-            place = Place.objects.create(pk=pk, name="Зона сдачи", kind=self.table, is_zone=True)
-            for entity, obj, caption in (("item", item, "ПРЕДМЕТ"), ("place", place, "МЕСТО")):
-                page = self.manager.get(reverse("label_" + entity, args=[obj.pk]))
-                self.assertContains(page, f"ID {pk}</strong>")
-                self.assertContains(page, f"<strong>{str(pk)[-4:]}</strong>")
-                self.assertContains(page, f'aria-label="{caption}"')
-                self.assertContains(page, f'src="{reverse("label_svg_" + entity, args=[pk])}"')
+        item = Item.objects.create(name="Комплект", public_number=42)
+        place = Place.objects.create(name="Зона сдачи", kind=self.table, public_number=5_000_000_042)
+        for entity, obj, caption in (("item", item, "ПРЕДМЕТ"), ("place", place, "МЕСТО")):
+            number = obj.printed_number
+            page = self.manager.get(reverse("label_" + entity, args=[obj.pk]))
+            self.assertContains(page, f"ID {number[:6]}</strong>")
+            self.assertContains(page, '<strong>0042</strong>')
+            self.assertContains(page, f'aria-label="{caption}"')
+            self.assertEqual(parse_label(label_url("catalog", number)), (entity, obj.pk))
+            self.assertEqual(parse_label(label_url(entity, obj.pk)), (entity, obj.pk))
+            for query in (number, f"ID {number}"):
+                results = self.client.get(reverse("workspace"), {"q": query})
+                self.assertEqual(len(results.context["items"]) + len(results.context["locations"]), 1)
+                self.assertContains(results, str(obj))
+
+    def test_number_allocation_retries_collision_and_preserves_number_on_edit(self):
+        with patch("inventory.models.secrets.randbelow", side_effect=[self.item.public_number, 43]):
+            item = Item.objects.create(name="Комплект")
+        item.name = "Новое название"
+        item.save()
+        self.assertEqual(Item.objects.get(pk=item.pk).printed_number, "0000000043")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Place.objects.create(public_number=item.public_number, name="Зона", kind=self.table)
 
     def test_admin_creates_kit_photo_and_edits_description(self):
         self.assertFalse(self.manager.get(reverse("new_item")).context["form"].is_bound)
@@ -375,6 +390,24 @@ class SimultaneousCheckoutTests(TransactionTestCase):
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             return list(pool.map(checkout, actors, commands))
+
+    def test_simultaneous_catalog_creations_get_distinct_numbers(self):
+        barrier = Barrier(2)
+        kind_id = self.item.place.kind_id
+
+        def create(entity):
+            try:
+                barrier.wait(timeout=8)
+                if entity == "item":
+                    return Item.objects.create(name="Дрель").printed_number
+                return Place.objects.create(name="Полка", kind_id=kind_id).printed_number
+            finally:
+                connections["default"].close()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            numbers = list(pool.map(create, ("item", "place")))
+        self.assertEqual(len(set(numbers)), 2)
+        self.assertTrue(all(len(number) == 10 for number in numbers))
 
     def test_k08_two_connections_one_holder(self):
         result = self.run_pair(

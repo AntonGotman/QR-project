@@ -98,7 +98,8 @@ def detail(request, pk):
     return render(
         request,
         "inventory/transfer.html",
-        {"group": group, "live": live, "error": error},
+        {"group": group, "lines": group.lines.select_related("item").defer("item__photo"),
+         "live": live, "error": error},
     )
 
 

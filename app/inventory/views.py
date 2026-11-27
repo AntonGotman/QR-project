@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from accounts.administration import manager_only
 from accounts.models import User
-from .labels import parse_label, qr_svg
+from .labels import parse_label, public_number, qr_svg
 from .models import Category, Event, Incident, Item, Place
 from .services import ACTIONS, Action, Conflict, available_actions, record_movement
 
@@ -58,7 +58,11 @@ def search(request):
     results = items()
     locations = Place.objects.select_related("kind").defer("photo")
     number = re.fullmatch(r"(?:(П|М)-)?([1-9][0-9]{0,17})", query.upper())
-    if number:
+    public = public_number(query)
+    if public is not None:
+        results = results.filter(public_number=public)
+        locations = locations.filter(public_number=public)
+    elif number:
         prefix, pk = number.groups()
         results = results.none() if prefix == "М" else results.filter(pk=pk)
         locations = locations.none() if prefix == "П" else locations.filter(pk=pk)
@@ -90,7 +94,7 @@ def search(request):
             "items": results.order_by("name", "pk"),
             "locations": locations.order_by("name", "pk"),
             "categories": Category.objects.order_by("name"),
-            "places": Place.objects.only("pk", "name").order_by("name"),
+            "places": Place.objects.only("pk", "name", "public_number").order_by("name"),
             "searched": bool(query or category or place or state),
             "query": query,
             "category": category,
@@ -141,9 +145,10 @@ def place_view(request, pk):
     place = get_object_or_404(Place.objects.select_related("kind"), pk=pk)
     context = {"place": place, "items": items().filter(place=place).order_by("name", "pk")}
     if request.user.can_manage:
-        # Existing catalog events identify places through their permanent М-number.
+        # Catalog events predating public numbers carry the legacy М-number.
         context["events"] = Event.objects.select_related("actor").filter(
-            Q(action__in=["Создание · Место", "Изменение · Место"], subject__endswith=f" · М-{pk}")
+            (Q(action__in=["Создание · Место", "Изменение · Место"])
+             & (Q(subject__endswith=f" · М-{pk}") | Q(subject__endswith=f" · ID {place.printed_number}")))
             | Q(before__place=pk) | Q(after__place=pk)
         )
     return render(
@@ -256,15 +261,15 @@ def label(request, entity, pk, image=False):
     if not request.user.can_manage:
         raise PermissionDenied
     if image:
-        return qr_svg(entity, pk)
+        return qr_svg("catalog", obj.printed_number)
     return render(
         request,
         "inventory/label.html",
         {
             "object": obj,
             "entity": entity,
-            "code": f"{'П' if entity == 'item' else 'М'}-{pk}",
-            "number": str(obj.pk),
+            "code": f"ID {obj.printed_number}",
+            "number": obj.printed_number,
             "type": "ПРЕДМЕТ" if entity == "item" else "МЕСТО",
             "src": reverse("label_svg_" + entity, args=[pk]),
         },
