@@ -1,4 +1,4 @@
 {% extends "base.html" %}{% load ui_language %}{% block content %}<section class="sheet"><span class="state state-neutral">{% tr "Списан" %}</span><h1>{{ item }}</h1>
 {% if scanned %}<p>{% tr "Укажите место находки и передайте предмет администратору." %}</p><a href="{% url 'problem_action' item.pk 'archived' %}?scan={{ ticket|urlencode }}">{% tr "Сообщить о находке" %}</a>{% endif %}
 {% if user.can_manage %}<p><a href="{% url 'problem_action' item.pk 'restore' %}">{% tr "Восстановить после физического приёма" %}</a></p>
-<details id="item-history" class="detail-fold"{% if request.GET.history %} open{% endif %}><summary>{% tr "История экземпляра" %}</summary>{% include "inventory/item_history.html" with hide_history_title=True %}</details>{% endif %}</section>{% endblock %}
+<section id="item-history">{% include "inventory/item_history.html" %}</section>{% endif %}</section>{% endblock %}

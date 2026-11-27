@@ -757,5 +757,11 @@
   "Push не поддерживается этим браузером или подключением.": "Push is not supported by this browser or connection.",
   "Не удалось подключить Push.": "Unable to configure push notifications.",
   "Разрешение на уведомления не получено.": "Notification permission was not granted.",
-  "Зарегистрированное место": "Registered location"
+  "Зарегистрированное место": "Registered location",
+  "Список пользователей": "Employee list",
+  "Сотрудников пока нет.": "No employees yet.",
+  "Метка отправителя": "Sender's QR code",
+  "Текущее размещение": "Current location or holder",
+  "Место назначения": "Destination",
+  "Получатель": "Recipient"
 }

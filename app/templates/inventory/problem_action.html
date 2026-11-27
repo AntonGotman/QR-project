@@ -13,10 +13,10 @@
 {% if retire %}<label>{% tr "Основание списания" %}<select name="basis"><option value="loss">{% tr "Утрата подтверждена после дополнительного поиска" %}</option><option value="repair">{% tr "Восстановление невозможно" %}</option></select></label>{% endif %}
 {% if restore %}<label>{% tr "Состояние принятого экземпляра" %}<select name="condition" required><option value="">{% tr "Выберите состояние" %}</option>{% for code,name in conditions %}<option value="{{ code }}">{{ name|ui }}</option>{% endfor %}</select></label>{% endif %}
 <label>{% if required_note %}{% tr "Основание решения" %}{% else %}{% tr "Примечание (по желанию)" %}{% endif %}<textarea name="note" maxlength="240" {% if required_note %}required{% endif %}></textarea></label>
-<button>{% tr "Продолжить" %}</button></form>
+<div class="operation-actions"><a class="button secondary" href="{% url 'item' item.pk %}">{% tr "Отмена" %}</a><button>{% tr "Продолжить" %}</button></div></form>
 {% else %}{% if place %}<p>{% tr "Место ·" %} {{ place }}</p>{% elif found %}<p>{% tr "Место обнаружения · вне зарегистрированных мест" %}</p>{% endif %}
 {% if data.note %}<p>{{ data.note }}</p>{% endif %}
 {% if retire %}<p>{% tr "При списании будут сохранены последнее размещение, держатель и история." %}</p>{% endif %}
-{% if restore %}<p>{% tr "Подтверждаю физический приём. Состояние:" %} {% for code,name in conditions %}{% if code == data.condition %}{{ name }}{% endif %}{% endfor %}.</p>{% endif %}
+{% if restore %}<p>{% tr "Подтверждаю физический приём. Состояние:" %} {% for code,name in conditions %}{% if code == data.condition %}{{ name|ui }}{% endif %}{% endfor %}.</p>{% endif %}
 <form method="post">{% csrf_token %}<div class="operation-actions"><a class="button secondary" href="{% url 'item' item.pk %}">{% tr "Отмена" %}</a><button{% if retire %} class="danger"{% endif %}>{% tr "Подтвердить" %}</button></div></form>{% endif %}
-{% if data.step == "report_scan" or data.step == "report_details" %}<a class="button secondary" href="{% url 'item' item.pk %}">{% tr "Отмена" %}</a>{% endif %}</section>{% endblock %}
+{% if data.step == "report_scan" %}<a class="button secondary" href="{% url 'item' item.pk %}">{% tr "Отмена" %}</a>{% endif %}</section>{% endblock %}

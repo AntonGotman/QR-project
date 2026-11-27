@@ -6,6 +6,6 @@
 {% else %}<p>{% tr "Наведите камеру на метку предмета" %}{% if user.can_work %} {% tr "или места" %}{% endif %}{% if user.can_manage %}{% tr ", либо на персональный QR сотрудника" %}{% endif %}.</p>{% endif %}
 {% if error %}<p class="notice" role="alert">{{ error|ui }}</p>{% endif %}
 <form id="result" method="post">{% csrf_token %}<input type="hidden" name="code"><input type="hidden" name="ticket" value="{{ ticket }}"><input type="hidden" name="expected" value="{{ expected }}"><input type="hidden" name="return_to" value="{{ return_to }}"></form>
-<h2>{% tr "Сканировать метку" %}</h2>{% include "inventory/camera.html" %}
+{% include "inventory/camera.html" %}
 <div class="scanner-links">{% if user.can_work %}<a class="button secondary" href="{% url 'workspace' %}">{% tr "Открыть поиск" %}</a>{% endif %}<a class="button secondary" href="{{ return_to }}">{% tr "Назад" %}</a></div>
 {% else %}<p>{% tr "Сканирование недоступно. Ваш статус —" %} {{ user.get_status_display|ui }}.</p>{% endif %}</section></div>{% endblock %}

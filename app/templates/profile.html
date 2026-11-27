@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load ui_language %}{% load static %}{% block title %}{% tr "Профиль" %}{% endblock %}{% block content %}
 <header class="page-heading"><h1>{% tr "Мой профиль" %}</h1></header>
 {% if user.status == "waiting" %}<section class="sheet profile-alert"><p>{% tr "Почта подтверждена. Покажите администратору персональную метку или сообщите US для активации профиля." %}</p></section>{% elif user.block_reason %}<p class="notice profile-alert">{% tr "Причина блокировки:" %} {{ user.block_reason }}</p>{% elif user.status == "active" and user.finish_required %}<p class="notice profile-alert">{% tr "Требуется завершить работу. Доступны возврат собственных предметов и предусмотренное правилами оформление находок и сдачи." %}</p>{% endif %}
-<div class="grid profile-grid"><section class="sheet label profile-qr"><h2>{% tr "Персональная метка" %}</h2><img src="{% url 'personal_qr' %}" alt="Персональный QR пользователя {{ user.us }}" width="200" height="200"><strong>US {{ user.us }}</strong><p class="muted">{% tr "Покажите метку для идентификации" %}</p></section><section class="sheet profile-facts">
+<div class="grid profile-grid"><section class="sheet label profile-qr"><h2>{% tr "Персональная метка" %}</h2><img src="{% url 'personal_qr' %}" alt="{% tr "Персональная метка" %} US {{ user.us }}" width="200" height="200"><strong>US {{ user.us }}</strong><p class="muted">{% tr "Покажите метку для идентификации" %}</p></section><section class="sheet profile-facts">
 <div class="profile-identity">
   {% include "avatar_thumbnail.html" with person=user editable=True %}
   <div class="profile-name">{% include "account_status_badge.html" with person=user only %}<h2>{{ user.full_name }}</h2></div>

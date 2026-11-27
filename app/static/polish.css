@@ -17,12 +17,13 @@ dialog.photo-viewer[open] { display:flex; flex-direction:column; }
 .photo-viewer-bar button { margin:0; min-width:44px; background:#332e48; color:white; font-size:22px; padding:5px 12px; }
 .photo-viewer-stage { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; text-align:center; }
 .photo-viewer-stage img { display:inline-block; height:auto; object-fit:contain; max-width:none; }
-.operation-confirm .operation-summary { padding:var(--space-4); background:var(--canvas); border:1px solid var(--line); border-radius:var(--radius-control); margin:var(--space-4) 0; }
+:is(.operation-confirm,.operation-result) .operation-summary { padding:var(--space-4); background:var(--canvas); border:1px solid var(--line); border-radius:var(--radius-control); margin:var(--space-4) 0; }
 .operation-summary h2 { margin:0 0 8px; font-size:18px; }
 .operation-summary p:last-child { margin:0; }
 .operation-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3); margin:var(--space-4) 0; }
 @media screen and (max-width:360px) { .operation-actions { grid-template-columns:minmax(0,1fr); } }
-.operation-actions button,.operation-actions .button { margin:0; width:100%; }
+.operation-actions button,.operation-actions .button { margin:0; width:100%; min-width:0; }
+.operation-actions button { min-height:var(--touch-size); }
 dialog:not(.qr-camera-dialog):not(.indigo-choice-dialog):not(.photo-viewer):not(.avatar-dialog) { position:fixed; inset:0; margin:auto; background:var(--surface); color:var(--ink); padding:var(--space-4); width:min(480px,calc(100% - 24px)); max-width:calc(100% - 24px); max-height:calc(100% - 24px); max-height:calc(100dvh - 24px); border:1px solid var(--line); border-radius:var(--radius); overflow:auto; overscroll-behavior:contain; }
 dialog:not(.qr-camera-dialog):not(.indigo-choice-dialog):not(.photo-viewer):not(.avatar-dialog)::backdrop { background:rgb(36 33 57 / 58%); }
 dialog:not(.qr-camera-dialog):not(.indigo-choice-dialog):not(.photo-viewer):not(.avatar-dialog) h2 { margin-top:0; }

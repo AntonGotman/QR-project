@@ -503,7 +503,8 @@ dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
   .detail-title .state { max-width:100%; }
   .profile-name .state { max-width:100%; }
   .table-scroll { max-width:100%; overflow-x:auto; }
-  .table-scroll table { min-width: min(100%, 540px); }
+  .table-scroll table { min-width: 540px; }
+  .table-scroll:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
   .operation-actions > * { min-width:0; }
   .operation-summary dl { margin:0; }
   .operation-summary dd + dt { margin-top:var(--space-3); }
@@ -533,13 +534,11 @@ dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
   .catalog-create-actions { width:100%; }
   .catalog-create-actions > .button { flex:1 1 130px; width:auto; }
   .item-row-title { flex-wrap:wrap; justify-content:flex-start; }
-  .item-row-title strong { flex:1 1 100%; font-size:15px; }
-  .item-row-title .state { max-width:100%; text-align:left; }
+  .item-row-title strong { flex:1 1 100%; font-size:calc(15px * var(--ui-font-factor, 1)); }
+  .item-row-title .state { max-width:100%; text-align:left; font-size:calc(12px * var(--ui-font-factor, 1)); }
   .row .state { overflow-wrap:anywhere; }
-  .operation-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media screen and (max-width:360px) {
-  .operation-actions { grid-template-columns:minmax(0,1fr); }
   .heading > .button { white-space:normal; }
   .catalog-results-heading h2 { flex-basis:100%; }
   .result-count { margin-left:0; }

@@ -9,5 +9,5 @@
 {% for place in places %}<label class="choice-card"><input type="checkbox" name="places" value="{{ place.pk }}"><span>{{ place }}</span></label>{% endfor %}</div>
 </fieldset><button>{% tr "Открыть сверку" %}</button></form>
 <h2>{% tr "Открытые и завершённые сверки" %}</h2><div class="sheet">{% for a in audits %}
-<p><a href="{% url 'stocktake' a.pk %}">№ {{ a.pk }} · {{ a.title }}</a> · {% if a.closed %}{% tr "Завершена" %}{% else %}{% tr "В работе" %}{% endif %}</p>
+<p><a href="{% url 'stocktake' a.pk %}">№ {{ a.pk }} · {{ a.title }}</a> · <span class="state {% if a.closed %}state-ready{% else %}state-problem{% endif %}">{% if a.closed %}{% tr "Завершена" %}{% else %}{% tr "В работе" %}{% endif %}</span></p>
 {% empty %}<p>{% tr "Сверок пока нет." %}</p>{% endfor %}</div>{% endblock %}

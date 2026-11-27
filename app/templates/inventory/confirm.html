@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load ui_language %}{% load static %}{% block title %}{% tr "Подтверждение операции" %}{% endblock %}
 {% block content %}<section class="sheet narrow operation-confirm"><h1>{{ action|ui }}</h1><p class="muted">{% tr "Проверьте данные и подтвердите операцию." %}</p><div class="operation-summary">
-<h2>{{ item }}</h2><p>{{ item.position|ui }}</p>
-{% if place %}<p>{% tr "Место назначения ·" %} <strong>{{ place }}</strong></p>{% else %}<p>{% tr "Получатель ·" %} <strong>{{ user.full_name }} (US {{ user.us }})</strong></p>{% endif %}
+<h2>{{ item }}</h2><dl><dt>{% tr "Текущее размещение" %}</dt><dd>{{ item.position|ui }}</dd></dl>
+<dl class="flow-destination">{% if place %}<dt>{% tr "Место назначения" %}</dt><dd>{{ place }}</dd>{% else %}<dt>{% tr "Получатель" %}</dt><dd>{{ user.full_name }} (US {{ user.us }})</dd>{% endif %}</dl>
 </div><form id="movement" method="post">{% csrf_token %}
 {% if need_reason %}<label for="reason">{% tr "Причина административного действия" %}</label><input id="reason" name="reason" required maxlength="240">{% endif %}
 <div class="operation-actions"><a class="button secondary" href="{% url 'item' item.pk %}">{% tr "Отмена" %}</a><button>{% tr "Подтвердить" %}</button></div></form>

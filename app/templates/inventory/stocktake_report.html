@@ -1,8 +1,8 @@
 {% load ui_language %}{% load history %}<section><h2>{% tr "Область и полнота" %}</h2><p>{{ report.scope|join:"; " }}</p><p>{{ report.note }}</p>
 <p>{% if report.incomplete %}{% tr "Неполный охват" %}{% else %}{% tr "Полный охват" %}{% endif %}</p>
 {% for label,n in report.counts.items %}<span>{{ label|ui }} · {{ n }}. </span>{% endfor %}</section>
-<h2>{% tr "Ожидаемые размещения" %}</h2><table><thead><tr><th>{% tr "Экземпляр" %}</th><th>{% tr "Ожидаемое место" %}</th><th>{% tr "Версия" %}</th><th>{% tr "Итог" %}</th></tr></thead><tbody>
-{% for r in report.rows %}<tr><td>{{ r.name }}</td><td>{{ r.expected|historical_employee }}</td><td>{{ r.version }}</td><td>{{ r.status|ui }}</td></tr>{% empty %}<tr><td colspan="4">{% tr "Ожидаемых размещений не было." %}</td></tr>{% endfor %}</tbody></table>
+<h2>{% tr "Ожидаемые размещения" %}</h2><div class="table-scroll" tabindex="0" role="region" aria-label="{% tr "Ожидаемые размещения" %}"><table><thead><tr><th>{% tr "Экземпляр" %}</th><th>{% tr "Ожидаемое место" %}</th><th>{% tr "Версия" %}</th><th>{% tr "Итог" %}</th></tr></thead><tbody>
+{% for r in report.rows %}<tr><td>{{ r.name }}</td><td>{{ r.expected|historical_employee }}</td><td>{{ r.version }}</td><td>{{ r.status|ui }}</td></tr>{% empty %}<tr><td colspan="4">{% tr "Ожидаемых размещений не было." %}</td></tr>{% endfor %}</tbody></table></div>
 {% if report.extra %}<h2>{% tr "Обнаружено сверх ведомости" %}</h2>{% for r in report.extra %}<p>{{ r.name }} · {{ r.expected|historical_employee }} · {{ r.status|ui }}</p>{% endfor %}{% endif %}
 <h2>{% tr "Протокол наблюдений и исправлений" %}</h2>{% for o in report.observations %}<article>
 <strong>№ {{ o.id }} · {{ o.name }} · {{ o.result|ui }}</strong><p>{% tr "По учёту ·" %} {{ o.expected|historical_employee }}{% tr ". Обход ·" %} {{ o.place }}{% tr ". Версия" %} {{ o.version }}.</p>

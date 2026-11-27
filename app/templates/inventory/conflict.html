@@ -1,2 +1,2 @@
-{% extends "base.html" %}{% load ui_language %}{% block content %}<section class="sheet narrow"><h1>{% tr "Операция отклонена" %}</h1>
-<p role="alert">{{ message|ui }}</p>{% if item %}<a href="{% url 'item' item.pk %}">{% tr "Открыть карточку" %}</a>{% elif audit_id %}<a href="{% url 'stocktake' audit_id %}">{% tr "Вернуться к сверке" %}</a>{% endif %}</section>{% endblock %}
+{% extends "base.html" %}{% load ui_language %}{% block content %}<section class="sheet narrow operation-result"><h1>{% tr "Операция отклонена" %}</h1>
+<p role="alert">{{ message|ui }}</p>{% if item %}<a class="button secondary" href="{% url 'item' item.pk %}">{% tr "Открыть карточку" %}</a>{% elif audit_id %}<a class="button secondary" href="{% url 'stocktake' audit_id %}">{% tr "Вернуться к сверке" %}</a>{% endif %}</section>{% endblock %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load ui_language %}{% block title %}{% tr "Сотрудники" %}{% endblock %}{% block content %}
 <div class="heading"><h1>{% tr "Сотрудники" %}</h1><a class="button" href="{% url 'scanner' %}">{% tr "Считать метку US" %}</a></div>
-<nav class="filters" aria-label="Список пользователей">
+<nav class="filters" aria-label="{% tr "Список пользователей" %}">
 <a href="{% url 'people' %}" {% if not waiting %}aria-current="page"{% endif %}>{% tr "Все сотрудники" %}</a>
 <a href="?status=waiting" {% if waiting %}aria-current="page"{% endif %}>{% tr "Ожидают подтверждения" %}</a>
 </nav>
-<div class="sheet listing">{% for person in people %}<a class="row" href="{% url 'account' person.pk %}"><span><strong>{{ person.full_name }}</strong><small>US {{ person.us }} · {{ person.username }}</small></span>{% if not waiting %}{% include "account_status_badge.html" with person=person only %}{% endif %}</a>{% empty %}<p>{% tr "Заявок на подтверждение пока нет." %}</p>{% endfor %}</div>{% endblock %}
+<div class="sheet listing">{% for person in people %}<a class="row" href="{% url 'account' person.pk %}"><span><strong>{{ person.full_name }}</strong><small>US {{ person.us }} · {{ person.username }}</small></span>{% if not waiting %}{% include "account_status_badge.html" with person=person only %}{% endif %}</a>{% empty %}<p>{% if waiting %}{% tr "Заявок на подтверждение пока нет." %}{% else %}{% tr "Сотрудников пока нет." %}{% endif %}</p>{% endfor %}</div>{% endblock %}
