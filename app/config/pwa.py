@@ -58,6 +58,26 @@ def worker(request):
     script = """
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch {}
+  const english = data.lang === 'en';
+  event.waitUntil(self.registration.showNotification(english ? 'QR Inventory' : 'QR-учёт', {
+    body: english ? 'You have new notifications.' : 'У вас новые уведомления.',
+    icon: '/app-icon/192.png', tag: 'qr-notices'
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(async windows => {
+    for (const client of windows) {
+      if (new URL(client.url).origin === self.location.origin) {
+        await client.navigate('/notices/'); return client.focus();
+      }
+    }
+    return clients.openWindow('/notices/');
+  }));
+});
 self.addEventListener('fetch', event => {
   if (event.request.mode !== 'navigate' || event.request.method !== 'GET') return;
   event.respondWith(fetch(event.request).catch(() => new Response(

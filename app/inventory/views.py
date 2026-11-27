@@ -1,4 +1,7 @@
 import re
+import csv
+from difflib import SequenceMatcher
+from hashlib import sha256
 import uuid
 from io import BytesIO
 from functools import wraps
@@ -9,6 +12,10 @@ from django.core import signing
 from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
 from django.db.models import BooleanField, Case, Count, Q, Value, When
+from django.db.models.functions import Mod
+from django.core.cache import cache
+from django.utils.dateparse import parse_date
+from config.ui_language import ui
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import Resolver404, resolve, reverse
@@ -57,7 +64,7 @@ def items():
 
 @worker_only
 def search(request):
-    query = request.GET.get("q", "").strip()
+    query = request.GET.get("q", "").strip()[:200]
     category = request.GET.get("category", "")
     place = request.GET.get("place", "")
     state = request.GET.get("state", "")
@@ -75,13 +82,13 @@ def search(request):
     if public is not None:
         results = results.filter(public_number=public)
         locations = locations.filter(public_number=public)
+    elif re.fullmatch(r"[0-9]{4}", query):
+        results = results.annotate(id_suffix=Mod("public_number", Value(10000))).filter(id_suffix=int(query))
+        locations = locations.annotate(id_suffix=Mod("public_number", Value(10000))).filter(id_suffix=int(query))
     elif number:
         prefix, pk = number.groups()
         results = results.none() if prefix == "М" else results.filter(pk=pk)
         locations = locations.none() if prefix == "П" else locations.filter(pk=pk)
-    elif query:
-        results = results.filter(name__icontains=query)
-        locations = locations.filter(name__icontains=query)
     for field, value in (("category_id", category), ("place_id", place)):
         if value:
             if not re.fullmatch(r"[1-9][0-9]{0,17}", value):
@@ -100,6 +107,27 @@ def search(request):
         return HttpResponseBadRequest("Неизвестный фильтр.")
     if not query or category or place or state:
         locations = locations.none()
+    approximate = False
+    if query and public is None and not number and not re.fullmatch(r"[0-9]{4}", query):
+        tokens = query.split()[:12]
+        exact_items, exact_places = results, locations
+        for token in tokens:
+            exact_items = exact_items.filter(Q(name__icontains=token) | Q(description__icontains=token) | Q(category__name__icontains=token))
+            exact_places = exact_places.filter(Q(name__icontains=token) | Q(description__icontains=token) | Q(kind__name__icontains=token))
+        # Bounded typo fallback only when no exact result exists.
+        if not exact_items.exists() and not exact_places.exists() and all(len(t) >= 4 for t in tokens):
+            def similar_ids(qs):
+                found = []
+                for pk, name in qs.order_by("pk").values_list("pk", "name")[:2000]:
+                    words = name.casefold().split()
+                    if all(any(SequenceMatcher(None, t.casefold(), word).ratio() >= .78 for word in words) for t in tokens):
+                        found.append(pk)
+                return found
+            results = results.filter(pk__in=similar_ids(results))
+            locations = locations.filter(pk__in=similar_ids(locations))
+            approximate = True
+        else:
+            results, locations = exact_items, exact_places
     item_page = Paginator(results.order_by(*orders[sort]), 30).get_page(request.GET.get("page"))
     location_page = Paginator(locations.order_by("name", "pk"), 30).get_page(request.GET.get("place_page"))
     params = {"q": query, "category": category, "place": place, "state": state, "sort": sort, "layout": layout}
@@ -117,6 +145,16 @@ def search(request):
             "sort": sort,
             "layout": layout,
             "filters_active": bool(category or place or state),
+            "approximate": approximate,
+            "result_count": item_page.paginator.count + location_page.paginator.count,
+            "filter_chips": [
+                {"label": label, "url": reverse("workspace") + "?" + urlencode({k: v for k,v in params.items() if k != field})}
+                for field,label in (
+                    ("category", Category.objects.filter(pk=category).values_list("name", flat=True).first() if category else ""),
+                    ("place", Place.objects.filter(pk=place).values_list("name", flat=True).first() if place else ""),
+                    ("state", {"available": "Можно получить", "busy": "У сотрудника", "unavailable": "Получение недоступно"}.get(state, "")),
+                ) if label
+            ],
             "locations": location_page.object_list,
             "categories": Category.objects.order_by("name"),
             "places": Place.objects.only("pk", "name", "public_number").order_by("name"),
@@ -190,12 +228,47 @@ def in_use(request):
 
 
 @manager_only
+@require_GET
 def journal(request):
-    return render(
-        request,
-        "inventory/journal.html",
-        {"events": Event.objects.select_related("actor").all()},
-    )
+    qs = Event.objects.select_related("actor").order_by("-created_at", "-pk")
+    params = {k: request.GET.get(k, "").strip()[:200] for k in ("q", "actor", "item", "action", "start", "end")}
+    if params["q"]:
+        qs = qs.filter(Q(subject__icontains=params["q"]) | Q(reason__icontains=params["q"]) | Q(actor__full_name__icontains=params["q"]) | Q(actor__us__icontains=params["q"]))
+    if params["actor"]:
+        qs = qs.filter(Q(actor__us__icontains=params["actor"]) | Q(actor__full_name__icontains=params["actor"]) | Q(actor__username__icontains=params["actor"]))
+    if params["item"]:
+        number = public_number(params["item"])
+        if number is not None:
+            qs = qs.filter(Q(item__public_number=number) | Q(subject__icontains=f"{number:010d}"))
+        else:
+            qs = qs.filter(subject__icontains=params["item"])
+    if params["action"]:
+        qs = qs.filter(action=params["action"])
+    for key, lookup in (("start", "created_at__date__gte"), ("end", "created_at__date__lte")):
+        if params[key]:
+            try:
+                date = parse_date(params[key])
+            except ValueError:
+                date = None
+            if date is None:
+                return HttpResponseBadRequest("Неверная дата.")
+            qs = qs.filter(**{lookup: date})
+    if request.GET.get("export") == "csv":
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="inventory-journal.csv"'
+        response["Cache-Control"] = "private, no-store"
+        response.write("\ufeff")
+        writer = csv.writer(response, delimiter=";")
+        def safe(value):
+            text = str(value or "")
+            return "'" + text if text.lstrip().startswith(("=", "+", "-", "@")) or text.startswith(("\t", "\r", "\n")) else text
+        writer.writerow([ui(x) for x in ("Дата", "Операция", "Предмет", "Сотрудник", "US", "Основание")])
+        for event in qs.iterator(chunk_size=500):
+            writer.writerow([safe(event.created_at.isoformat()), safe(ui(event.action)), safe(event.subject), safe(event.actor.full_name), safe(event.actor.us), safe(event.reason)])
+        return response
+    page = Paginator(qs, 40).get_page(request.GET.get("page"))
+    return render(request, "inventory/journal.html", {"events": page.object_list, "page": page,
+                  "filters": params, "params": urlencode(params), "actions": Event.objects.order_by("action").values_list("action", flat=True).distinct()})
 
 
 @worker_only
@@ -319,6 +392,11 @@ def thumbnail(request, pk):
     photo = Item.objects.filter(pk=pk, archived=False).values_list("photo", flat=True).first()
     if not photo:
         raise Http404
+    digest = sha256(bytes(photo)).hexdigest()
+    key = "item-thumb-v2:" + digest
+    cached = cache.get(key)
+    if cached is not None:
+        return HttpResponse(cached, content_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
     try:
         with Image.open(BytesIO(bytes(photo))) as source:
             source.thumbnail((180, 180))
@@ -326,6 +404,7 @@ def thumbnail(request, pk):
             source.convert("RGB").save(output, format="JPEG", quality=75)
     except (OSError, ValueError, UnidentifiedImageError, Image.DecompressionBombError):
         raise Http404
+    cache.set(key, output.getvalue(), 3600)
     response = HttpResponse(output.getvalue(), content_type="image/jpeg")
     response["Cache-Control"] = "private, no-store"
     return response

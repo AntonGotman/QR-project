@@ -17,7 +17,9 @@ def settings_view(request):
     choice = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME, "system")
     if choice not in ("ru", "en"):
         choice = "system"
-    return render(request, "ui_settings.html", {"language_choice": choice})
+    from .push import configuration
+    push = configuration()
+    return render(request, "ui_settings.html", {"language_choice": choice, "push_key": push["public"] if push else ""})
 
 
 @require_POST
@@ -63,3 +65,15 @@ def translations(request):
     response["Cache-Control"] = "private, no-store"
     patch_vary_headers(response, ["Cookie", "Accept-Language"])
     return response
+
+
+@require_GET
+def health(request):
+    response = HttpResponse(status=204)
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_GET
+def guide(request):
+    return render(request, "ui_guide.html")

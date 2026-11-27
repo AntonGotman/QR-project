@@ -3,19 +3,7 @@
 {% block content %}
 <h1 class="screen-only">{% tr "Печать этикетки" %}</h1>
 <p class="screen-only">{{ object.name }} · {{ code }}</p>
-<div class="paper-label paper-label--{{ entity }}">
-  <div class="paper-label__header">
-    <svg class="paper-label__badge" viewBox="0 0 80 24" role="img" aria-label="{{ type }}">
-      <rect x=".5" y=".5" width="79" height="23" rx="11.5"/>
-      <text x="40" y="17" text-anchor="middle">{{ type }}</text>
-    </svg>
-    <strong class="paper-label__id">ID {{ number|slice:":6" }}</strong>
-  </div>
-  <div class="paper-label__body">
-    <img src="{{ src }}" alt="QR {{ code }}" width="144" height="144">
-    <span class="paper-label__suffix"><strong>{{ number|slice:"-4:" }}</strong></span>
-  </div>
-</div>
+{% include "inventory/paper_label.html" %}
 <p class="screen-only">{% tr "Размер этикетки 59 × 50 мм. В окне печати выберите масштаб 100 % и отключите колонтитулы." %}</p>
 <button id="print" class="screen-only">{% tr "Распечатать" %}</button>
 <script src="{% static 'print.js' %}" defer></script>

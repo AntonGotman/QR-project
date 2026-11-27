@@ -311,3 +311,14 @@ class Observation(models.Model):
     created = models.DateTimeField(default=timezone.now)
     request_key = models.UUIDField(unique=True)
     correction = models.ForeignKey(Event, null=True, on_delete=models.PROTECT)
+
+
+class PushSubscription(models.Model):
+    # Bound to an authenticated session, so logout or expiry revokes delivery.
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    session_key = models.CharField(max_length=40)
+    endpoint_hash = models.CharField(max_length=64, unique=True)
+    subscription = models.JSONField()
+    language = models.CharField(max_length=2, default="ru")
+    last_notice_id = models.PositiveBigIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)

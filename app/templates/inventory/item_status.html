@@ -1,0 +1,7 @@
+{% load ui_language %}
+      {% if obj.missing %}<span class="state state-problem">{% tr "Не найден" %}</span>
+      {% elif obj.technical == 'broken' %}<span class="state state-blocked">{% tr "Неисправен" %}</span>
+      {% elif obj.technical == 'check' %}<span class="state state-problem">{% tr "На проверке" %}</span>
+      {% elif obj.holder_id %}<span class="state">{% tr "В работе" %}</span>
+      {% elif obj.place_id %}<span class="state state-ready">{% tr "Доступен" %}</span>
+      {% else %}<span class="state state-neutral">{% tr "Не размещён" %}</span>{% endif %}

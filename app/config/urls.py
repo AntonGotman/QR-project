@@ -1,8 +1,11 @@
 from accounts import administration, views
 from django.urls import include, path
-from . import pwa, preferences
+from . import pwa, preferences, push
 
 urlpatterns = [
+    path("settings/push/", push.subscription_view, name="ui_push"),
+    path("health/", preferences.health, name="ui_health"),
+    path("guide/", preferences.guide, name="ui_guide"),
     path("settings/", preferences.settings_view, name="ui_settings"),
     path("settings/language/", preferences.language, name="ui_language"),
     path("settings/translations.js", preferences.translations, name="ui_translations"),

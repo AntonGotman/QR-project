@@ -451,3 +451,38 @@ dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
   .avatar-editor .avatar-actions > button { flex:1 1 auto; }
   dialog.avatar-dialog { max-height:calc(100dvh - 16px); }
 }
+
+/* Indigo 1.7: compact cards, advanced catalog, batch tools and journal. */
+.detail-title { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.detail-title h1 { margin:0; }
+.detail-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; color:var(--muted); font-size:13px; }
+.icon-tool { min-height:36px; min-width:36px; display:inline-grid; place-items:center; padding:7px; margin:0; }
+.icon-tool[data-favorite][aria-pressed="true"] svg { fill:currentColor; }
+.copy-status { color:var(--success); font-size:12px; }
+.detail-fold { margin:12px 0 0; padding-top:12px; }
+.detail-fold summary { cursor:pointer; font-weight:650; color:var(--brand); }
+.detail-fold .button { margin-top:8px; }
+.catalog-create-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.filter-chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+.filter-chips a { background:var(--soft); color:var(--brand); padding:5px 10px; border-radius:999px; text-decoration:none; font-size:13px; }
+.result-count { margin-left:auto; }
+.journal-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:10px; margin-bottom:16px; }
+.journal-actions { grid-column:1/-1; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.journal-actions button { margin:0; }
+.favorite-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+.favorite-row a { min-width:0; overflow-wrap:anywhere; }
+.connection-state { display:flex; align-items:center; gap:8px; background:var(--warning); color:var(--ink); border:1px solid var(--line); padding:10px 12px; border-radius:8px; margin-bottom:14px; font-size:13px; }
+.connection-state svg { flex:none; }
+.batch-labels { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start; }
+@media print { .batch-labels { display:block; } .batch-labels .paper-label { break-after:page; } .batch-labels .paper-label:last-child { break-after:auto; } .connection-state { display:none!important; } }
+@media screen {
+  :root[data-ui-scale="large"] { --ui-font-factor:1.12; }
+  :root[data-ui-scale="larger"] { --ui-font-factor:1.24; }
+  :root[data-ui-scale="large"],:root[data-ui-scale="larger"] { font-size:calc(16px * var(--ui-font-factor)); }
+  :root:is([data-ui-scale="large"],[data-ui-scale="larger"]) main :is(label,small,dt,.muted,.state) { font-size:calc(13px * var(--ui-font-factor)); }
+  :root:is([data-ui-scale="large"],[data-ui-scale="larger"]) :is(.app-nav a,main .button,main button:not(.qr-camera-dialog *),.choice-trigger,.choice-option) { font-size:calc(14px * var(--ui-font-factor)); }
+  :root:is([data-ui-scale="large"],[data-ui-scale="larger"]) main :is(input:not([type=hidden]),select,textarea) { font-size:calc(16px * var(--ui-font-factor)); }
+}
+
+@page qr-batch { size:59mm 50mm; margin:0; }
+@media print { .batch-labels .paper-label { page:qr-batch; } }

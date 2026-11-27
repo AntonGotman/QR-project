@@ -29,7 +29,7 @@ function primeSound() {
 reader.addEventListener("pointerdown", primeSound, { passive: true });
 reader.addEventListener("keydown", primeSound);
 function signalRead() {
-  try { navigator.vibrate?.(60); } catch {}
+  try { if (localStorage.getItem("qr-scan-vibration") !== "off") navigator.vibrate?.(60); } catch {}
   if (!soundEnabled || audioContext?.state !== "running") return;
   try {
     const oscillator = audioContext.createOscillator();

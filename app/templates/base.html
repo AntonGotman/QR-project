@@ -13,6 +13,8 @@
 <script src="{% static 'theme.js' %}"></script>
 <script defer src="{% static 'preferences.js' %}"></script>
 <script defer src="{% static 'polish.js' %}"></script>
+<script defer src="{% static 'extras.js' %}"></script>
+<script defer src="{% static 'push.js' %}"></script>
 <script defer src="{% static 'choices.js' %}"></script>
 {% if user.is_authenticated %}<script defer src="{% static 'navigation.js' %}"></script>{% endif %}
 </head>
@@ -61,6 +63,7 @@
 </header>
 {% if user.status == "active" %}<aside id="notice-popup" aria-live="polite" aria-label="{% tr "Новые уведомления" %}"></aside><script type="module" src="{% static 'notices.js' %}"></script>{% endif %}
 <main id="main-content" tabindex="-1" data-page="{{ request.resolver_match.url_name }}">
+<div id="connection-state" class="connection-state" data-url="{% url 'ui_health' %}" role="status" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M3 9a14 14 0 0 1 4-2.3M12 6a14 14 0 0 1 9 3M12 20h.01"/></svg><span>{% tr "Нет связи с сервером. Операции не сохраняются без подтверждения." %}</span></div>
 {% for message in messages %}<p role="status" class="notice">{% if user.is_authenticated %}{{ message|ui }}{% else %}{% live_text message %}{% endif %}</p>{% endfor %}
 {% block content %}{% endblock %}
 </main>

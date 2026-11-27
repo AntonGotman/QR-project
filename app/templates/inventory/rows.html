@@ -7,12 +7,7 @@
   </span>{% endif %}
   <span class="item-row-details">
     <span class="item-row-title"><strong aria-label="{{ obj }}">{{ obj.name }}</strong>
-      {% if obj.missing %}<span class="state state-problem">{% tr "Не найден" %}</span>
-      {% elif obj.technical == 'broken' %}<span class="state state-blocked">{% tr "Неисправен" %}</span>
-      {% elif obj.technical == 'check' %}<span class="state state-problem">{% tr "На проверке" %}</span>
-      {% elif obj.holder_id %}<span class="state">{% tr "В работе" %}</span>
-      {% elif obj.place_id %}<span class="state state-ready">{% tr "Доступен" %}</span>
-      {% else %}<span class="state state-neutral">{% tr "Не размещён" %}</span>{% endif %}
+      {% include "inventory/item_status.html" %}
     </span>
     <small>ID {{ obj.printed_number }}</small>
     {% if not hide_position %}{% if obj.holder_id or obj.place_id or obj.missing or obj.technical != 'ready' %}<small>{{ obj.position|ui }}</small>{% endif %}{% endif %}

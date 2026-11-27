@@ -1,4 +1,4 @@
-{% load ui_language %}<h2>{% tr "История экземпляра" %}</h2>
+{% load ui_language %}{% if not hide_history_title %}<h2>{% tr "История экземпляра" %}</h2>{% endif %}
 <nav class="filters" aria-label="{% tr "История экземпляра" %}">
 <a href="?history=all{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}">{% tr "Все записи" %}</a>
 <a href="?history=incidents{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}">{% tr "Расхождения и находки" %}</a>

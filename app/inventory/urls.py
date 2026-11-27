@@ -1,6 +1,8 @@
 from django.urls import path
 from . import (
     catalog,
+    batches,
+    extras,
     notice_views,
     problem_views,
     stocktake_views,
@@ -11,6 +13,10 @@ from . import (
 urlpatterns = [
     path("q/catalog/<str:pk>/", views.external, name="external_catalog"),
     path("workspace/", views.search, name="workspace"),
+    path("workspace/favorites/", extras.favorites, name="favorites"),
+    path("directory/items/batch/", batches.create, name="batch_create"),
+    path("directory/items/import/", batches.import_items, name="batch_import"),
+    path("labels/batch/<uuid:key>/", batches.print_batch, name="batch_labels"),
     path("workspace/recent/", views.recent_items, name="recent_items"),
     path("overview/", views.overview, name="overview"),
     path("my-items/", views.mine, name="mine"),

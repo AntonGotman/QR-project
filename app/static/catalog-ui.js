@@ -20,7 +20,7 @@
       else url.searchParams.set("layout", value);
       history.replaceState(history.state, "", url);
       window.dispatchEvent(new Event("catalog-location-change"));
-      document.querySelectorAll(".pagination a").forEach(link => {
+      document.querySelectorAll(".pagination a, .filter-chips a").forEach(link => {
         const target = new URL(link.href); target.searchParams.set("layout", value); link.href = target.href;
       });
     } catch {}

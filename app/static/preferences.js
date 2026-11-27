@@ -6,6 +6,11 @@
       try { localStorage.setItem("qr-scan-sound", sound.checked ? "on" : "off"); } catch {}
     });
   }
+  const vibration = document.getElementById("ui-vibration");
+  if (vibration) {
+    try { vibration.checked = localStorage.getItem("qr-scan-vibration") !== "off"; } catch {}
+    vibration.addEventListener("change", () => { try { localStorage.setItem("qr-scan-vibration", vibration.checked ? "on" : "off"); } catch {} });
+  }
   const guestSwitch = document.getElementById("auth-language");
   if (guestSwitch) {
     const form = guestSwitch.form;

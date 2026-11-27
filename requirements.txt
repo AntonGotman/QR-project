@@ -7,3 +7,5 @@ zxing-cpp==3.2.0.post1
 WeasyPrint==68.1
 gunicorn==23.0.0
 whitenoise==6.9.0
+openpyxl==3.1.5
+pywebpush==2.5.0

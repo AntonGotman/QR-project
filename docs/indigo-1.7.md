@@ -1,0 +1,7 @@
+# Indigo 1.7
+
+- Catalog: full ID, four-digit suffix, all query words in any order, descriptions; typo fallback scans at most 2,000 names per entity after filters and only if no exact result. Favorites are local to each browser/account, with only record keys stored.
+- Batch: administrator only, 1–100 unplaced items; each has an independent number and creation event. A signed request key prevents duplicate submissions. Import XLSX with provided template, 100 items max, existing category names only. No movement is recorded by import. Batch labels retain 59 × 50 mm format; check print settings before printing.
+- Journal: filters, 40 events per page, CSV export (UTF-8 BOM, semicolon, spreadsheet formula protection).
+- Web Push: optional. Set server-only environment variables QR_PUSH_PUBLIC_KEY (base64url uncompressed P-256 public key), QR_PUSH_PRIVATE_KEY (VAPID private key or path), QR_PUSH_CONTACT (mailto: or HTTPS contact). Run Django migrate, use HTTPS and a supported browser, then opt in in Settings. Schedule `python manage.py deliver_push` periodically in the same application environment; run only one instance at a time. The command sends generic notifications only, checks session validity and active access, and drops expired subscriptions. No push delivery is enabled merely by updating the code. Existing in-app polling remains active. Do not put VAPID private keys in source control. The migration adds only a subscription table.
+- New dependencies: openpyxl and pywebpush. Rebuild the application image and run migrations before testing.
