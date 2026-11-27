@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% block title %}{{ item }}{% endblock %}
 {% block content %}
-<header class="page-heading"><a class="back-link" href="{% if user.can_work %}{% url 'workspace' %}{% else %}{% url 'mine' %}{% endif %}">← {% if user.can_work %}Каталог{% else %}Мои предметы{% endif %}</a>
-<h1>{{ item }}</h1></header>
+<header class="page-heading"><a class="back-link" {% if user.can_work %}data-catalog-link{% endif %} href="{% if user.can_work %}{% url 'workspace' %}{% else %}{% url 'mine' %}{% endif %}">← {% if user.can_work %}Каталог{% else %}Мои предметы{% endif %}</a>
+<h1 data-recent-item="{{ item.pk }}">{{ item }}</h1></header>
 <div class="grid item-grid"><section class="sheet item-data">
-{% if has_photo and user.can_work %}<div class="media-photo"><img class="photo" src="{% url 'picture' item.pk %}" alt="{{ item.name }}"></div>{% endif %}
+{% if has_photo and user.can_work %}<button type="button" class="media-photo photo-open" aria-label="Увеличить фото {{ item.name }}"><img class="photo" src="{% url 'picture' item.pk %}" alt="{{ item.name }}"><span class="photo-enlarge">↗ Увеличить</span></button>{% endif %}
 <span class="state">{{ item.get_kind_display }}</span>
 <dl class="card-facts">
 {% if item.category %}<dt>Категория</dt><dd>{{ item.category }}</dd>{% endif %}

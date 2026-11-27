@@ -11,7 +11,7 @@
 <details><summary>Удалить профиль</summary><form method="post">{% csrf_token %}
 <p>Вход будет закрыт навсегда. История операций сохранится. Восстановить профиль невозможно.</p>
 <label>Для подтверждения введите US сотрудника <input name="confirm_us" inputmode="numeric" pattern="[0-9]{8}" required></label>
-<button name="action" value="delete">Удалить профиль навсегда</button></form></details>{% endif %}
+<button class="danger" name="action" value="delete">Удалить профиль навсегда</button></form></details>{% endif %}
 {% if not person.is_superuser %}
 {% if person.status != "active" %}<form method="post">{% csrf_token %}<button name="action" value="activate">Активировать профиль</button></form>
 {% else %}<button type="button" class="secondary" data-dialog="deactivate-dialog">Деактивировать</button>
@@ -21,7 +21,7 @@
 <form method="post">{% csrf_token %}<button name="action" value="deactivate">Подтвердить деактивацию</button> <button type="button" class="secondary" data-close>Отмена</button></form></dialog>
 <form method="post">{% csrf_token %}{% if person.is_staff %}<button class="secondary" name="action" value="demote">Снять права администратора</button>{% else %}<button class="secondary" name="action" value="promote">Назначить администратором</button>{% endif %}</form>{% endif %}
 {% if person.status != "blocked" %}<button class="danger" data-dialog="block-dialog" type="button">Заблокировать профиль</button>
-<dialog id="block-dialog" aria-labelledby="block-title"><h2 id="block-title">Блокировка профиля</h2><p>{{ person.full_name }} · US {{ person.us }}</p><form method="post">{% csrf_token %}{% include "access_consequences.html" %}<label for="reason">Причина блокировки</label><input id="reason" name="reason" maxlength="240" required><button name="action" value="block">Заблокировать</button> <button type="button" class="secondary" data-close>Отмена</button></form></dialog>
+<dialog id="block-dialog" aria-labelledby="block-title"><h2 id="block-title">Блокировка профиля</h2><p>{{ person.full_name }} · US {{ person.us }}</p><form method="post">{% csrf_token %}{% include "access_consequences.html" %}<label for="reason">Причина блокировки</label><input id="reason" name="reason" maxlength="240" required><button class="danger" name="action" value="block">Заблокировать</button> <button type="button" class="secondary" data-close>Отмена</button></form></dialog>
 <script defer src="{% static 'block-dialog.js' %}"></script>{% endif %}
 {% endif %}
 {% if not person.is_superuser or user == person %}<form method="post">{% csrf_token %}<button class="secondary" name="action" value="reset">Отправить ссылку для восстановления</button></form>{% endif %}

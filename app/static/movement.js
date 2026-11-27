@@ -6,6 +6,8 @@ form.addEventListener("submit", async event => {
   event.preventDefault();
   if (button.disabled) return;
   button.disabled = true;
+  button.classList.add("is-loading");
+  button.setAttribute("aria-busy", "true");
   statusText.textContent = "Сохраняем операцию…";
   try {
     const response = await fetch(location.href, {
@@ -25,4 +27,6 @@ form.addEventListener("submit", async event => {
     statusText.textContent = "Ответ не получен. Проверьте результат или повторите подтверждение этой же операции.";
   }
   button.disabled = false;
+  button.classList.remove("is-loading");
+  button.removeAttribute("aria-busy");
 });

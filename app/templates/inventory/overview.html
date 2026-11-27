@@ -9,7 +9,7 @@
   <a class="sheet overview-metric" href="{% url 'people' %}"><span class="metric-label">Сотрудники</span><strong>{{ counts.employees }}</strong><small>Без удалённых профилей</small></a>
   <a class="sheet overview-metric metric-warning" href="{% url 'people' %}?status=waiting"><span class="metric-label">Ожидают активации</span><strong>{{ counts.waiting }}</strong><small>Требуется подтверждение</small></a>
 </div>
-<section class="sheet overview-recent"><div class="heading"><h2>Последние операции</h2><a href="{% url 'journal' %}">Весь журнал</a></div>
+<section class="sheet overview-quick"><h2>Быстрые действия</h2><div class="quick-actions"><a class="button" href="{% url 'new_item' %}">Создать предмет</a><a class="button secondary" href="{% url 'new_place' %}">Создать место</a><a class="button secondary" href="{% url 'stocktakes' %}">Инвентаризация</a><a class="button secondary" href="{% url 'people' %}?status=waiting">Активировать сотрудников</a></div></section><section class="sheet overview-recent"><div class="heading"><h2>Последние операции</h2><a href="{% url 'journal' %}">Весь журнал</a></div>
 {% for event in recent_events %}<article class="overview-event">
   <div><strong>{{ event.action }}</strong><small>{{ event.subject }}</small><small>{% include "employee_link.html" with employee=event.actor only %}</small></div>
   <time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d.m.Y H:i" }}</time>

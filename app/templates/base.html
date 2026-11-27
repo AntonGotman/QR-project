@@ -4,10 +4,17 @@
 <link rel="stylesheet" href="{% static 'workshop.css' %}">
 <link rel="stylesheet" href="{% static 'indigo.css' %}">
 <link rel="stylesheet" href="{% static 'choices.css' %}">
+<link rel="stylesheet" href="{% static 'polish.css' %}">
+<link rel="manifest" href="{% url 'app_manifest' %}">
+<link rel="icon" href="{% url 'app_icon' 192 %}" type="image/png">
+<link rel="apple-touch-icon" href="{% url 'app_icon' 192 %}">
+<meta name="theme-color" content="#5548c8">
+<script src="{% static 'theme.js' %}"></script>
+<script defer src="{% static 'polish.js' %}"></script>
 {% if user.is_authenticated %}<script defer src="{% static 'choices.js' %}"></script>{% endif %}
 {% if user.is_authenticated %}<script defer src="{% static 'navigation.js' %}"></script>{% endif %}
 </head>
-<body class="{% if user.is_authenticated %}app-shell{% else %}guest-shell{% endif %}">
+<body class="{% if user.is_authenticated %}app-shell{% else %}guest-shell{% endif %}" data-account="{% if user.is_authenticated %}{{ user.pk }}{% endif %}">
 <a class="skip-link" href="#main-content">Перейти к содержимому</a>
 <header class="bar app-header">
   <div class="brand-row">
@@ -16,7 +23,7 @@
     <button type="button" id="menu-toggle" class="menu-toggle secondary" aria-expanded="false" aria-controls="app-nav">
       <svg class="menu-open-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
       <svg class="menu-close-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-      <span class="menu-open-label">Меню</span><span class="menu-close-label">Свернуть</span>
+      <span class="menu-open-label">Меню</span><span class="menu-close-label">Свернуть</span><span class="unread-count" id="menu-unread" hidden></span>
     </button>
     {% endif %}
   </div>
@@ -27,10 +34,10 @@
     <p class="nav-heading">Рабочее пространство</p>
     <a class="nav-scanner" href="{% url 'scanner' %}" {% if request.resolver_match.url_name == 'scanner' %}aria-current="page"{% endif %}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M4 12h16"/></svg><span>{% if user.finish_required %}Сканер для возврата{% else %}Сканер{% endif %}</span></a>
     {% if user.can_work %}
-      <a href="{% url 'workspace' %}" {% if request.resolver_match.url_name == 'workspace' %}aria-current="page"{% endif %}><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Поиск / каталог</span></a>
+      <a data-catalog-link href="{% url 'workspace' %}" {% if request.resolver_match.url_name == 'workspace' %}aria-current="page"{% endif %}><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>Поиск / каталог</span></a>
     {% endif %}
     <a href="{% url 'mine' %}" {% if request.resolver_match.url_name == 'mine' %}aria-current="page"{% endif %}><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8v9l9 5 9-5V8l-9-5ZM3 8l9 5 9-5M12 13v9M7.5 5.5l9 5"/></svg><span>Мои предметы</span></a>
-    <a id="inbox" data-user="{{ user.pk }}" href="{% url 'notices' %}" data-state="{% url 'notice_state' %}" data-profile="{% url 'profile' %}" data-status="{{ user.status }}" data-limited="{{ user.finish_required|yesno:'true,false' }}" {% if request.resolver_match.url_name == 'notices' %}aria-current="page"{% endif %}><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="inbox-label">Уведомления</span></a>
+    <a id="inbox" data-user="{{ user.pk }}" href="{% url 'notices' %}" data-state="{% url 'notice_state' %}" data-profile="{% url 'profile' %}" data-status="{{ user.status }}" data-limited="{{ user.finish_required|yesno:'true,false' }}" {% if request.resolver_match.url_name == 'notices' %}aria-current="page"{% endif %}><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="inbox-label">Уведомления</span><span class="unread-count" id="inbox-unread" hidden></span></a>
     {% if user.can_work %}<a href="{% url 'transfers' %}" {% if request.resolver_match.url_name == 'transfers' or request.resolver_match.url_name == 'transfer' or request.resolver_match.url_name == 'transfer_start' %}aria-current="page"{% endif %}><svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg><span>Передачи</span></a>{% endif %}
     {% endif %}
     {% if user.can_manage %}
@@ -50,7 +57,7 @@
   {% endif %}
 </header>
 {% if user.status == "active" %}<aside id="notice-popup" aria-live="polite" aria-label="Новые уведомления"></aside><script type="module" src="{% static 'notices.js' %}"></script>{% endif %}
-<main id="main-content" tabindex="-1">
+<main id="main-content" tabindex="-1" data-page="{{ request.resolver_match.url_name }}">
 {% for message in messages %}<p role="status" class="notice">{{ message }}</p>{% endfor %}
 {% block content %}{% endblock %}
 </main></body></html>

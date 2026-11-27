@@ -36,7 +36,13 @@ async function refresh() {
       location.replace(inbox.dataset.profile);
       return;
     }
-    (inbox.querySelector("#inbox-label") || inbox).textContent = state.unread ? "Уведомления (" + state.unread + ")" : "Уведомления";
+    for (const id of ["menu-unread", "inbox-unread"]) {
+      const badge = document.getElementById(id);
+      if (!badge) continue;
+      badge.hidden = !state.unread;
+      badge.textContent = state.unread > 99 ? "99+" : String(state.unread);
+      badge.setAttribute("aria-label", "Непрочитанных: " + state.unread);
+    }
     for (const notice of state.notices) {
       show(notice);
       last = notice.id;

@@ -1,7 +1,11 @@
 from accounts import administration, views
 from django.urls import include, path
+from . import pwa
 
 urlpatterns = [
+    path("manifest.webmanifest", pwa.manifest, name="app_manifest"),
+    path("app-icon/<int:size>.png", pwa.icon, name="app_icon"),
+    path("service-worker.js", pwa.worker, name="app_worker"),
     path("", views.profile, name="profile"),
     path("login/", views.sign_in, name="login"),
     path("logout/", views.sign_out, name="logout"),

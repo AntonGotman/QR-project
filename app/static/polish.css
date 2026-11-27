@@ -1,0 +1,61 @@
+/* Shared finishing layer. No changes to camera geometry or print labels. */
+[hidden] { display: none !important; }
+.unread-count { display:inline-flex; align-items:center; justify-content:center; min-width:21px; height:21px; border-radius:99px; padding:0 5px; background:#c34b43; color:white; font-size:11px; font-weight:700; flex:none; }
+.app-nav .unread-count { margin-left:auto; }
+.password-wrap { display:block; position:relative; }
+.password-wrap input:not([type=hidden]) { padding-right:48px; }
+.password-wrap .password-toggle { position:absolute; right:4px; top:50%; transform:translateY(-50%); width:40px; height:40px; min-height:0; margin:0; padding:0; background:transparent; color:var(--muted); display:grid; place-items:center; }
+button.is-loading { cursor:wait; }
+button.is-loading::after { content:""; display:inline-block; vertical-align:middle; width:14px; height:14px; margin-left:8px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:ui-spin .75s linear infinite; }
+@keyframes ui-spin { to { transform:rotate(360deg); } }
+.photo-open.media-photo { position:relative; width:100%; display:grid; padding:0; background:var(--canvas); color:var(--brand); border:0; margin:0 0 12px; cursor:zoom-in; }
+.photo-enlarge { position:absolute; right:8px; bottom:8px; background:var(--surface); color:var(--brand); padding:6px 10px; border-radius:7px; font-size:12px; }
+dialog.photo-viewer { position:fixed; inset:0; margin:auto; width:min(100%,1000px); height:100%; height:100dvh; max-width:100%; max-height:100%; padding:0; border:0; background:#171522; color:white; }
+dialog.photo-viewer[open] { display:flex; flex-direction:column; }
+.photo-viewer::backdrop { background:#171522e8; }
+.photo-viewer-bar { display:flex; justify-content:flex-end; gap:8px; padding:12px; flex:none; }
+.photo-viewer-bar button { margin:0; min-width:44px; background:#332e48; color:white; font-size:22px; padding:5px 12px; }
+.photo-viewer-stage { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; text-align:center; }
+.photo-viewer-stage img { display:inline-block; height:auto; object-fit:contain; max-width:none; }
+.operation-confirm .operation-summary { padding:15px; background:var(--canvas); border:1px solid var(--line); border-radius:10px; margin:14px 0; }
+.operation-summary h2 { margin:0 0 8px; font-size:18px; }
+.operation-summary p:last-child { margin:0; }
+.operation-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0; }
+.operation-actions button,.operation-actions .button { margin:0; width:100%; }
+dialog:not(.qr-camera-dialog):not(.indigo-choice-dialog):not(.photo-viewer) { background:var(--surface); color:var(--ink); padding:20px; width:min(480px,calc(100% - 24px)); }
+dialog:not(.qr-camera-dialog):not(.indigo-choice-dialog):not(.photo-viewer) h2 { margin-top:0; }
+main [role="alert"]:not(.auth-alert):not(.choice-validation) { border-radius:8px; padding:10px 12px; background:var(--danger-soft); color:var(--danger); }
+.pagination { display:flex; justify-content:center; align-items:center; gap:12px; margin:14px 0; flex-wrap:wrap; }
+.pagination span { color:var(--muted); font-size:14px; }
+.recent-items,.overview-quick { margin-top:18px; }
+.recent-items .heading h2,.overview-quick h2 { margin:0 0 8px; }
+.quick-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:8px; }
+.profile-preferences { margin-top:18px; border-top:1px solid var(--line); }
+.profile-preferences h3 { margin:14px 0 8px; }
+.profile-preferences button { margin:10px 0; width:100%; }
+#notice-popup article { animation:ui-notice-in .22s ease-out; }
+@keyframes ui-notice-in { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:none; } }
+@keyframes ui-page-in { from { opacity:.75; } to { opacity:1; } }
+@media screen and (prefers-reduced-motion:no-preference) { main { animation:ui-page-in .18s ease-out; } }
+@media (prefers-reduced-motion:reduce) { button.is-loading::after,#notice-popup article { animation:none; } }
+@media screen {
+  :root[data-theme="dark"] { color-scheme:dark; --brand:#a99aff; --brand-hover:#8877e7; --soft:#332d50; --canvas:#171522; --surface:#242133; --ink:#f5f4fa; --muted:#c0b9d4; --line:#423c54; --field-line:#746c87; --danger:#ffb2ac; --danger-soft:#442a2e; --warning:#45351f; --success:#83d7a2; --success-soft:#203f31; background:var(--canvas); color:var(--ink); }
+  :root[data-theme="dark"] button:where(:not(.secondary):not(.choice-trigger):not(.choice-option):not(.choice-close):not(.password-toggle):not(.qr-camera-dialog button):not(.catalog-layout-switch button):not(.photo-open):not(.photo-viewer button):not(.danger)),
+  :root[data-theme="dark"] .button:not(.secondary),
+  :root[data-theme="dark"] .app-nav a.nav-scanner { background:#6554d9; color:white; }
+  :root[data-theme="dark"] .app-nav a.nav-scanner:hover,:root[data-theme="dark"] .app-nav a.nav-scanner[aria-current="page"] { background:#5142bf; color:white; }
+  :root[data-theme="dark"] button.danger,:root[data-theme="dark"] .profile-session .logout-button { background:#a63e37; color:white; }
+  :root[data-theme="dark"] .state-problem { color:#ffd28a; }
+  :root[data-theme="dark"] .state-blocked { background:var(--danger-soft); color:var(--danger); }
+  :root[data-theme="dark"] .catalog-layout-switch { background:var(--surface); }
+  :root[data-theme="dark"] .overview-metric.metric-warning strong { color:#ffd28a; }
+  :root[data-theme="dark"] .account-form .field-errors,:root[data-theme="dark"] .auth-alert,:root[data-theme="dark"] .auth-alert .errorlist { background:var(--danger-soft); color:var(--danger); }
+  :root[data-theme="dark"] .account-field input[aria-invalid="true"],:root[data-theme="dark"] .choice-trigger[aria-invalid="true"] { background:var(--danger-soft); }
+  :root[data-theme="dark"] .qr-reader #scan { background:#6554d9; color:white; }
+  :root[data-theme="dark"] .qr-reader #choose-photo { background:var(--soft); color:var(--brand); }
+  :root[data-theme="dark"] .profile-qr img,:root[data-theme="dark"] .transfer-qr img,:root[data-theme="dark"] .employee-label img { background:white; }
+}
+@media print { .profile-preferences,.photo-enlarge,.password-toggle,.unread-count { display:none !important; } }
+
+.form-submitting button[type="submit"],.form-submitting button:not([type]) { pointer-events:none; cursor:wait; }
+@media screen { :root[data-theme="dark"] .notice { color:#f5dfb5; } :root[data-theme="dark"] .errorlist { color:var(--danger); } :root[data-theme="dark"] .sheet { background:var(--surface); } }

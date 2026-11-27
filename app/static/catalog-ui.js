@@ -19,6 +19,10 @@
       if (value === "list") url.searchParams.delete("layout");
       else url.searchParams.set("layout", value);
       history.replaceState(history.state, "", url);
+      window.dispatchEvent(new Event("catalog-location-change"));
+      document.querySelectorAll(".pagination a").forEach(link => {
+        const target = new URL(link.href); target.searchParams.set("layout", value); link.href = target.href;
+      });
     } catch {}
   }
   buttons.forEach(button => button.addEventListener("click", () => selectLayout(button.dataset.layout)));

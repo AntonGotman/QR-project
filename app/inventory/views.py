@@ -6,6 +6,7 @@ from urllib.parse import urlencode, urlsplit
 
 from django.contrib.auth.decorators import login_required
 from django.core import signing
+from django.core.paginator import Paginator
 from django.core.exceptions import PermissionDenied
 from django.db.models import BooleanField, Case, Count, Q, Value, When
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
@@ -99,15 +100,24 @@ def search(request):
         return HttpResponseBadRequest("Неизвестный фильтр.")
     if not query or category or place or state:
         locations = locations.none()
+    item_page = Paginator(results.order_by(*orders[sort]), 30).get_page(request.GET.get("page"))
+    location_page = Paginator(locations.order_by("name", "pk"), 30).get_page(request.GET.get("place_page"))
+    params = {"q": query, "category": category, "place": place, "state": state, "sort": sort, "layout": layout}
+    catalog_params = urlencode({**params, "place_page": location_page.number})
+    location_params = urlencode({**params, "page": item_page.number})
     return render(
         request,
         "inventory/search.html",
         {
-            "items": results.order_by(*orders[sort]),
+            "items": item_page.object_list,
+            "item_page": item_page,
+            "location_page": location_page,
+            "catalog_params": catalog_params,
+            "location_params": location_params,
             "sort": sort,
             "layout": layout,
             "filters_active": bool(category or place or state),
-            "locations": locations.order_by("name", "pk"),
+            "locations": location_page.object_list,
             "categories": Category.objects.order_by("name"),
             "places": Place.objects.only("pk", "name", "public_number").order_by("name"),
             "searched": bool(query or category or place or state),
@@ -117,6 +127,20 @@ def search(request):
             "state": state,
         },
     )
+
+
+@worker_only
+@require_GET
+def recent_items(request):
+    ids = request.GET.get("ids", "").split(",")[:8]
+    ids = list(dict.fromkeys(int(value) for value in ids if re.fullmatch(r"[1-9][0-9]{0,17}", value)))
+    records = Item.objects.filter(pk__in=ids, archived=False).only("pk", "name", "public_number").in_bulk()
+    response = JsonResponse([
+        {"label": str(records[pk]), "url": reverse("item", args=[pk])}
+        for pk in ids if pk in records
+    ], safe=False)
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 @manager_only

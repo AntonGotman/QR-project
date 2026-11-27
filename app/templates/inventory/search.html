@@ -35,7 +35,10 @@
 </section>
 {% else %}{% if items %}
 {% if searched and locations %}<h3>Предметы</h3>{% endif %}{% include "inventory/rows.html" with catalog_layout=layout %}{% endif %}
+{% if item_page.has_other_pages %}<nav class="pagination" aria-label="Страницы предметов">{% if item_page.has_previous %}<a class="button secondary" href="?{{ catalog_params }}&page={{ item_page.previous_page_number }}">← Назад</a>{% endif %}<span>{{ item_page.number }} / {{ item_page.paginator.num_pages }}</span>{% if item_page.has_next %}<a class="button secondary" href="?{{ catalog_params }}&page={{ item_page.next_page_number }}">Далее →</a>{% endif %}</nav>{% endif %}
 {% if locations %}<h2>Места</h2><div class="sheet listing">{% for p in locations %}<a class="row" href="{% url 'place' p.pk %}">{{ p }} <small>{{ p.kind }}</small></a>{% endfor %}</div>{% endif %}
 {% endif %}
+{% if location_page.has_other_pages %}<nav class="pagination" aria-label="Страницы мест">{% if location_page.has_previous %}<a class="button secondary" href="?{{ location_params }}&place_page={{ location_page.previous_page_number }}">← Назад</a>{% endif %}<span>{{ location_page.number }} / {{ location_page.paginator.num_pages }}</span>{% if location_page.has_next %}<a class="button secondary" href="?{{ location_params }}&place_page={{ location_page.next_page_number }}">Далее →</a>{% endif %}</nav>{% endif %}
+<section id="recent-items" class="sheet recent-items" data-url="{% url 'recent_items' %}" hidden><div class="heading"><h2>Недавно просмотренные</h2><button type="button" class="secondary" id="recent-clear">Очистить</button></div><div id="recent-list"></div></section>
 <script defer src="{% static 'catalog-ui.js' %}"></script>
 {% endblock %}

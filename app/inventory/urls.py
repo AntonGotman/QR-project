@@ -11,6 +11,7 @@ from . import (
 urlpatterns = [
     path("q/catalog/<str:pk>/", views.external, name="external_catalog"),
     path("workspace/", views.search, name="workspace"),
+    path("workspace/recent/", views.recent_items, name="recent_items"),
     path("overview/", views.overview, name="overview"),
     path("my-items/", views.mine, name="mine"),
     path("scanner/", views.scanner, name="scanner"),

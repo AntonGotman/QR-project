@@ -15,6 +15,7 @@
 <dt>Права</dt><dd>{% if user.is_staff %}Администратор{% else %}Сотрудник{% endif %}</dd></dl>
 {% if user.status == "active" and user.finish_required %}<h3>Действующие требования</h3>
 {% for demand in demands %}<article><strong>№ {{ demand.pk }} · {% include "employee_link.html" with employee=demand.sender only %}</strong><p>{{ demand.created_at|date:"d.m.Y H:i T" }}{% if demand.text %} · {{ demand.text }}{% endif %}</p>{% if demand.acknowledged_at %}<p>Отмечено выполненным</p>{% else %}<form method="post" action="{% url 'acknowledge' demand.pk %}">{% csrf_token %}<button>Выполнено</button></form>{% endif %}</article>{% endfor %}{% endif %}
+<section class="profile-preferences"><h3>Настройки интерфейса</h3><label>Тема оформления <select id="ui-theme" data-native-select><option value="light">Светлая</option><option value="dark">Тёмная</option><option value="system">Как в системе</option></select></label><button type="button" id="install-app" class="secondary" hidden>Установить QR-учёт</button><p class="muted" id="install-hint">Для установки используйте меню браузера «Добавить на главный экран» или «Установить приложение».</p></section>
 <div class="profile-session">
   {% if user.status == "active" and user.finish_required %}<a class="button" href="{% url 'scanner' %}">Сканер для возврата или сдачи</a><a href="{% url 'mine' %}">Мои предметы</a>
   {% endif %}

@@ -2,4 +2,4 @@
 <h1>Итог сверки № {{ audit.pk }}</h1>{% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
 {% include "inventory/stocktake_report.html" %}
 {% if not audit.closed %}<form method="post" class="sheet">{% csrf_token %}<input type="hidden" name="digest" value="{{ digest }}">
-{% if report.incomplete %}<label><input type="checkbox" name="partial" value="yes" required> Подтверждаю завершение с неполным охватом</label>{% endif %}<button>Завершить сверку</button></form>{% endif %}{% endblock %}
+{% if report.incomplete %}<label><input type="checkbox" name="partial" value="yes" required> Подтверждаю завершение с неполным охватом</label>{% endif %}<div class="operation-actions"><a class="button secondary" href="{% url 'stocktake' audit.pk %}">Отмена</a><button>Завершить сверку</button></div></form>{% endif %}{% endblock %}
