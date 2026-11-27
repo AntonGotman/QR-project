@@ -444,3 +444,10 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
   .nav-scroll-locked .bottom-nav { pointer-events: none; }
 }
 @media print { .bottom-nav { display: none !important; } }
+
+/* One status per card, next to the identity rather than in two headings. */
+.profile-name { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; flex:1; min-width:0; }
+.profile-name h2 { margin:0; }
+.profile-identity:first-child { margin-top:0; }
+.account-access-heading { align-items:center; }
+.account-access-heading h2 { margin:0; }

@@ -15,7 +15,7 @@
       {% else %}<span class="state state-neutral">{% tr "Не размещён" %}</span>{% endif %}
     </span>
     <small>ID {{ obj.printed_number }}</small>
-    <small>{{ obj.position|ui }}</small>
+    {% if not hide_position %}{% if obj.holder_id or obj.place_id or obj.missing or obj.technical != 'ready' %}<small>{{ obj.position|ui }}</small>{% endif %}{% endif %}
     <small>{{ obj.get_kind_display|ui }}{% if obj.category_id %} · {{ obj.category.name }}{% endif %}</small>
     {% if obj.missing and obj.technical != 'ready' %}<small>{{ obj.get_technical_display|ui }}</small>{% endif %}
     {% if show_timer %}<small>{% tr "В работе с" %} {{ obj.period.started_at|date:"d.m.Y H:i T" }} · {{ obj.period.duration }}</small>{% endif %}

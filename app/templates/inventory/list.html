@@ -1,3 +1,3 @@
 {% extends "base.html" %}{% load ui_language %}{% block title %}{{ title|ui }}{% endblock %}
 {% block content %}<h1>{{ title|ui }}</h1>{% if not show_timer and user.can_work %}<nav class="filters"><a href="{% url 'transfer_start' %}">{% tr "Передать" %}</a><a href="{% url 'transfers' %}">{% tr "Входящие и исходящие передачи" %}</a></nav>{% endif %}{% if show_timer %}<p>{% tr "Сначала показаны самые длительные периоды использования." %}</p>{% endif %}
-{% include "inventory/rows.html" %}{% endblock %}
+{% if show_timer %}{% include "inventory/rows.html" %}{% else %}{% include "inventory/rows.html" with hide_position=True %}{% endif %}{% endblock %}

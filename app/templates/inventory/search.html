@@ -1,7 +1,6 @@
 {% extends "base.html" %}{% load ui_language %}{% load static %}{% block title %}{% tr "Поиск" %}{% endblock %}
 {% block content %}
 <div class="heading"><h1>{% tr "Каталог мастерской" %}</h1>{% if user.can_manage %}<a class="button" href="{% url 'new_item' %}">{% tr "Создать предмет" %}</a>{% endif %}</div>
-<p class="muted">{% tr "Поиск предметов и мест" %}</p>
 <form class="sheet catalog-search" method="get" id="catalog-form">
   <input type="hidden" name="layout" value="{{ layout }}" id="catalog-layout">
   <div class="catalog-query">
@@ -31,7 +30,7 @@
 {% if not items and not locations %}
 <section class="sheet empty-results" role="status">
 {% if searched %}<strong>{% tr "Ничего не найдено" %}</strong><p>{% tr "Измените запрос или сбросьте фильтры." %}</p>
-{% else %}<strong>{% tr "Каталог пока пуст" %}</strong><p>{% tr "В каталоге пока нет предметов." %}</p>{% endif %}
+{% else %}<strong>{% tr "Каталог пока пуст" %}</strong>{% endif %}
 </section>
 {% else %}{% if items %}
 {% if searched and locations %}<h3>{% tr "Предметы" %}</h3>{% endif %}{% include "inventory/rows.html" with catalog_layout=layout %}{% endif %}

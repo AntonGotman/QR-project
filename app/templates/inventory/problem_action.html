@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load ui_language %}{% block content %}<section class="sheet narrow operation-confirm">
-<h1>{{ title|ui }}</h1><div class="operation-summary"><h2>{{ item }}</h2><p>{{ item.position|ui }} · {{ item.get_technical_display|ui }}</p></div>
+<h1>{{ title|ui }}</h1><div class="operation-summary"><h2>{{ item }}</h2><p>{% if not found or not item.holder_id or data.step != "report_details" %}{{ item.position|ui }} · {% endif %}{{ item.get_technical_display|ui }}</p></div>
 {% if error %}<p role="alert" class="notice">{{ error|ui }}</p>{% endif %}
 {% if data.step == "report_scan" %}
 <p>{% if data.action == "fault" or data.action == "zone_found" %}{% tr "Принесите предмет администратору и сканируйте зону сдачи." %}{% elif found %}{% tr "Сканируйте место обнаружения." %}{% else %}{% tr "Сканируйте место размещения." %}{% endif %}</p>

@@ -105,3 +105,20 @@ class IndigoNavigationTests(TestCase):
             self.person.status = status
             self.person.save(update_fields=["status"])
             self.assertNotContains(self.client.get(reverse("profile")), 'id="bottom-nav"')
+
+    def test_profile_status_is_shown_once(self):
+        self.client.force_login(self.person)
+        for language, expected in (("ru", "Активен"), ("en", "Active")):
+            response = self.client.get(reverse("profile"), HTTP_ACCEPT_LANGUAGE=language)
+            self.assertContains(response, f'<span class="state state-ready">{expected}</span>', count=1)
+            self.assertNotContains(response, f"<p>{expected}</p>")
+
+    def test_account_qr_number_and_editable_email_not_duplicated(self):
+        self.person.is_staff = True
+        self.person.save(update_fields=["is_staff"])
+        self.client.force_login(self.person)
+        response = self.client.get(reverse("account", args=[self.person.pk]), HTTP_ACCEPT_LANGUAGE="ru")
+        self.assertContains(response, f"<strong>US {self.person.us}</strong>", count=1)
+        self.assertNotContains(response, f"<h2>Доступ · US {self.person.us}</h2>")
+        self.assertNotContains(response, f"<p>{self.person.email} ·")
+        self.assertContains(response, f'value="{self.person.email}"')

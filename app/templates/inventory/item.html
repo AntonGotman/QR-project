@@ -23,7 +23,7 @@
 {% if item.place_id and user.can_work %}<a class="button secondary" href="{% url 'problem_action' item.pk 'missing' %}">{% tr "Не найден на месте" %}</a>{% endif %}
 {% if scanned %}<a class="button secondary" href="{% url 'problem_action' item.pk 'found' %}?scan={{ ticket|urlencode }}">{% tr "Сообщить о находке" %}</a>
 {% if item.technical == 'ready' %}{% if not item.holder_id or item.holder_id == user.pk %}<a class="button secondary" href="{% url 'problem_action' item.pk 'fault' %}?scan={{ ticket|urlencode }}">{% tr "Предполагаемая неисправность" %}</a>{% endif %}{% endif %}
-{% elif user.can_work %}<a class="button secondary" href="{% url 'scanner' %}?item={{ item.pk }}">{% tr "Сканировать для сообщения о проблеме" %}</a>{% endif %}
+{% elif user.can_work and not actions %}<a class="button secondary" href="{% url 'scanner' %}?item={{ item.pk }}">{% tr "Сканировать для сообщения о проблеме" %}</a>{% endif %}
 {% for r in reports %}<p><a href="{% url 'incident' r.pk %}">{% tr "Продолжить оформление находки №" %} {{ r.pk }}</a></p>{% endfor %}
 {% if user.can_manage %}{% if item.technical != 'ready' %}<a class="button secondary" href="{% url 'problem_action' item.pk 'ready' %}">{% tr "Разрешить использование" %}</a>{% endif %}
 {% if item.technical == 'check' %}<a class="button secondary" href="{% url 'problem_action' item.pk 'broken' %}">{% tr "Признать неисправным" %}</a>{% endif %}

@@ -84,3 +84,16 @@ class IndigoCatalogOverviewTests(TestCase):
         self.manager.finish_required = True
         self.manager.save(update_fields=["finish_required"])
         self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_cards_do_not_repeat_context_or_scanner_action(self):
+        response = self.client.get(reverse("item", args=[self.ready.pk]), HTTP_ACCEPT_LANGUAGE="ru")
+        scanner_url = reverse("scanner") + f"?item={self.ready.pk}"
+        self.assertContains(response, f'href="{scanner_url}"', count=1)
+        response = self.client.get(reverse("item", args=[self.missing.pk]), HTTP_ACCEPT_LANGUAGE="ru")
+        self.assertContains(response, "Сканировать для сообщения о проблеме")
+        response = self.client.get(reverse("place", args=[self.ready.place_id]), HTTP_ACCEPT_LANGUAGE="ru")
+        self.assertNotContains(response, "Зарегистрирован в месте")
+        self.assertContains(response, self.ready.printed_number)
+        response = self.client.get(reverse("workspace"), HTTP_ACCEPT_LANGUAGE="ru")
+        self.assertContains(response, "Зарегистрирован в месте")
+        self.assertNotContains(response, "<small>Место не назначено</small>")
