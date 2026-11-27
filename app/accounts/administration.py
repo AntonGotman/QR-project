@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm
 from django.core import signing
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.http import Http404, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,7 +16,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .forms import ProfileForm
-from .models import AuditEvent, User
+from .models import Avatar, AuditEvent, User
 from .services import deliver, digest
 from .views import form_page
 
@@ -116,10 +117,17 @@ def account(request, pk):
                         )
                         messages.success(request, "Профиль сохранён.")
                         return redirect("account", pk=pk)
-        elif action in ("activate", "block", "promote", "demote", "reset"):
+        elif action in ("activate", "deactivate", "block", "promote", "demote", "reset"):
             if action == "activate":
                 subject.status = User.Status.ACTIVE
                 subject.block_reason = ""
+            elif action == "deactivate":
+                if subject.status != User.Status.ACTIVE:
+                    return HttpResponseBadRequest("Деактивировать можно только активный профиль.")
+                from inventory.transfers import cancel_for_user
+
+                cancel_for_user(subject.pk, "Профиль участника деактивирован.")
+                subject.status = User.Status.WAITING
             elif action == "block":
                 reason = request.POST.get("reason", "").strip()
                 if not reason or len(reason) > 240:
@@ -151,7 +159,18 @@ def account(request, pk):
             return redirect("account", pk=pk)
         else:
             return HttpResponseBadRequest("Неизвестное действие.")
-    return render(request, "account.html", {"person": subject, "form": form})
+    from inventory.models import Transfer
+
+    pending = Transfer.objects.filter(
+        Q(sender=subject) | Q(receiver=subject), state=Transfer.State.WAITING
+    ).select_related("sender", "receiver")
+    return render(request, "account.html", {
+        "person": subject,
+        "form": form,
+        "pending_transfers": pending,
+        "has_avatar": Avatar.objects.filter(user=subject).exists(),
+    })
+
 
 
 @never_cache
@@ -211,3 +230,13 @@ def link(request, kind):
         link_step=True,
         token=request.POST.get("token", ""),
     )
+
+@manager_only
+@never_cache
+def employee_label(request, pk, image=False):
+    person = get_object_or_404(User, pk=pk)
+    if image:
+        from inventory.labels import qr_svg
+
+        return qr_svg("us", person.pk)
+    return render(request, "employee_label.html", {"person": person})

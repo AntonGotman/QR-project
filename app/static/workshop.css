@@ -329,3 +329,10 @@ select[multiple] { min-height: 6em; }
 }
 #notice-popup button { margin-left: .8rem; }
 @media print { #notice-popup { display: none; } }
+
+.avatar { width: 7rem; height: 7rem; object-fit: cover; border-radius: 50%; }
+.employee-label { display: grid; justify-items: center; width: fit-content; padding: .75rem; background: white; color: black; gap: .4rem; }
+.employee-label img { width: 42mm; height: 42mm; }
+.employee-label strong { font-size: 1.35rem; }
+dialog[aria-labelledby] { width: min(30rem, 90vw); border: 1px solid #84988f; border-radius: .75rem; padding: 1.5rem; }
+dialog[aria-labelledby]::backdrop { background: rgb(17 40 32 / 55%); }

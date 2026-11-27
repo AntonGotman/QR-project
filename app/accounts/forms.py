@@ -143,3 +143,13 @@ class CodeForm(forms.Form):
             attrs={"inputmode": "numeric", "autocomplete": "one-time-code"}
         ),
     )
+
+
+class AvatarForm(forms.Form):
+    picture = forms.FileField(label="Фото профиля", help_text="JPEG, PNG или WebP, до 5 МБ.",
+                              widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}))
+
+    def clean_picture(self):
+        from config.images import jpeg_image
+
+        return jpeg_image(self.cleaned_data["picture"])

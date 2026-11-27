@@ -1,7 +1,5 @@
-from io import BytesIO
-
 from django import forms
-from PIL import Image, ImageOps, UnidentifiedImageError
+from config.images import jpeg_image
 
 from .models import Category, Item, Place, PlaceType
 from .services import category_ids
@@ -22,24 +20,7 @@ class PhotoForm(forms.ModelForm):
         file = self.cleaned_data.get("picture")
         if not file:
             return None
-        if file.size > 5 * 1024 * 1024:
-            raise forms.ValidationError("Максимальный размер файла — 5 МБ.")
-        try:
-            with Image.open(file, formats=["JPEG", "PNG", "WEBP"]) as image:
-                if image.width * image.height > 16_000_000:
-                    raise forms.ValidationError("Разрешение фотографии слишком велико.")
-                image.thumbnail((1024, 1024))
-                clean = ImageOps.exif_transpose(image).convert("RGB")
-                result = BytesIO()
-                clean.save(result, format="JPEG", quality=85)
-                return result.getvalue()
-        except (
-            UnidentifiedImageError,
-            OSError,
-            ValueError,
-            Image.DecompressionBombError,
-        ):
-            raise forms.ValidationError("Не удалось прочитать фотографию.")
+        return jpeg_image(file)
 
 
 class PlaceForm(PhotoForm):

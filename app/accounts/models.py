@@ -32,6 +32,11 @@ class User(AbstractUser):
         return self.can_work and self.is_staff
 
 
+class Avatar(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
+    image = models.BinaryField()
+
+
 class Registration(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     username = models.CharField(max_length=150)

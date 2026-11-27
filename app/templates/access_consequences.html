@@ -1,0 +1,4 @@
+<p>За сотрудником останутся закреплены</p>
+<ul>{% for object in person.held_items.all %}<li><a href="{% url 'item' object.pk %}">{{ object }}</a></li>{% empty %}<li>Закреплений нет.</li>{% endfor %}</ul>
+<p>Ожидающие передачи будут отменены</p>
+<ul>{% for transfer in pending_transfers %}<li>{{ transfer.sender.full_name }} → {{ transfer.receiver.full_name }} · {{ transfer.pk }}</li>{% empty %}<li>Ожидающих передач нет.</li>{% endfor %}</ul>

@@ -24,7 +24,7 @@ def worker_only(view):
     @login_required
     def checked(request, *args, **kwargs):
         if not request.user.can_work:
-            raise PermissionDenied("Рабочий раздел недоступен для текущего статуса.")
+            return render(request, "restricted.html", status=403)
         return view(request, *args, **kwargs)
 
     return checked
@@ -35,7 +35,7 @@ def active_only(view):
     @login_required
     def checked(request, *args, **kwargs):
         if request.user.status != User.Status.ACTIVE:
-            raise PermissionDenied
+            return render(request, "restricted.html", status=403)
         return view(request, *args, **kwargs)
 
     return checked
@@ -279,7 +279,7 @@ def external(request, pk):
 @require_http_methods(["GET", "POST"])
 def scanner(request):
     if request.user.status != User.Status.ACTIVE:
-        return render(request, "scanner.html", status=403)
+        return render(request, "restricted.html", status=403)
     ticket = (
         request.POST.get("ticket", "")
         if request.method == "POST"

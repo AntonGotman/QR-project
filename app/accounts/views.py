@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import make_password
+from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -13,8 +14,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
-from .forms import CodeForm, LoginForm, RegistrationForm, canonical
-from .models import Registration, User
+from .forms import AvatarForm, CodeForm, LoginForm, RegistrationForm, canonical
+from .models import Avatar, Registration, User
 from .services import CODE_TTL, MAX_ATTEMPTS, allow_attempt, digest, send_code
 
 
@@ -154,7 +155,24 @@ def verify(request):
 
 
 @login_required
+@require_http_methods(["GET", "POST"])
 def profile(request):
+    form = AvatarForm()
+    if request.method == "POST":
+        with transaction.atomic():
+            owner = User.objects.select_for_update().get(pk=request.user.pk)
+            if owner.status == User.Status.BLOCKED:
+                request.user = owner
+                return render(request, "restricted.html", status=403)
+            if request.POST.get("action") == "remove_avatar":
+                Avatar.objects.filter(user=owner).delete()
+                return redirect("profile")
+            form = AvatarForm(request.POST, request.FILES)
+            if form.is_valid():
+                Avatar.objects.update_or_create(
+                    user=owner, defaults={"image": form.cleaned_data["picture"]}
+                )
+                return redirect("profile")
     demands = []
     if request.user.status == User.Status.ACTIVE and request.user.finish_required:
         demands = (
@@ -162,7 +180,11 @@ def profile(request):
             .select_related("sender")
             .order_by("created_at", "pk")
         )
-    return render(request, "profile.html", {"demands": demands})
+    return render(request, "profile.html", {
+        "demands": demands,
+        "avatar_form": form,
+        "has_avatar": Avatar.objects.filter(user=request.user).exists(),
+    })
 
 
 @login_required
@@ -173,3 +195,13 @@ def personal_qr(request):
 
 def external_us(request, pk):
     return redirect("scanner")
+
+@login_required
+@never_cache
+def avatar(request, pk):
+    if request.user.pk != pk and not request.user.can_manage:
+        return HttpResponseForbidden()
+    image = Avatar.objects.filter(user_id=pk).values_list("image", flat=True).first()
+    if image is None:
+        raise Http404
+    return HttpResponse(bytes(image), content_type="image/jpeg")

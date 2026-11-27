@@ -97,6 +97,18 @@ class AccessTests(TestCase):
         client.force_login(self.staff)
         return client
 
+    def test_blocked_owner_cannot_remove_avatar(self):
+        from .models import Avatar
+
+        person = self.enroll()
+        Avatar.objects.create(user=person, image=b"existing photo")
+        self.manager().post(reverse("account", args=[person.pk]), {
+            "action": "block", "reason": "Проверка доступа",
+        })
+        response = self.client.post(reverse("profile"), {"action": "remove_avatar"})
+        self.assertContains(response, "Проверка доступа", status_code=403)
+        self.assertTrue(Avatar.objects.filter(user=person).exists())
+
     def test_k01_repeat_code_normalized_identity_and_duplicate_post(self):
         original = self.apply()
         self.assertFalse(User.objects.filter(username="alice").exists())
@@ -194,7 +206,7 @@ class AccessTests(TestCase):
         self.assertContains(self.client.get(reverse("profile")), "Проверка профиля")
         for route in ["people", "workspace", "scanner"]:
             self.assertEqual(self.client.get(reverse(route)).status_code, 403)
-        for action in ("block", "edit", "demote", "reset"):
+        for action in ("block", "edit", "demote", "reset", "deactivate"):
             self.assertEqual(
                 manager.post(
                     reverse("account", args=[self.root.pk]), {"action": action}
@@ -202,7 +214,7 @@ class AccessTests(TestCase):
                 403,
             )
         self.assertEqual(
-            AuditEvent.objects.filter(action="protected_denied").count(), 4
+            AuditEvent.objects.filter(action="protected_denied").count(), 5
         )
         manager.post(panel, {"action": "activate"})
         manager.post(panel, {"action": "demote"})

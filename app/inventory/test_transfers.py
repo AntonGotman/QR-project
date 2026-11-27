@@ -122,6 +122,20 @@ class TransferTests(TransferSetup, TestCase):
         self.assertEqual(new.state, Transfer.State.CANCELLED)
         self.assertEqual(Item.objects.get(pk=self.items[0].pk).holder, self.a)
 
+    def test_deactivate_preserves_custody_and_cancels_transfers(self):
+        self.client.force_login(user("manager", True))
+        for person in (self.a, self.b):
+            group = self.group()
+            url = reverse("account", args=[person.pk])
+            self.assertContains(self.client.get(url), str(group.pk))
+            self.assertRedirects(self.client.post(url, {"action": "deactivate"}), url)
+            person.refresh_from_db()
+            group.refresh_from_db()
+            self.assertEqual(person.status, "waiting")
+            self.assertEqual(group.state, Transfer.State.CANCELLED)
+            self.assertEqual(Item.objects.filter(holder=self.a).count(), 2)
+            self.client.post(url, {"action": "activate"})
+
     def test_block_and_partial_failure(self):
         group = self.group()
         self.client.force_login(user("manager", True))
