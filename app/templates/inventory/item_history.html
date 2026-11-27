@@ -1,7 +1,7 @@
 {% load ui_language %}{% if not hide_history_title %}<h2>{% tr "История экземпляра" %}</h2>{% endif %}
 <nav class="filters" aria-label="{% tr "История экземпляра" %}">
-<a href="?history=all{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}">{% tr "Все записи" %}</a>
-<a href="?history=incidents{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}">{% tr "Расхождения и находки" %}</a>
-<a href="?history=technical{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}">{% tr "Технические решения и состояние" %}</a>
+<a href="?history=all{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}#item-history"{% if history == 'all' %} aria-current="page"{% endif %}>{% tr "Все записи" %}</a>
+<a href="?history=incidents{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}#item-history"{% if history == 'incidents' %} aria-current="page"{% endif %}>{% tr "Расхождения и находки" %}</a>
+<a href="?history=technical{% if scanned %}&amp;ticket={{ ticket|urlencode }}{% endif %}#item-history"{% if history == 'technical' %} aria-current="page"{% endif %}>{% tr "Технические решения и состояние" %}</a>
 </nav>
-{% include "inventory/events.html" %}
+{% include "inventory/events.html" with embedded=True %}

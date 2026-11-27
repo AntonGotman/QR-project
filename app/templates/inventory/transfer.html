@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load ui_language %}{% load static %}{% block content %}<section class="sheet narrow operation-confirm">
 <h1>{% tr "Передача" %}</h1><p>{% include "employee_link.html" with employee=group.sender only %} → {% include "employee_link.html" with employee=group.receiver only %}</p><small>{{ group.pk }}</small>
-<p class="state">{{ group.get_state_display|ui }}</p>{% if group.reason %}<p>{{ group.reason }}</p>{% endif %}
+<div class="state-row">{% include "inventory/transfer_status_badge.html" with group=group only %}</div>{% if group.reason %}<p>{{ group.reason }}</p>{% endif %}
 <div class="operation-summary"><ul>{% for line in lines %}<li>{{ line.name }} · ID {{ line.item.printed_number }}</li>{% endfor %}</ul></div>
 {% if error %}<p role="alert">{{ error|ui }}</p>{% endif %}{% if group.state == "waiting" %}
 {% if live %}<p>{% tr "Покажите получателю свою метку. Оставьте этот экран открытым до подтверждения." %}</p>

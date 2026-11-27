@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load ui_language %}{% load static %}{% block title %}{{ person.full_name }}{% endblock %}{% block content %}
 <a href="{% url 'people' %}">{% tr "← Сотрудники" %}</a><h1>{{ person.full_name }}</h1><div class="grid">
-<section class="sheet"><div class="heading account-access-heading"><h2>{% tr "Доступ" %}</h2><span class="state {% if person.status == 'blocked' %}state-blocked{% elif person.status == 'waiting' %}state-problem{% else %}state-ready{% endif %}">{{ person.get_status_display|ui }}</span></div>
+<section class="sheet"><div class="heading account-access-heading"><h2>{% tr "Доступ" %}</h2>{% include "account_status_badge.html" with person=person only %}</div>
 {% include "avatar_thumbnail.html" with editable=False %}
 <div class="employee-label"><img src="{% url 'employee_qr' person.pk %}" alt="Персональный QR {{ person.full_name }}"><strong>US {{ person.us }}</strong></div>
 <a href="{% url 'employee_label' person.pk %}">{% tr "Печать персональной метки" %}</a>

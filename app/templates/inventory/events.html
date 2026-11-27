@@ -1,5 +1,5 @@
 {% load ui_language %}{% load history %}
-<div class="sheet">{% for event in events %}<details class="event">
+<div class="{% if not embedded %}sheet {% endif %}history-events{% if embedded %} embedded{% endif %}">{% for event in events %}<details class="event">
 <summary>{% if event.action == "Создание · Карточка предмета" %}{% tr "Создан" %}{% elif event.action == "Создание · Место" %}{% tr "Место создано" %}{% else %}{{ event.action|ui }}{% endif %}{% if not item %} · {{ event.subject }}{% endif %} · <time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"d.m.Y, H:i" }}</time></summary>
 <p>{% include "employee_link.html" with employee=event.actor only %}</p>
 <dl>{% for label,old,new in event|changes %}<dt>{{ label|ui }}</dt><dd>{% if event.before %}{% if label == "Место или держатель" %}{{ old|historical_employee }}{% else %}{{ old }}{% endif %} → {% endif %}{% if label == "Место или держатель" %}{{ new|historical_employee }}{% else %}{{ new }}{% endif %}</dd>{% endfor %}</dl>

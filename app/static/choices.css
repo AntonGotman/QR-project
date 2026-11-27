@@ -10,12 +10,12 @@
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   width: 100%; min-width: 0; min-height: 46px; margin: 0; padding: 10px 12px;
   background: var(--canvas); color: var(--ink); border: 1px solid var(--field-line);
-  border-radius: 9px; text-align: left; font-size: 15px; font-weight: 500;
+  border-radius: var(--radius-control); text-align: left; font-size: 15px; font-weight: 500;
 }
 .choice-value { min-width: 0; overflow-wrap: anywhere; }
 .choice-chevron { flex: 0 0 9px; width: 9px; height: 9px; border-right: 1.8px solid var(--brand); border-bottom: 1.8px solid var(--brand); transform: translateY(-2px) rotate(45deg); margin-right: 3px; }
 .choice-trigger[aria-expanded="true"] { border-color: var(--brand); background: var(--soft); }
-.choice-trigger[aria-invalid="true"] { border-color: var(--danger); background: #fff8f7; }
+.choice-trigger[aria-invalid="true"] { border-color: var(--danger); background: var(--danger-soft); }
 .choice-validation { display: block; margin-top: 6px; background: var(--danger-soft); color: var(--danger); border-radius: 7px; padding: 8px; font-size: 13px; }
 .choice-validation[hidden], .indigo-choice-dialog [hidden] { display: none !important; }
 dialog.indigo-choice-dialog {
@@ -45,7 +45,7 @@ dialog.indigo-choice-dialog[open] { display: flex; flex-direction: column; }
 .indigo-choice-dialog .choice-option[aria-pressed="true"] { background: var(--soft); color: var(--brand); font-weight: 650; }
 .choice-check { flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: transparent; border: 1px solid var(--field-line); font-size: 13px; line-height: 1; }
 .choice-multiple .choice-check { border-radius: 5px; }
-.choice-option[aria-pressed="true"] .choice-check { background: var(--brand); border-color: var(--brand); color: white; }
+.choice-option[aria-pressed="true"] .choice-check { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 @media (hover: hover) { .indigo-choice-dialog .choice-option:not(:disabled):hover { background: var(--soft); color: var(--brand); } }
 .choice-option-group { color: var(--muted); font-size: 11px; font-weight: 650; text-transform: uppercase; margin: 8px 12px 3px; }
 .choice-empty { padding: 18px 12px; text-align: center; color: var(--muted); font-size: 14px; }
@@ -80,6 +80,7 @@ dialog.indigo-choice-dialog[open] { display: flex; flex-direction: column; }
   --line: #524a68;
   --field-line: #716888;
   --brand: #b6acff;
+  --primary: #6554d9;
   --soft: #40375b;
 }
 #camera-choice .choice-control { margin-top: 4px; }

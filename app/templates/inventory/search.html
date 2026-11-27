@@ -8,7 +8,7 @@
     <button type="submit" aria-label="{% tr "Найти" %}" title="{% tr "Найти" %}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span>{% tr "Найти" %}</span></button>
   </div>
   <details class="catalog-filters" id="catalog-filters" open>
-    <summary><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="16" cy="12" r="2" fill="white"/><circle cx="10" cy="18" r="2" fill="white"/></svg>{% tr "Фильтры" %}{% if filters_active %} <span class="state">{% tr "Активны" %}</span>{% endif %}</summary>
+    <summary><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="16" cy="12" r="2" fill="white"/><circle cx="10" cy="18" r="2" fill="white"/></svg>{% tr "Фильтры" %}{% if filters_active and not filter_chips %} <span class="state">{% tr "Активны" %}</span>{% endif %}</summary>
     <div class="catalog-filter-fields">
 <label>{% tr "Категория" %}<select name="category"><option value="">{% tr "Все категории" %}</option>{% for c in categories %}<option value="{{ c.pk }}" {% if category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
 <label>{% tr "Место" %}<select name="place"><option value="">{% tr "Все места" %}</option>{% for p in places %}<option value="{{ p.pk }}" {% if place == p.pk|stringformat:"s" %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
@@ -25,7 +25,7 @@
 </form>
 {% if filter_chips %}<div class="filter-chips">{% for chip in filter_chips %}<a href="{{ chip.url }}">{{ chip.label|ui }} <span aria-hidden="true">×</span></a>{% endfor %}</div>{% endif %}
 {% if approximate and result_count %}<p class="muted">{% tr "Похожие результаты" %}</p>{% endif %}
-<header class="results-heading catalog-results-heading"><h2>{% if searched %}{% tr "Результаты поиска" %}{% else %}{% tr "Каталог" %}{% endif %}</h2><small class="result-count">{% tr "Найдено" %}: {{ result_count }}</small>
+<header class="results-heading catalog-results-heading">{% if searched %}<h2>{% tr "Результаты поиска" %}</h2>{% endif %}<small class="result-count">{% tr "Найдено" %}: {{ result_count }}</small>
 {% if items %}<div class="catalog-layout-switch" role="group" aria-label="{% tr "Вид каталога" %}">
 <button type="button" data-layout="list" aria-label="{% tr "Список" %}" title="{% tr "Список" %}" aria-pressed="{% if layout == 'list' %}true{% else %}false{% endif %}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 5h2m4 0h10M4 12h2m4 0h10M4 19h2m4 0h10"/></svg></button>
 <button type="button" data-layout="grid" aria-label="{% tr "Сетка" %}" title="{% tr "Сетка" %}" aria-pressed="{% if layout == 'grid' %}true{% else %}false{% endif %}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button></div>{% endif %}</header>

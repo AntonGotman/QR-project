@@ -1,0 +1,1 @@
+{% load ui_language %}<span class="state {% if person.status == 'active' %}state-ready{% elif person.status == 'waiting' %}state-problem{% elif person.status == 'blocked' %}state-blocked{% else %}state-neutral{% endif %}">{{ person.get_status_display|ui }}</span>

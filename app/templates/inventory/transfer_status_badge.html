@@ -1,0 +1,1 @@
+{% load ui_language %}<span class="state {% if group.state == 'done' %}state-ready{% elif group.state == 'waiting' %}state-problem{% else %}state-neutral{% endif %}">{{ group.get_state_display|ui }}</span>
