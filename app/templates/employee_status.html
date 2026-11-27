@@ -6,5 +6,5 @@
 <dt>{% tr "Должность" %}</dt><dd>{{ person.position|default:"—" }}</dd>
 <dt>{% tr "Права" %}</dt><dd>{% if person.is_staff %}{% tr "Администратор" %}{% else %}{% tr "Сотрудник" %}{% endif %}</dd></dl>
 {% if person.block_reason %}<p>{% tr "Причина блокировки:" %} {{ person.block_reason }}</p>{% endif %}
-{% if person.avatar %}<img class="avatar" src="{% url 'avatar' person.pk %}" alt="{% tr "Фото сотрудника" %}">{% endif %}
+{% if person.avatar %}{% include "avatar_thumbnail.html" with has_avatar=True editable=False %}{% include "avatar_viewer.html" with has_avatar=True editable=False %}{% endif %}
 {% endif %}</section>{% endblock %}

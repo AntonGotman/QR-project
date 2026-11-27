@@ -22,8 +22,8 @@ dialog.photo-viewer[open] { display:flex; flex-direction:column; }
 .operation-summary p:last-child { margin:0; }
 .operation-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0; }
 .operation-actions button,.operation-actions .button { margin:0; width:100%; }
-dialog:not(.qr-camera-dialog):not(.indigo-choice-dialog):not(.photo-viewer) { background:var(--surface); color:var(--ink); padding:20px; width:min(480px,calc(100% - 24px)); }
-dialog:not(.qr-camera-dialog):not(.indigo-choice-dialog):not(.photo-viewer) h2 { margin-top:0; }
+dialog:not(.qr-camera-dialog):not(.indigo-choice-dialog):not(.photo-viewer):not(.avatar-dialog) { background:var(--surface); color:var(--ink); padding:20px; width:min(480px,calc(100% - 24px)); }
+dialog:not(.qr-camera-dialog):not(.indigo-choice-dialog):not(.photo-viewer):not(.avatar-dialog) h2 { margin-top:0; }
 main [role="alert"]:not(.auth-alert):not(.choice-validation) { border-radius:8px; padding:10px 12px; background:var(--danger-soft); color:var(--danger); }
 .pagination { display:flex; justify-content:center; align-items:center; gap:12px; margin:14px 0; flex-wrap:wrap; }
 .pagination span { color:var(--muted); font-size:14px; }

@@ -417,22 +417,37 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
 .account-access-heading { align-items:center; }
 .account-access-heading h2 { margin:0; }
 
-/* A single avatar slot: the selected image replaces the saved image only in the preview. */
+/* Rounded-square thumbnail, uncropped photo in a dedicated modal. */
 .profile-avatar { flex:0 0 72px; width:72px; height:72px; }
-.profile-avatar .avatar,.avatar-placeholder { width:72px; height:72px; margin:0; border-radius:50%; }
+.profile-avatar .avatar,.avatar-placeholder { width:72px; height:72px; margin:0; border-radius:12px; }
 .profile-avatar .avatar { display:block; object-fit:cover; }
 .avatar-placeholder { display:grid; place-items:center; color:var(--brand); background:var(--soft); }
-.avatar-editor { border-bottom:1px solid var(--line); padding:0 0 14px; margin:0 0 14px; }
+button.profile-avatar.avatar-open { position:relative; display:block; min-height:72px; padding:0; margin:0; border-radius:12px; background:var(--soft); color:var(--brand); cursor:zoom-in; }
+.avatar-edit-mark { position:absolute; right:-4px; bottom:-4px; width:24px; height:24px; border-radius:8px; display:grid; place-items:center; background:#5548c8; color:white; border:2px solid var(--surface); }
+dialog.avatar-dialog { position:fixed; inset:0; margin:auto; width:min(560px,calc(100% - 24px)); max-width:calc(100% - 24px); max-height:calc(100% - 24px); max-height:calc(100dvh - 24px); border:1px solid var(--line); border-radius:16px; padding:0; background:var(--surface); color:var(--ink); overflow:auto; overscroll-behavior:contain; }
+dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
+.avatar-dialog::backdrop { background:rgb(17 15 30 / 76%); }
+.avatar-dialog-header { flex:none; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; }
+.avatar-dialog-header h2 { font-size:17px; margin:0; }
+.avatar-dialog-header button { display:grid; place-items:center; width:42px; min-height:42px; padding:0; margin:0; }
+.avatar-dialog-stage { display:grid; place-items:center; flex:0 1 auto; min-height:0; padding:0 12px; }
+.avatar-dialog-stage img { display:block; width:100%; height:auto; max-height:58vh; max-height:58dvh; object-fit:contain; border-radius:8px; }
+.avatar-empty { min-height:180px; width:100%; display:grid; place-content:center; justify-items:center; gap:10px; border-radius:10px; background:var(--canvas); color:var(--muted); }
+.avatar-empty svg { width:52px; height:52px; }
+.avatar-editor { padding:14px 16px 16px; flex:none; }
 .avatar-editor form { margin:0; }
 .avatar-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-.avatar-editor .avatar-actions button,.avatar-editor .avatar-remove { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:42px; margin:0; padding:9px 12px; }
+.avatar-editor .avatar-actions button,.avatar-editor .avatar-remove { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; margin:0; padding:9px 12px; }
 .avatar-editor .avatar-hint,.avatar-editor .avatar-pending { margin:7px 0 0; font-size:12px; }
 .avatar-editor .avatar-error { margin:8px 0 0; color:var(--danger); }
-.avatar-editor #avatar-remove { margin-top:8px; }
+.avatar-editor #avatar-remove { margin-top:10px; }
 .avatar-editor .avatar-remove { color:var(--danger); background:transparent; }
 .avatar-editor .avatar-remove:hover { background:var(--danger-soft); }
 .avatar-editor[data-ready] .avatar-native { display:none; }
 .avatar-editor[data-pending] .avatar-hint { display:none; }
+#avatar-delete-confirm { padding:12px; border-radius:10px; background:var(--danger-soft); }
+#avatar-delete-confirm p { margin:0 0 8px; }
 @media screen and (max-width:420px) {
   .avatar-editor .avatar-actions > button { flex:1 1 auto; }
+  dialog.avatar-dialog { max-height:calc(100dvh - 16px); }
 }

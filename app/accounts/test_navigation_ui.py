@@ -89,7 +89,7 @@ class IndigoNavigationTests(TestCase):
     def test_avatar_editor_is_available_only_to_permitted_users(self):
         self.client.force_login(self.person)
         response = self.client.get(reverse("profile"))
-        for control in ("avatar-current", "avatar-choose", "avatar-preview", "avatar-save", "avatar-cancel"):
+        for control in ("avatar-current", "avatar-open", "avatar-dialog", "avatar-choose", "avatar-preview", "avatar-save", "avatar-cancel"):
             self.assertContains(response, f'id="{control}"')
         self.assertContains(response, 'enctype="multipart/form-data"')
         self.person.status = User.Status.BLOCKED
@@ -114,3 +114,16 @@ class IndigoNavigationTests(TestCase):
         self.assertNotContains(response, f"<h2>Доступ · US {self.person.us}</h2>")
         self.assertNotContains(response, f"<p>{self.person.email} ·")
         self.assertContains(response, f'value="{self.person.email}"')
+
+    def test_other_employee_photo_is_read_only(self):
+        from accounts.models import Avatar
+        self.person.is_staff = True
+        self.person.save(update_fields=["is_staff"])
+        other = User.objects.create_user(username="other-avatar", email="other-avatar@example.test", status=User.Status.ACTIVE)
+        Avatar.objects.create(user=other, image=b"test")
+        self.client.force_login(self.person)
+        response = self.client.get(reverse("account", args=[other.pk]))
+        self.assertContains(response, 'id="avatar-open"')
+        self.assertContains(response, 'id="avatar-dialog"')
+        self.assertNotContains(response, 'id="avatar-upload"')
+        self.assertNotContains(response, 'id="avatar-remove"')

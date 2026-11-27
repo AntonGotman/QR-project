@@ -684,5 +684,7 @@
   "Максимальный размер файла — 5 МБ.": "Maximum file size is 5 MB.",
   "Выберите JPEG, PNG или WebP.": "Choose a JPEG, PNG or WebP image.",
   "Разрешение фотографии слишком велико.": "Image resolution is too large.",
-  "Не удалось прочитать фотографию.": "Unable to read the photo."
+  "Не удалось прочитать фотографию.": "Unable to read the photo.",
+  "Фото не установлено": "No profile photo",
+  "Удалить фотографию профиля?": "Remove your profile photo?"
 }
