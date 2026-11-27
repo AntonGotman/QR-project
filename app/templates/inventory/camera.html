@@ -25,16 +25,16 @@
     </header>
     <div class="qr-camera-stage">
       <video id="camera" muted playsinline></video>
-      <div class="qr-camera-guide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </div>
     <footer class="qr-camera-bottom">
       <p id="camera-status" role="status" aria-live="polite">Подключаем камеру…</p>
+      <p id="camera-info" hidden></p>
       <div class="qr-camera-modes" role="group" aria-label="Режим съёмки">
-        <button type="button" data-camera-mode="photo" aria-pressed="true">Фото</button>
-        <button type="button" data-camera-mode="auto" aria-pressed="false">Авто</button>
+        <button type="button" data-camera-mode="photo" aria-pressed="false">Фото</button>
+        <button type="button" data-camera-mode="auto" aria-pressed="true">Авто</button>
       </div>
       <div class="qr-shutter-row">
-        <label id="camera-choice" hidden><span>Объектив</span><select id="camera-device" aria-label="Выбрать камеру"></select></label>
+        <label id="camera-choice" hidden><span>Камера</span><select id="camera-device" aria-label="Выбрать камеру"></select></label>
         <button type="button" id="capture" class="qr-shutter" aria-label="Сделать снимок" disabled><span aria-hidden="true"></span></button>
       </div>
     </footer>

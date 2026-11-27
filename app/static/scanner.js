@@ -13,7 +13,8 @@ const photoButtons = [reader.querySelector("#choose-photo")];
 const cameraStatus = reader.querySelector("#camera-status");
 const torchLabel = reader.querySelector("#torch-label");
 const modes = [...preview.querySelectorAll("[data-camera-mode]")];
-let cameraMode = "photo";
+const cameraInfo = reader.querySelector("#camera-info");
+let cameraMode = "auto";
 const photoHint = "Наведите камеру на одну метку и нажмите кнопку съёмки.";
 function setFeedback(message) {
   if (feedback.textContent !== message) feedback.textContent = message;
@@ -35,8 +36,6 @@ let operation = null;
 let pendingPhoto = null;
 let submitted = false;
 let decoderPromise;
-let preferredCamera;
-try { preferredCamera = sessionStorage.getItem("qr-camera-device"); } catch {}
 
 function decoder() {
   if (!decoderPromise) {
@@ -119,7 +118,8 @@ function stopCamera() {
   }
   video.pause();
   video.srcObject = null;
-  start.hidden = false;
+  cameraInfo.textContent = "";
+  cameraInfo.hidden = true;
   if (preview.open) preview.close();
   preview.hidden = true;
   document.body.classList.remove("qr-camera-open");
@@ -206,6 +206,66 @@ function cameraError(error) {
   }
 }
 
+// Prefer the ordinary rear camera, not a camera remembered from a previous visit.
+// Browser camera names are not standardized. Only switch automatically when a
+// rear lens is explicitly identified as the main/standard lens.
+function mainRearLens(label = "") {
+  const name = label.toLowerCase();
+  return /back|rear|environment|задн|тылов/.test(name) &&
+    /main|primary|standard|1[.,]?0?\s*[x×]|основн|главн|wide/.test(name) &&
+    !/ultra|tele|macro|depth|front|сверх|теле|макро|фронт|\b0[.,][5-9]/.test(name);
+}
+
+function videoConstraints(deviceId) {
+  const portrait = window.matchMedia("(orientation: portrait)").matches;
+  const constraints = {
+    ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" } }),
+    width: { ideal: portrait ? 1440 : 1920 },
+    height: { ideal: portrait ? 1920 : 1440 },
+    aspectRatio: { ideal: portrait ? 3 / 4 : 4 / 3 },
+  };
+  if (navigator.mediaDevices.getSupportedConstraints?.().resizeMode) {
+    constraints.resizeMode = { ideal: "none" };
+  }
+  return constraints;
+}
+
+async function acquireCamera(session, deviceId) {
+  const request = id => navigator.mediaDevices.getUserMedia({ video: videoConstraints(id), audio: false });
+  let stream = await request(deviceId);
+  if (camera !== session) { stream.getTracks().forEach(track => track.stop()); return null; }
+  session.stream = stream;
+  if (deviceId) return stream;
+  let devices;
+  try { devices = await navigator.mediaDevices.enumerateDevices(); } catch { return stream; }
+  if (camera !== session) return null;
+  const track = stream.getVideoTracks()[0];
+  const currentId = track.getSettings().deviceId;
+  const currentLabel = devices.find(item => item.deviceId === currentId)?.label || track.label;
+  if (mainRearLens(currentLabel)) return stream;
+  const candidates = devices.filter(item => item.kind === "videoinput" && item.deviceId &&
+    item.deviceId !== currentId && mainRearLens(item.label));
+  if (candidates.length !== 1) return stream;
+  stream.getTracks().forEach(item => item.stop());
+  try { stream = await request(candidates[0].deviceId); }
+  catch (error) {
+    if (camera !== session) return null;
+    stream = await request();
+  }
+  if (camera !== session) { stream.getTracks().forEach(item => item.stop()); return null; }
+  session.stream = stream;
+  return stream;
+}
+
+function showCameraInfo(session) {
+  if (camera !== session) return;
+  const settings = session.track.getSettings();
+  const zoom = typeof settings.zoom === "number" ? " · " + Number(settings.zoom.toFixed(2)) + "×" : "";
+  const resolution = video.videoWidth && video.videoHeight ? " · " + video.videoWidth + "×" + video.videoHeight : "";
+  cameraInfo.textContent = (session.track.label || "Камера") + zoom + resolution;
+  cameraInfo.hidden = false;
+}
+
 async function openCamera(deviceId) {
   if (submitted || operation) return;
   stopCamera();
@@ -221,13 +281,8 @@ async function openCamera(deviceId) {
   try {
     preview.showModal();
     document.body.classList.add("qr-camera-open");
-    const constraints = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" } };
-    if (!deviceId && preferredCamera) constraints.advanced = [{ deviceId: { exact: preferredCamera } }];
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { ...constraints, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false,
-    });
-    if (camera !== session) { stream.getTracks().forEach(track => track.stop()); return; }
-    session.stream = stream;
+    const stream = await acquireCamera(session, deviceId);
+    if (!stream || camera !== session) return;
     const track = stream.getVideoTracks()[0];
     track.addEventListener("ended", () => {
       if (camera !== session) return;
@@ -235,8 +290,15 @@ async function openCamera(deviceId) {
       setFeedback("Камера отключилась. Подключите её снова или выберите фото.");
     });
     const capabilities = track.getCapabilities?.() || {};
-    if (capabilities.focusMode?.includes("continuous")) {
-      try { await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch {}
+    session.optics = [];
+    if (capabilities.focusMode?.includes("continuous")) session.optics.push({ focusMode: "continuous" });
+    const zoom = capabilities.zoom;
+    if (Number.isFinite(zoom?.min) && Number.isFinite(zoom?.max)) {
+      // 1x where supported; otherwise use the nearest value to 1x.
+      session.optics.push({ zoom: Math.max(zoom.min, Math.min(zoom.max, 1)) });
+    }
+    if (session.optics.length) {
+      try { await track.applyConstraints({ advanced: session.optics }); } catch {}
     }
     if (camera !== session) return;
     video.srcObject = stream;
@@ -245,10 +307,7 @@ async function openCamera(deviceId) {
     session.ready = true;
     session.track = track;
     torch.hidden = !capabilities.torch;
-    if (deviceId) {
-      preferredCamera = deviceId;
-      try { sessionStorage.setItem("qr-camera-device", deviceId); } catch {}
-    }
+    showCameraInfo(session);
     syncControls();
     setMode(cameraMode);
     autoScan(session);
@@ -267,12 +326,13 @@ torch.addEventListener("click", async () => {
   syncControls();
   const enabled = !session.torchOn;
   try {
-    await session.track.applyConstraints({ advanced: [{ torch: enabled }] });
+    await session.track.applyConstraints({ advanced: [...session.optics, { torch: enabled }] });
     if (camera !== session) return;
     session.torchOn = enabled;
     torch.setAttribute("aria-pressed", String(enabled));
     torchLabel.textContent = enabled ? "Фонарик вкл." : "Фонарик";
     torch.setAttribute("aria-label", enabled ? "Выключить фонарик" : "Включить фонарик");
+    showCameraInfo(session);
   } catch {
     if (camera === session) setFeedback("Фонарик недоступен на этой камере.");
   } finally {
@@ -391,7 +451,8 @@ function selectPhoto(buttonId, inputId) {
 }
 
 selectPhoto("#choose-photo", "#photo-file");
-start.addEventListener("click", () => { setMode("photo"); openCamera(); });
+start.addEventListener("click", () => { setMode("auto"); openCamera(); });
+video.addEventListener("resize", () => { if (camera?.ready) showCameraInfo(camera); });
 device.addEventListener("change", () => openCamera(device.value));
 function closeCamera() {
   stopCamera();
