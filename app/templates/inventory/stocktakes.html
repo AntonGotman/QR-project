@@ -5,8 +5,8 @@
 <label>Название <input name="title" maxlength="150" required></label>
 <label>Примечание <textarea name="note" maxlength="240"></textarea></label>
 <fieldset><legend>Область сверки</legend>
-<label><input type="checkbox" name="all"> Все места на момент открытия</label>
-{% for place in places %}<label><input type="checkbox" name="places" value="{{ place.pk }}"> {{ place }}</label>{% endfor %}
+<div class="choice-cards"><label class="choice-card"><input type="checkbox" name="all"><span>Все места на момент открытия</span></label>
+{% for place in places %}<label class="choice-card"><input type="checkbox" name="places" value="{{ place.pk }}"><span>{{ place }}</span></label>{% endfor %}</div>
 </fieldset><button>Открыть сверку</button></form>
 <h2>Открытые и завершённые сверки</h2><div class="sheet">{% for a in audits %}
 <p><a href="{% url 'stocktake' a.pk %}">№ {{ a.pk }} · {{ a.title }}</a> · {% if a.closed %}Завершена{% else %}В работе{% endif %}</p>

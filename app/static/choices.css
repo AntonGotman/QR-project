@@ -1,0 +1,71 @@
+/* Shared Indigo choice fields. Native form controls remain in the DOM. */
+.choice-native {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  min-height: 0 !important; padding: 0 !important; margin: 0 !important;
+  clip: rect(0,0,0,0); clip-path: inset(50%); overflow: hidden;
+  opacity: 0; pointer-events: none; white-space: nowrap;
+}
+.choice-control { display: block; min-width: 0; width: 100%; margin-top: 5px; }
+.choice-control .choice-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-width: 0; min-height: 46px; margin: 0; padding: 10px 12px;
+  background: var(--canvas); color: var(--ink); border: 1px solid var(--field-line);
+  border-radius: 9px; text-align: left; font-size: 15px; font-weight: 500;
+}
+.choice-value { min-width: 0; overflow-wrap: anywhere; }
+.choice-chevron { flex: 0 0 9px; width: 9px; height: 9px; border-right: 1.8px solid var(--brand); border-bottom: 1.8px solid var(--brand); transform: translateY(-2px) rotate(45deg); margin-right: 3px; }
+.choice-trigger[aria-expanded="true"] { border-color: var(--brand); background: var(--soft); }
+.choice-trigger[aria-invalid="true"] { border-color: var(--danger); background: #fff8f7; }
+.choice-validation { display: block; margin-top: 6px; background: var(--danger-soft); color: var(--danger); border-radius: 7px; padding: 8px; font-size: 13px; }
+.choice-validation[hidden], .indigo-choice-dialog [hidden] { display: none !important; }
+html.choice-modal-open { overflow: hidden; overscroll-behavior: none; }
+dialog.indigo-choice-dialog {
+  position: fixed; inset: auto; margin: 0; padding: 0;
+  top: var(--choice-top, 12px); left: var(--choice-left, 12px);
+  width: var(--choice-width, 320px); max-width: calc(100vw - 24px);
+  max-height: var(--choice-height, 460px); border: 1px solid var(--line);
+  border-radius: 14px; background: var(--surface); color: var(--ink);
+  overflow: hidden; box-shadow: 0 12px 40px rgb(36 33 57 / 20%);
+}
+dialog.indigo-choice-dialog[open] { display: flex; flex-direction: column; }
+dialog.indigo-choice-dialog::backdrop { background: rgb(36 33 57 / 30%); }
+.choice-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 10px; flex: none; }
+.choice-dialog-header h2 { font-size: 16px; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.indigo-choice-dialog .choice-close {
+  display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0;
+  background: var(--soft); color: var(--brand); border-radius: 9px; font-size: 24px; font-weight: 400; flex: none;
+}
+.indigo-choice-dialog input.choice-search { margin: 0 14px 10px; width: calc(100% - 28px); flex: none; }
+.choice-options { display: flex; flex-direction: column; padding: 0 8px 8px; gap: 3px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.indigo-choice-dialog .choice-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none;
+  width: 100%; min-height: 46px; padding: 10px 12px; margin: 0; border-radius: 9px;
+  color: var(--ink); background: transparent; text-align: left; font-size: 14px; font-weight: 500;
+}
+.choice-option > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.indigo-choice-dialog .choice-option[aria-pressed="true"] { background: var(--soft); color: var(--brand); font-weight: 650; }
+.choice-check { flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; color: transparent; border: 1px solid var(--field-line); font-size: 13px; line-height: 1; }
+.choice-multiple .choice-check { border-radius: 5px; }
+.choice-option[aria-pressed="true"] .choice-check { background: var(--brand); border-color: var(--brand); color: white; }
+@media (hover: hover) { .indigo-choice-dialog .choice-option:not(:disabled):hover { background: var(--soft); color: var(--brand); } }
+.choice-option-group { color: var(--muted); font-size: 11px; font-weight: 650; text-transform: uppercase; margin: 8px 12px 3px; }
+.choice-empty { padding: 18px 12px; text-align: center; color: var(--muted); font-size: 14px; }
+.choice-dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); flex: none; }
+.choice-count { color: var(--muted); font-size: 13px; }
+.choice-dialog-footer button { margin: 0; }
+.choice-cards { display: grid; gap: 8px; margin: 12px 0; }
+.choice-cards .choice-card { display: flex; align-items: center; gap: 12px; padding: 12px; min-height: 48px; margin: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); color: var(--ink); cursor: pointer; font-size: 14px; font-weight: 500; }
+.choice-card input[type=checkbox] { flex: none; width: 20px; height: 20px; margin: 0; }
+.choice-card > span { min-width: 0; overflow-wrap: anywhere; }
+.choice-card strong, .choice-card small { display: block; }
+.choice-card:has(input:checked) { background: var(--soft); border-color: var(--brand); }
+@media screen and (max-width:680px), (pointer:coarse) {
+  dialog.indigo-choice-dialog { top: auto; left: 0; right: 0; bottom: 0; margin: 0 auto; width: min(100%, 560px); max-width: 100%; max-height: 76vh; max-height: 76dvh; border-radius: 18px 18px 0 0; padding-bottom: max(10px,env(safe-area-inset-bottom)); }
+  .choice-dialog-header { padding: 16px 16px 12px; }
+  .choice-dialog-header h2 { font-size: 18px; }
+  .indigo-choice-dialog .choice-option { min-height: 50px; font-size: 15px; }
+  .choice-options { padding-inline: 12px; }
+  .choice-dialog-footer { padding-inline: 16px; }
+  .choice-dialog-footer button { min-width: 120px; }
+}
+@media print { .choice-control, .indigo-choice-dialog { display: none !important; } .choice-native { position: static !important; width: auto !important; height: auto !important; opacity: 1; clip: auto; clip-path: none; } }
