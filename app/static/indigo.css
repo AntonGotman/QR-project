@@ -290,3 +290,22 @@ dialog[aria-labelledby]:not(.qr-camera-dialog)::backdrop { background: rgb(36 33
     }
   }
 }
+
+/* Keep the page still while the mobile drawer scrolls independently. */
+@media screen and (max-width: 899px) {
+  html.nav-scroll-locked { overflow: hidden; overscroll-behavior: none; }
+  body.nav-scroll-locked {
+    position: fixed; top: var(--drawer-scroll-top, 0px); left: 0; right: 0;
+    width: 100%; overflow: hidden; overscroll-behavior: none;
+    padding-top: var(--drawer-header-height, 69px);
+  }
+  body.nav-scroll-locked .app-header {
+    position: fixed; top: 0; left: 0; right: 0; width: 100%;
+  }
+  .nav-ready .app-header .app-nav {
+    overflow-x: hidden; overflow-y: auto;
+    overscroll-behavior: none; touch-action: pan-y pinch-zoom;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-ready .app-header .nav-backdrop { touch-action: none; }
+}
