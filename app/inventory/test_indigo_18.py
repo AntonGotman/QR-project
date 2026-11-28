@@ -180,3 +180,19 @@ class IndigoWorkflowPresentationTests(TestCase):
                 self.assertContains(response, f'data-copy="{value}" data-copy-status="profile-copy-status"')
             self.assertContains(response, f'data-copy="{self.manager.us}" data-copy-status="profile-us-status"')
             self.assertContains(response, f'US {self.manager.us}')
+
+    def test_personal_label_preview_requires_login_and_uses_own_qr(self):
+        url = reverse("personal_label")
+        self.assertEqual(self.client.get(url).status_code, 302)
+        for person in (self.worker, self.manager):
+            self.client.force_login(person)
+            profile = self.client.get(reverse("profile"))
+            self.assertContains(profile, f'href="{url}"')
+            self.assertContains(profile, 'class="profile-copy-value profile-field"')
+            preview = self.client.get(url)
+            self.assertContains(preview, reverse("personal_qr"))
+            self.assertContains(preview, f"US {person.us}")
+            self.assertContains(preview, 'id="print"')
+            self.assertNotContains(preview, reverse("employee_qr", args=[person.pk]))
+        self.client.force_login(self.worker)
+        self.assertEqual(self.client.get(reverse("employee_label", args=[self.manager.pk])).status_code, 403)

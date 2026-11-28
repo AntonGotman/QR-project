@@ -20,6 +20,21 @@
     document.addEventListener("visibilitychange", check);
     check(); setInterval(check, 15000);
   }
+  const profileCopyTimers = new Map();
+  function profileCopyFeedback(button, status, success) {
+    if (!status) return;
+    if (!status.dataset.initialText) status.dataset.initialText = status.textContent;
+    const previous = profileCopyTimers.get(status);
+    if (previous) { clearTimeout(previous.timer); previous.button.removeAttribute("data-copied"); }
+    if (success) button.dataset.copied = "true";
+    status.textContent = tr(success ? "Скопировано" : "Не удалось скопировать");
+    const timer = setTimeout(() => {
+      button.removeAttribute("data-copied");
+      status.textContent = status.dataset.initialText;
+      profileCopyTimers.delete(status);
+    }, 2200);
+    profileCopyTimers.set(status, {timer, button});
+  }
   for (const button of document.querySelectorAll("[data-copy]")) {
     button.addEventListener("click", async () => {
       const profileStatus = button.dataset.copyStatus;
@@ -32,8 +47,12 @@
           field.select(); const ok = document.execCommand("copy"); field.remove(); button.focus();
           if (!ok) throw new Error("copy");
         }
-        if (status) status.textContent = tr(profileStatus ? "Скопировано" : "ID скопирован");
-      } catch { if (status) status.textContent = tr(profileStatus ? "Не удалось скопировать" : "Не удалось скопировать ID"); }
+        if (profileStatus) profileCopyFeedback(button, status, true);
+        else if (status) status.textContent = tr("ID скопирован");
+      } catch {
+        if (profileStatus) profileCopyFeedback(button, status, false);
+        else if (status) status.textContent = tr("Не удалось скопировать ID");
+      }
     });
   }
   const all = document.getElementById("transfer-all");
