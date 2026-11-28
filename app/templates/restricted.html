@@ -1,6 +1,0 @@
-{% extends "base.html" %}{% block title %}Доступ ограничен{% endblock %}
-{% block content %}<section class="sheet narrow"><h1>Доступ ограничен</h1>
-{% if user.status == "waiting" %}<p>Почта подтверждена. Для активации сообщите администратору свой US {{ user.us }}.</p>
-{% elif user.status == "blocked" %}<p>Профиль заблокирован. Причина: {{ user.block_reason }}</p>
-{% else %}<p>Действует требование завершить работу. Подробнее в профиле.</p>{% endif %}
-<a href="{% url 'profile' %}">Открыть профиль</a></section>{% endblock %}

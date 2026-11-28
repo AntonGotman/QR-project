@@ -1,7 +1,0 @@
-{% extends "base.html" %}{% block content %}<h1>Мои уведомления</h1><div class="sheet">
-{% for n in notices %}<article class="event"><h2>{{ n.get_kind_display }}</h2><small>{% include "employee_link.html" with employee=n.sender only %} · {{ n.created_at }}</small>
-{% if n.text %}<p>{{ n.text }}</p>{% endif %}
-{% if n.kind == 'finish' %}<p>{% if n.released_at %}Ограничение снято · {{ n.released_at }}{% else %}Ограничение действует до решения администратора.{% endif %}</p>{% endif %}
-{% if n.acknowledged_at %}<p>{% if n.kind == "finish" %}Отмечено выполненным{% else %}Ознакомлен{% endif %} · {{ n.acknowledged_at }}</p>
-{% else %}<form method="post" action="{% url 'acknowledge' n.pk %}">{% csrf_token %}<button>{% if n.kind == "finish" %}Выполнено{% else %}Ознакомлен{% endif %}</button></form>{% endif %}</article>
-{% empty %}<p>Уведомлений пока нет.</p>{% endfor %}</div>{% endblock %}
