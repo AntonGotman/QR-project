@@ -774,3 +774,19 @@ dialog.avatar-dialog[open] { display:flex; flex-direction:column; }
   .item-data .photo-open.media-photo { position:relative; width:100%; max-width:320px; height:auto; min-height:0; aspect-ratio:1 / 1; margin:0 auto 12px; }
   .item-data .media-photo .photo { position:absolute; inset:0; width:100%; height:100%; max-height:none; object-fit:contain; }
 }
+
+/* P0: keep the header and touch targets usable on narrow/mobile scaled screens. */
+@media screen and (max-width:899px) {
+  .nav-ready .app-header .brand-row { min-width:0; }
+  .nav-ready .app-header .brand { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+  .nav-ready .app-header .menu-toggle { flex:0 1 auto; min-width:44px; max-width:65%; }
+  .nav-ready .app-header .menu-toggle svg { flex:none; }
+  .nav-ready .app-header .menu-toggle :is(.menu-open-label,.menu-close-label) {
+    min-width:0; overflow-wrap:anywhere;
+  }
+  .nav-ready .app-header .app-nav { padding-bottom:max(20px,calc(env(safe-area-inset-bottom) + 12px)); }
+}
+@media screen and (max-width:360px) {
+  .nav-ready .app-header .brand-row { gap:8px; padding-inline:12px; }
+  .nav-ready .app-header .menu-toggle { gap:6px; padding-inline:8px; }
+}

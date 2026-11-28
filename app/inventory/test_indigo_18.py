@@ -2,13 +2,16 @@ from pathlib import Path
 import re
 
 from django.conf import settings
+from django import forms
+from django.core.exceptions import ValidationError
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils.translation import override
 
 from accounts.models import User
-from config.ui_language import ENGLISH
+from config.ui_language import ENGLISH, ui
+from inventory.templatetags.ui_language import localize_form
 from .models import Category, Item, Place, PlaceType, Transfer
 
 
@@ -21,6 +24,33 @@ class IndigoPresentationTests(SimpleTestCase):
                 missing = [key for key in pattern.findall(path.read_text(encoding="utf-8"))
                            if re.search(r"[А-Яа-яЁё]", key) and key not in ENGLISH]
                 self.assertEqual(missing, [])
+
+    def test_parameterized_form_error_is_translated_without_losing_code(self):
+        form = forms.Form({"value": "ok"})
+        form.fields["value"] = forms.CharField(
+            label="Логин", widget=forms.TextInput(attrs={"placeholder": "Логин"})
+        )
+        self.assertTrue(form.is_valid())
+        form.add_error("value", ValidationError(
+            "Правила обновлены у %(count)s предметов.",
+            params={"count": 3}, code="example",
+        ))
+        with override("en"):
+            localize_form(form)
+            self.assertEqual(list(form.errors["value"]), ["Rules updated for 3 items."])
+            self.assertEqual(form.errors.as_data()["value"][0].code, "example")
+            self.assertEqual(form.fields["value"].label, "Username")
+            self.assertEqual(form.fields["value"].widget.attrs["placeholder"], "Username")
+            # Rendering again must not interpolate parameters a second time.
+            localize_form(form)
+            self.assertEqual(list(form.errors["value"]), ["Rules updated for 3 items."])
+
+    def test_dynamic_translation_preserves_identifiers_and_names(self):
+        with override("en"):
+            self.assertEqual(ui("В работе у US 00123456"), "In use by US 00123456")
+            self.assertEqual(ui("Зарегистрирован в месте «Стол А»"), "Registered at “Стол А”")
+        with override("ru"):
+            self.assertEqual(ui("В работе у US 00123456"), "В работе у US 00123456")
 
     def test_semantic_account_and_transfer_statuses(self):
         with override("en"):

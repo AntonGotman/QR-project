@@ -26,6 +26,9 @@ def localize_form(form):
             field.label = ui(field.label)
         if field.help_text:
             field.help_text = ui(field.help_text)
+        for attr in ("placeholder", "title", "aria-label"):
+            if attr in field.widget.attrs:
+                field.widget.attrs[attr] = ui(field.widget.attrs[attr])
         if hasattr(field, "choices") and not isinstance(field, ModelChoiceField):
             def translate_choices(choices):
                 return [(key, translate_choices(label) if isinstance(label, (list, tuple)) else ui(label))
@@ -33,7 +36,17 @@ def localize_form(form):
             field.choices = translate_choices(field.choices)
     for errors in form.errors.as_data().values():
         for error in errors:
-            if hasattr(error, "message"):
+            # Django formats ValidationError.params lazily. Translate the final
+            # message first (including known dynamic patterns), preserving the
+            # code and leaving untranslated errors' parameters intact.
+            if not hasattr(error, "message"):
+                continue
+            rendered = next(iter(error))
+            translated = ui(rendered)
+            if translated != rendered:
+                error.message = translated
+                error.params = None
+            else:
                 error.message = ui(error.message)
     return ""
 
