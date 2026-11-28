@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load ui_language %}{% block content %}<section class="sheet narrow operation-result">
-{% if event %}<h1>{% tr "Операция записана" %}</h1><div class="operation-summary"><h2>{{ event.subject }}</h2><p>{{ event.action|ui }}</p><p>{{ event.before.label|ui }} → {{ event.after.label|ui }}</p></div>
+{% if event %}<div class="receipt-heading"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><h1>{% tr "Операция записана" %}</h1></div><div class="operation-summary"><h2>{{ event.subject }}</h2><p>{{ event.action|ui }}</p><div class="receipt-flow"><span>{{ event.before.label|ui }}</span><span aria-hidden="true">→</span><span>{{ event.after.label|ui }}</span></div></div>
 {% if event.reason %}<p>{{ event.reason }}</p>{% endif %}{% if event.item_id %}<a class="button secondary" href="{% url 'item' event.item_id %}">{% tr "Открыть карточку" %}</a>{% endif %}
 {% else %}<h1>{% tr "Запись пока не найдена" %}</h1><p>{% tr "Вернитесь на страницу подтверждения и повторите запрос с тем же номером." %}</p>{% endif %}
-<small class="key">{% tr "Номер операции ·" %} {{ key }}</small></section>{% endblock %}
+<small class="key receipt-key">{% tr "Номер операции ·" %} {{ key }}</small></section>{% endblock %}

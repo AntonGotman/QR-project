@@ -1,2 +1,6 @@
-{% extends "base.html" %}{% load ui_language %}{% block content %}<h1>{% tr "Архив" %}</h1><div class="sheet listing">
-{% for item in items %}<a class="row" href="{% url 'item' item.pk %}">{{ item }}</a>{% empty %}<p>{% tr "Списанных предметов нет." %}</p>{% endfor %}</div>{% endblock %}
+{% extends "base.html" %}{% load ui_language %}{% block title %}{% tr "Архив" %}{% endblock %}
+{% block content %}
+<header class="page-heading"><h1>{% tr "Архив" %}</h1></header>
+<section class="sheet archive-list listing">
+{% for item in items %}<a class="row archive-row" href="{% url 'item' item.pk %}"><span><strong>{{ item }}</strong><small>{{ item.get_kind_display|ui }}{% if item.category %} · {{ item.category }}{% endif %}</small></span><span class="state state-neutral">{% tr "Списан" %}</span></a>{% empty %}<p class="muted">{% tr "Списанных предметов нет." %}</p>{% endfor %}
+</section>{% endblock %}

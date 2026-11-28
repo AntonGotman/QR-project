@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load ui_language %}{% block content %}<section class="sheet"><span class="state state-neutral">{% tr "Списан" %}</span><h1>{{ item }}</h1>
-{% if scanned %}<p>{% tr "Укажите место находки и передайте предмет администратору." %}</p><a href="{% url 'problem_action' item.pk 'archived' %}?scan={{ ticket|urlencode }}">{% tr "Сообщить о находке" %}</a>{% endif %}
-{% if user.can_manage %}<p><a href="{% url 'problem_action' item.pk 'restore' %}">{% tr "Восстановить после физического приёма" %}</a></p>
-<section id="item-history">{% include "inventory/item_history.html" %}</section>{% endif %}</section>{% endblock %}
+{% extends "base.html" %}{% load ui_language %}{% block content %}<header class="page-heading">{% if user.can_manage %}<a class="back-link" href="{% url 'archive' %}">← {% tr "Архив" %}</a>{% endif %}<div class="detail-title"><h1>{{ item }}</h1><span class="state state-neutral">{% tr "Списан" %}</span></div></header><section class="sheet archive-detail">
+{% if scanned %}<p>{% tr "Укажите место находки и передайте предмет администратору." %}</p><a class="button" href="{% url 'problem_action' item.pk 'archived' %}?scan={{ ticket|urlencode }}">{% tr "Сообщить о находке" %}</a>{% endif %}
+{% if user.can_manage %}<div class="archive-actions"><a class="button secondary" href="{% url 'problem_action' item.pk 'restore' %}">{% tr "Восстановить после физического приёма" %}</a></div></section>
+<section class="sheet archive-history" id="item-history">{% include "inventory/item_history.html" %}</section>{% else %}</section>{% endif %}{% endblock %}
