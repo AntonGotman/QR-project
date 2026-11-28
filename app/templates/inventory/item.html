@@ -2,13 +2,13 @@
 {% block content %}
 <header class="page-heading"><a class="back-link" {% if user.can_work %}data-catalog-link{% endif %} href="{% if user.can_work %}{% url 'workspace' %}{% else %}{% url 'mine' %}{% endif %}">← {% if user.can_work %}{% tr "Каталог" %}{% else %}{% tr "Мои предметы" %}{% endif %}</a>
 <div class="detail-title"><h1 data-recent-item="{{ item.pk }}" aria-label="{{ item }}">{{ item.name }}</h1>{% include "inventory/item_status.html" with obj=item %}</div>{% include "inventory/detail_tools.html" with obj=item entity="item" %}</header>
-<div class="grid item-grid"><section class="sheet item-data record-data">
+<div class="grid item-grid"><section class="sheet item-data record-data"><dl class="card-facts record-facts custody-facts">{% if item.holder %}<dt>{% tr "Держатель" %}</dt><dd>{% include "employee_link.html" with employee=item.holder only %}</dd>
+{% else %}<dt>{% tr "Зарегистрированное место" %}</dt><dd>{% if item.place %}{% if user.can_work %}<a href="{% url 'place' item.place.pk %}">{{ item.place }}</a>{% else %}{{ item.place }}{% endif %}{% else %}{% tr "Не назначено" %}{% endif %}</dd>{% endif %}
+
+<dt>{% tr "Техническое состояние" %}</dt><dd><span class="state {% if item.technical == 'ready' %}state-ready{% elif item.technical == 'broken' %}state-blocked{% else %}state-problem{% endif %}">{{ item.get_technical_display|ui }}</span></dd></dl>
 {% if has_photo and user.can_work %}<button type="button" class="media-photo photo-open" aria-label="{% tr "Увеличить фото" %} {{ item.name }}"><img class="photo" src="{% url 'picture' item.pk %}" alt="{{ item.name }}"><span class="photo-enlarge">{% tr "↗ Увеличить" %}</span></button>{% endif %}
 <dl class="card-facts record-facts"><dt>{% tr "Вид предмета" %}</dt><dd>{{ item.get_kind_display|ui }}</dd>
 {% if item.category %}<dt>{% tr "Категория" %}</dt><dd>{{ item.category }}</dd>{% endif %}
-{% if item.holder %}<dt>{% tr "Держатель" %}</dt><dd>{% include "employee_link.html" with employee=item.holder only %}</dd>
-{% else %}<dt>{% tr "Зарегистрированное место" %}</dt><dd>{% if item.place %}{% if user.can_work %}<a href="{% url 'place' item.place.pk %}">{{ item.place }}</a>{% else %}{{ item.place }}{% endif %}{% else %}{% tr "Не назначено" %}{% endif %}</dd>{% endif %}
-{% if item.technical == 'ready' or item.missing %}<dt>{% tr "Техническое состояние" %}</dt><dd><span class="state {% if item.technical == 'ready' %}state-ready{% else %}state-problem{% endif %}">{{ item.get_technical_display|ui }}</span></dd>{% endif %}
 </dl>
 {% if item.description %}<details class="detail-fold"><summary>{% tr "Описание и состав комплекта" %}</summary>{{ item.description|linebreaks }}</details>{% endif %}
 {% if user.can_manage and item.period_id %}<p>{% tr "В работе с" %} {{ item.period.started_at|date:"d.m.Y H:i T" }} · {{ item.period.duration }}</p>{% endif %}

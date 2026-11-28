@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load ui_language %}{% block title %}{% tr "Справочники" %}{% endblock %}
-{% block content %}<h1>{% tr "Места и категории" %}</h1><div class="grid">
-<section class="sheet"><div class="heading"><h2>{% tr "Места" %}</h2><a href="{% url 'new_place' %}">{% tr "Создать место" %}</a></div>
-{% for p in places %}<a class="row" href="{% url 'place' p.pk %}">{{ p }} <small>{{ p.kind }}{% if p.is_zone %} {% tr "· Зона сдачи" %}{% endif %}</small></a>{% empty %}<p>{% tr "Нет зарегистрированных мест." %}</p>{% endfor %}</section>
-<section class="sheet"><div class="heading"><h2>{% tr "Категории" %}</h2><a href="{% url 'new_category' %}">{% tr "Создать категорию" %}</a></div>
-{% for c in categories %}<a class="row" href="{% url 'edit_category' c.pk %}"><span>{{ c }}{% if c.parent %}<small>{% tr "В категории «" %}{{ c.parent }}»</small>{% endif %}</span></a>{% empty %}<p>{% tr "Категорий пока нет." %}</p>{% endfor %}
-{% if categories %}<p><a href="{% url 'bulk_rules' %}">{% tr "Заменить правила размещения" %}</a></p>{% endif %}</section></div>{% endblock %}
+{% block content %}<header class="page-heading"><h1>{% tr "Места и категории" %}</h1></header><div class="grid">
+<section class="sheet"><div class="heading"><h2>{% tr "Места" %}</h2><a class="button secondary" href="{% url 'new_place' %}">{% tr "Создать место" %}</a></div>
+{% for p in places %}<a class="row" href="{% url 'place' p.pk %}"><span><strong>{{ p.name }}</strong><small>ID {{ p.printed_number }} · {{ p.kind }}</small></span>{% if p.is_zone %}<span class="state state-problem">{% tr "Админ-зона" %}</span>{% endif %}</a>{% empty %}<p>{% tr "Нет зарегистрированных мест." %}</p>{% endfor %}</section>
+<section class="sheet"><div class="heading"><h2>{% tr "Категории" %}</h2><a class="button secondary" href="{% url 'new_category' %}">{% tr "Создать категорию" %}</a></div>
+{% for c in categories %}<a class="row" href="{% url 'edit_category' c.pk %}"><span><strong>{{ c }}</strong>{% if c.parent %}<small class="category-parent">{% tr "В категории «" %}{{ c.parent }}»</small>{% endif %}</span></a>{% empty %}<p>{% tr "Категорий пока нет." %}</p>{% endfor %}
+{% if categories %}<p><a class="button secondary" href="{% url 'bulk_rules' %}">{% tr "Заменить правила размещения" %}</a></p>{% endif %}</section></div>{% endblock %}
