@@ -166,3 +166,17 @@ class IndigoWorkflowPresentationTests(TestCase):
         self.client.force_login(self.worker)
         self.assertEqual(self.client.get(reverse("people")).status_code, 403)
         self.assertEqual(self.client.get(reverse("avatar", args=[self.manager.pk])).status_code, 403)
+
+    def test_profile_copy_values_and_mobile_reading_order(self):
+        self.client.force_login(self.manager)
+        for language, role in (("ru", "Администратор"), ("en", "Administrator")):
+            response = self.client.get(reverse("profile"), HTTP_ACCEPT_LANGUAGE=language)
+            self.assertEqual(response.status_code, 200)
+            html = response.content.decode()
+            self.assertLess(html.index('class="sheet profile-facts"'), html.index('class="sheet label profile-qr"'))
+            self.assertContains(response, 'class="profile-qr-frame"')
+            self.assertContains(response, reverse("personal_qr"))
+            for value in (self.manager.username, self.manager.email, role):
+                self.assertContains(response, f'data-copy="{value}" data-copy-status="profile-copy-status"')
+            self.assertContains(response, f'data-copy="{self.manager.us}" data-copy-status="profile-us-status"')
+            self.assertContains(response, f'US {self.manager.us}')
