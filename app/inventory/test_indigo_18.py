@@ -108,3 +108,39 @@ class IndigoWorkflowPresentationTests(TestCase):
         identity = html.split('class="profile-name"', 1)[1].split("</div>", 1)[0]
         self.assertLess(identity.index("Active"), identity.index("<h2>"))
         self.assertContains(response, 'alt="Personal QR code US ')
+
+
+    def test_p2_overview_archive_and_label_keep_navigation_and_identifiers(self):
+        self.client.force_login(self.manager)
+        overview = self.client.get(reverse("overview"), HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(overview, 'class="sheet overview-group"', count=2)
+        self.assertContains(overview, 'href="' + reverse("workspace") + '?state=available"')
+        self.assertContains(overview, 'href="' + reverse("in_use") + '"')
+        label = self.client.get(reverse("label_item", args=[self.item.pk]))
+        self.assertContains(label, 'class="print-preview-stage"')
+        self.assertContains(label, 'class="paper-label paper-label--item"')
+        self.assertContains(label, 'ID 428751')
+        self.assertContains(label, '<strong>0042</strong>')
+        self.item.archived = True
+        self.item.save(update_fields=["archived"])
+        archive = self.client.get(reverse("archive"))
+        self.assertContains(archive, str(self.item))
+        self.assertContains(archive, 'class="row archive-row"')
+        detail = self.client.get(reverse("item", args=[self.item.pk]))
+        self.assertContains(detail, 'id="item-history"')
+        self.assertContains(detail, reverse("problem_action", args=[self.item.pk, "restore"]))
+
+    def test_p2_registration_guide_and_settings_in_english(self):
+        self.client.logout()
+        registration = self.client.get(reverse("register"), HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(registration, 'class="auth-section-title"', count=3)
+        self.assertContains(registration, "Personal information")
+        self.assertContains(registration, "Sign-in details")
+        self.assertContains(registration, "Security")
+        self.client.force_login(self.manager)
+        guide = self.client.get(reverse("ui_guide"), HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(guide, '<details class="detail-fold" open>')
+        self.assertContains(guide, 'class="guide-sections"')
+        settings = self.client.get(reverse("ui_settings"), HTTP_ACCEPT_LANGUAGE="en")
+        self.assertContains(settings, 'class="settings-version muted"')
+        self.assertContains(settings, "Indigo 2.0")
