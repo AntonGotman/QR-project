@@ -173,7 +173,12 @@
     display:grid; grid-template-columns:38px minmax(0,1fr) 32px; gap:12px;
     min-height:66px; padding:12px 4px; border-radius:var(--radius-control);
   }
-  main[data-page="profile"] button.profile-field + button.profile-field { border-top:1px solid var(--line); border-top-left-radius:0; border-top-right-radius:0; }
+  main[data-page="profile"] .profile-field + .profile-field { border-top:1px solid var(--line); border-top-left-radius:0; border-top-right-radius:0; }
+  main[data-page="profile"] .profile-role-field {
+    display:grid; grid-template-columns:38px minmax(0,1fr); align-items:center; gap:12px;
+    min-height:66px; padding:12px 4px; color:var(--ink); font-size:calc(15px * var(--ui-font-factor,1)); box-sizing:border-box;
+  }
+  main[data-page="profile"] .profile-role-field .profile-field-value { overflow-wrap:anywhere; }
   main[data-page="profile"] button.profile-copy-value[data-copied="true"] .profile-copy-icon { display:none; }
   main[data-page="profile"] button.profile-copy-value[data-copied="true"] .profile-copy-done { display:block; }
   main[data-page="profile"] button.profile-copy-value[data-copied="true"] .profile-copy-tile { background:var(--success-soft,var(--soft)); color:var(--success); }
@@ -216,6 +221,7 @@
 @media screen and (max-width:430px) {
   main[data-page="profile"] :is(.profile-facts,.profile-qr) { padding:13px; gap:12px; }
   main[data-page="profile"] button.profile-field { grid-template-columns:34px minmax(0,1fr) 30px; gap:10px; padding:10px 2px; }
+  main[data-page="profile"] .profile-role-field { grid-template-columns:34px minmax(0,1fr); gap:10px; padding:10px 2px; }
   main[data-page="profile"] .profile-field .profile-icon-tile { width:34px; height:34px; }
   main[data-page="profile"] .profile-field .profile-copy-tile { width:30px; height:30px; }
 }

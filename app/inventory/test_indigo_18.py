@@ -176,8 +176,11 @@ class IndigoWorkflowPresentationTests(TestCase):
             self.assertLess(html.index('class="sheet profile-facts"'), html.index('class="sheet label profile-qr"'))
             self.assertContains(response, 'class="profile-qr-frame"')
             self.assertContains(response, reverse("personal_qr"))
-            for value in (self.manager.username, self.manager.email, role):
+            for value in (self.manager.username, self.manager.email):
                 self.assertContains(response, f'data-copy="{value}" data-copy-status="profile-copy-status"')
+            self.assertContains(response, 'class="profile-field profile-role-field"')
+            self.assertContains(response, f'<span class="profile-field-value">{role}</span>')
+            self.assertNotContains(response, f'data-copy="{role}"')
             self.assertContains(response, f'data-copy="{self.manager.us}" data-copy-status="profile-us-status"')
             self.assertContains(response, f'US {self.manager.us}')
 
