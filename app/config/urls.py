@@ -21,6 +21,7 @@ urlpatterns = [
     path("people/<int:pk>/label/", administration.employee_label, name="employee_label"),
     path("people/<int:pk>/label/qr.svg", administration.employee_label, {"image": True}, name="employee_qr"),
     path("profile/qr.svg", views.personal_qr, name="personal_qr"),
+    path("profile/label/", views.personal_label, name="personal_label"),
     path("", include("inventory.urls")),
     path("q/employee/<str:us>/", views.external_employee, name="external_employee"),
     path("employees/<str:us>/", views.employee_status, name="employee_status"),

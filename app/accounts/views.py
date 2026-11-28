@@ -195,6 +195,13 @@ def personal_qr(request):
 
 @login_required
 @never_cache
+def personal_label(request):
+    """Preview only the authenticated user's own identification label."""
+    return render(request, "employee_label.html", {"person": request.user, "own_label": True})
+
+
+@login_required
+@never_cache
 def employee_status(request, us):
     person = get_object_or_404(User, us=us)
     if person == request.user:

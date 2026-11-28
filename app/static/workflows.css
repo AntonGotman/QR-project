@@ -149,22 +149,31 @@
   main[data-page="profile"] .profile-facts { display:flex; flex-direction:column; min-width:0; }
   main[data-page="profile"] .profile-identity { align-items:center; padding-bottom:16px; margin-bottom:12px; border-bottom:1px solid var(--line); }
   main[data-page="profile"] .profile-name { justify-content:center; }
-  main[data-page="profile"] .profile-copy-hint { font-size:13px; line-height:1.45; min-height:1.45em; color:var(--muted); margin:0 0 10px; overflow-wrap:anywhere; }
-  main[data-page="profile"] .profile-fields { display:grid; gap:8px; margin:0; }
-  main[data-page="profile"] .profile-field {
-    display:grid; grid-template-columns:minmax(116px,.85fr) minmax(0,1.65fr); align-items:center; gap:8px;
-    padding:0 10px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--canvas); min-width:0;
-  }
-  main[data-page="profile"] .profile-field dt { display:flex; align-items:center; gap:8px; margin:0; min-width:0; padding-block:8px; }
-  main[data-page="profile"] .profile-field dt span { overflow-wrap:anywhere; }
+  main[data-page="profile"] .profile-copy-hint { font-size:13px; line-height:1.45; min-height:1.45em; color:var(--muted); margin:10px 0 0; overflow-wrap:anywhere; }
+  main[data-page="profile"] .profile-fields { display:grid; margin:0; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--canvas); }
   main[data-page="profile"] .profile-field-icon { color:var(--brand); flex:none; }
-  main[data-page="profile"] .profile-field dd { margin:0; min-width:0; }
+  main[data-page="profile"] .profile-field-text { display:grid; gap:3px; min-width:0; }
+  main[data-page="profile"] .profile-field-label { color:var(--muted); font-size:calc(12px * var(--ui-font-factor,1)); font-weight:500; line-height:1.35; }
+  main[data-page="profile"] .profile-field-value { font-size:inherit; font-weight:600; line-height:1.4; }
+  main[data-page="profile"] .profile-copy-done { display:none; color:var(--success); flex:none; }
   main[data-page="profile"] button.profile-copy-value {
     display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; width:100%; min-height:44px;
     padding:8px; margin:0; border:0; border-radius:var(--radius-control); background:transparent;
     color:var(--ink); text-align:start; font-size:15px; font-weight:600; cursor:copy;
   }
   main[data-page="profile"] .profile-copy-value span { min-width:0; overflow-wrap:anywhere; }
+  main[data-page="profile"] button.profile-field {
+    display:grid; grid-template-columns:24px minmax(0,1fr) 20px; gap:12px;
+    min-height:62px; padding:10px 14px; border-radius:0;
+  }
+  main[data-page="profile"] button.profile-field + button.profile-field { border-top:1px solid var(--line); }
+  main[data-page="profile"] button.profile-field:first-child { border-start-start-radius:var(--radius-control); border-start-end-radius:var(--radius-control); }
+  main[data-page="profile"] button.profile-field:last-child { border-end-start-radius:var(--radius-control); border-end-end-radius:var(--radius-control); }
+  main[data-page="profile"] button.profile-field .profile-copy-icon { color:var(--muted); }
+  main[data-page="profile"] button.profile-field[data-copied="true"] .profile-copy-icon { display:none; }
+  main[data-page="profile"] button.profile-field[data-copied="true"] .profile-copy-done { display:block; }
+  main[data-page="profile"] .profile-print-label { display:inline-flex; justify-content:center; align-items:center; gap:8px; width:min(280px,100%); margin-top:auto; }
+  main[data-page="profile"] .profile-print-label svg { flex:none; }
   main[data-page="profile"] .profile-copy-icon { color:var(--brand); flex:none; }
   main[data-page="profile"] button.profile-copy-value:active { background:var(--soft); }
   main[data-page="profile"] .profile-session { margin-top:auto; padding-top:16px; }
@@ -199,7 +208,6 @@
   }
 }
 @media screen and (max-width:430px) {
-  main[data-page="profile"] .profile-field { grid-template-columns:minmax(0,1fr); gap:0; padding:4px 10px; }
-  main[data-page="profile"] .profile-field dt { padding:4px 0 0; }
-  main[data-page="profile"] button.profile-copy-value:not(.profile-us-copy) { padding:6px 0; }
+  main[data-page="profile"] button.profile-field { grid-template-columns:20px minmax(0,1fr) 18px; gap:10px; padding:9px 10px; }
+  main[data-page="profile"] .profile-print-label { width:100%; }
 }
