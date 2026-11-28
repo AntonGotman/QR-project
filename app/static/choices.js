@@ -209,7 +209,9 @@
     dialog.classList.toggle("choice-multiple", record.select.multiple);
     render();
     record.trigger.setAttribute("aria-expanded", "true");
-    dialog.show();
+    // A non-modal anchored popup needs no UA autofocus or focus restoration.
+    // show() can scroll a focused option or search input into view on mobile.
+    dialog.setAttribute("open", "");
     positionDialog();
     if (dialog.open) record.trigger.focus({ preventScroll: true });
     const checked = list.querySelector('[aria-pressed="true"]');
@@ -222,7 +224,7 @@
     previousFocus = null;
     draft.clear();
     record?.trigger.setAttribute("aria-expanded", "false");
-    dialog.close();
+    dialog.removeAttribute("open");
     document.body.append(dialog);
     if (restoreFocus && record?.trigger.getClientRects().length) record.trigger.focus({ preventScroll: true });
   }
@@ -255,10 +257,15 @@
     event.preventDefault();
     options[next].focus();
   });
-  window.addEventListener("resize", positionDialog);
-  window.addEventListener("scroll", event => { if (!dialog.contains(event.target)) positionDialog(); }, true);
-  viewport?.addEventListener("resize", positionDialog);
-  viewport?.addEventListener("scroll", positionDialog);
+  let pendingPosition = 0;
+  function schedulePosition() {
+    if (!dialog.open || pendingPosition) return;
+    pendingPosition = requestAnimationFrame(() => { pendingPosition = 0; positionDialog(); });
+  }
+  window.addEventListener("resize", schedulePosition);
+  window.addEventListener("scroll", event => { if (!dialog.contains(event.target)) schedulePosition(); }, true);
+  viewport?.addEventListener("resize", schedulePosition);
+  viewport?.addEventListener("scroll", schedulePosition);
   window.addEventListener("pagehide", () => closePopup(false));
   window.addEventListener("pageshow", () => records.forEach(sync));
   document.addEventListener("DOMContentLoaded", () => records.forEach(sync));

@@ -1,87 +1,71 @@
 (() => {
   const toggle = document.getElementById("menu-toggle");
   const nav = document.getElementById("app-nav");
-  if (!toggle || !nav) return;
-  const header = toggle.closest(".app-header");
   const main = document.getElementById("main-content");
+  if (!toggle || !nav || !main) return;
+  const header = toggle.closest(".app-header");
+  const backdrop = header.querySelector(".nav-backdrop");
   const desktop = window.matchMedia("(min-width: 900px)");
   const root = document.documentElement;
   const body = document.body;
-  let scrollPosition = null;
-  let lastTouchY = null;
+  let open = false;
 
-  function lockPage() {
-    if (scrollPosition) return;
-    scrollPosition = { x: window.scrollX, y: window.scrollY };
-    body.style.setProperty("--drawer-scroll-top", -scrollPosition.y + "px");
-    body.style.setProperty("--drawer-header-height", header.getBoundingClientRect().height + "px");
-    body.classList.add("nav-scroll-locked");
-    root.classList.add("nav-scroll-locked");
+  function measureHeader() {
+    if (!desktop.matches) body.style.setProperty("--header-height", header.offsetHeight + "px");
   }
-  function unlockPage() {
-    if (!scrollPosition) return;
-    const { x, y } = scrollPosition;
-    scrollPosition = null;
-    root.classList.remove("nav-scroll-locked");
-    body.classList.remove("nav-scroll-locked");
-    body.style.removeProperty("--drawer-scroll-top");
-    body.style.removeProperty("--drawer-header-height");
-    window.scrollTo({ left: x, top: y, behavior: "instant" });
-  }
-  function setOpen(open, returnFocus = false) {
-    open = Boolean(open && !desktop.matches);
-    if (open && !isOpen()) {
-      lockPage();
+  function setOpen(next, returnFocus = false) {
+    next = Boolean(next && !desktop.matches);
+    if (next && !open) {
+      // Blur an editable control before opening the drawer, not the page itself.
+      if (main.contains(document.activeElement)) toggle.focus({preventScroll:true});
       nav.scrollTop = 0;
     }
-    if (!open && !desktop.matches && (returnFocus || nav.contains(document.activeElement))) {
-      toggle.focus({ preventScroll: true });
+    if (!next && !desktop.matches && (returnFocus || nav.contains(document.activeElement))) {
+      toggle.focus({preventScroll:true});
     }
+    open = next;
     toggle.setAttribute("aria-expanded", String(open));
     header.classList.toggle("nav-open", open);
+    body.classList.toggle("drawer-open", open);
     nav.inert = !desktop.matches && !open;
-    if (main) main.inert = open;
-    if (!open) unlockPage();
+    main.inert = open;
   }
-  function isOpen() { return toggle.getAttribute("aria-expanded") === "true"; }
-  toggle.addEventListener("click", () => setOpen(!isOpen()));
+  toggle.addEventListener("click", () => setOpen(!open));
+  backdrop?.addEventListener("click", () => setOpen(false, true));
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !desktop.matches && isOpen()) {
+    if (event.key === "Escape" && open && !event.defaultPrevented) {
       event.preventDefault();
       setOpen(false, true);
     }
   });
-  document.addEventListener("click", event => {
-    if (!desktop.matches && isOpen() && !nav.contains(event.target) && !toggle.contains(event.target)) {
-      setOpen(false);
-    }
-  });
   nav.addEventListener("click", event => {
-    if (!desktop.matches && event.target.closest("a")) setOpen(false);
+    if (open && event.target.closest("a")) setOpen(false);
   });
-  // Prevent scroll chaining even in mobile browsers that ignore overscroll-behavior.
-  document.addEventListener("touchstart", event => {
-    lastTouchY = event.touches.length === 1 ? event.touches[0].clientY : null;
-  }, { passive: true });
-  document.addEventListener("touchmove", event => {
-    if (!isOpen() || desktop.matches || event.touches.length !== 1) return;
-    const y = event.touches[0].clientY;
-    const delta = lastTouchY === null ? 0 : y - lastTouchY;
-    lastTouchY = y;
-    const atTop = nav.scrollTop <= 0;
-    const atBottom = nav.scrollTop + nav.clientHeight >= nav.scrollHeight - 1;
-    if (!nav.contains(event.target) || nav.scrollHeight <= nav.clientHeight ||
-        (atTop && delta > 0) || (atBottom && delta < 0)) {
-      if (event.cancelable) event.preventDefault();
-    }
-  }, { passive: false });
-  const reset = () => setOpen(false);
-  if (desktop.addEventListener) desktop.addEventListener("change", reset);
-  else desktop.addListener(reset);
-  window.addEventListener("pagehide", reset);
-  window.addEventListener("pageshow", event => {
-    if (event.persisted) reset();
-  });
-  reset();
+
+  // Preserve the per-history-entry position when navigating back. No global
+  // window scroll restoration is performed on opening or closing the drawer.
+  const historyKey = "qrMainScroll";
+  function savePosition() {
+    if (desktop.matches) return;
+    try { history.replaceState({...history.state, [historyKey]:main.scrollTop}, ""); } catch {}
+  }
+  function restorePosition() {
+    if (desktop.matches) return;
+    const value = history.state?.[historyKey];
+    if (Number.isFinite(value)) main.scrollTop = Math.max(0,value);
+  }
+  function onBreakpoint() {
+    setOpen(false);
+    root.classList.toggle("mobile-shell-ready", !desktop.matches);
+    measureHeader();
+  }
   body.classList.add("nav-ready");
+  onBreakpoint();
+  if (desktop.addEventListener) desktop.addEventListener("change", onBreakpoint);
+  else desktop.addListener(onBreakpoint);
+  if (window.ResizeObserver) new ResizeObserver(measureHeader).observe(header);
+  else window.addEventListener("resize", measureHeader);
+  window.addEventListener("pagehide", () => { savePosition(); setOpen(false); });
+  window.addEventListener("pageshow", () => { setOpen(false); measureHeader(); restorePosition(); });
+  restorePosition();
 })();

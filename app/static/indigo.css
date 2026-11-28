@@ -269,32 +269,56 @@ th { background: var(--soft); }
 .app-nav a.nav-scanner:hover, .app-nav a.nav-scanner[aria-current="page"] { background: var(--primary-hover); color: var(--on-primary); }
 .app-nav a.nav-scanner[aria-current="page"] { box-shadow: inset 3px 0 0 #c9c1ff; }
 
-/* Mobile navigation: right-hand drawer. Without JS, the ordinary navigation remains visible. */
+/* Mobile app shell: only the content pane scrolls. The drawer is a clipped,
+   independently scrolling overlay; opening it never changes body positioning. */
 .nav-backdrop { display: none; }
 .nav-viewport { display: contents; }
 @media screen and (max-width: 899px) {
-  .nav-ready .app-header { overflow: visible; }
+  html.mobile-shell-ready {
+    height: 100%; overflow: hidden; overscroll-behavior: none;
+  }
+  body.app-shell.nav-ready {
+    --shell-height: 100vh;
+    --shell-height: 100dvh;
+    --header-height: 69px;
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%; height: var(--shell-height); min-height: 0;
+    overflow: hidden; overscroll-behavior: none;
+  }
+  .nav-ready.app-shell > .app-header {
+    grid-row: 1; position: relative; top: auto; z-index: 4;
+    width: 100%; overflow: visible;
+  }
+  .nav-ready.app-shell > main {
+    grid-row: 2; min-width: 0; min-height: 0; height: 100%;
+    margin: 0 auto; overflow-x: hidden; overflow-y: auto;
+    overscroll-behavior: none; scrollbar-gutter: stable;
+    scroll-padding-top: 12px; scroll-padding-bottom: 20px;
+  }
+  .nav-ready.drawer-open > main { overflow-y: hidden; }
   .nav-ready .app-header .brand-row { position: relative; z-index: 2; background: var(--surface); }
+  .nav-ready .app-header .nav-backdrop,
+  .nav-ready .app-header .nav-viewport {
+    position: absolute; top: 100%; left: 0; right: 0;
+    height: max(0px, calc(var(--shell-height) - var(--header-height)));
+    pointer-events: none;
+  }
   .nav-ready .app-header .nav-backdrop {
-    display: block; position: fixed; inset: 0; z-index: 0;
-    background: rgb(36 33 57 / 36%);
-    opacity: 0; visibility: hidden; pointer-events: none;
+    display: block; z-index: 0; background: rgb(36 33 57 / 36%);
+    opacity: 0; visibility: hidden; touch-action: none;
     transition: opacity 240ms ease, visibility 0s linear 240ms;
   }
   .nav-ready .app-header .nav-viewport {
-    display: block; position: absolute; top: 100%; left: 0; right: 0; z-index: 1;
-    height: calc(100vh - var(--drawer-header-height, 69px));
-    height: calc(100dvh - var(--drawer-header-height, 69px));
-    overflow: hidden; pointer-events: none;
+    display: block; z-index: 1; overflow: hidden;
   }
   .nav-ready .app-header .app-nav {
     display: flex; position: absolute; top: 0; right: 0;
-    /* Fit the longest visible navigation label, within the available viewport. */
     width: max-content;
     min-width: min(220px, calc(100% - 24px));
     max-width: min(360px, calc(100% - 24px));
-    height: 100%;
-    max-height: none; overflow-y: auto; overscroll-behavior: contain;
+    height: 100%; max-height: none; overflow-x: hidden; overflow-y: auto;
+    overscroll-behavior: none; touch-action: pan-y pinch-zoom;
     padding: 12px 16px max(20px, env(safe-area-inset-bottom));
     border-left: 1px solid var(--line); box-shadow: -8px 0 28px rgb(36 33 57 / 12%);
     transform: translateX(100%); visibility: hidden; pointer-events: none;
@@ -309,31 +333,9 @@ th { background: var(--soft); }
     opacity: 1; visibility: visible; pointer-events: auto;
     transition: opacity 240ms ease, visibility 0s;
   }
-  /* The local viewport clips the drawer at every animation frame, including on mobile WebKit. */
   @media (prefers-reduced-motion: reduce) {
-    .nav-ready .app-header .app-nav, .nav-ready .app-header .nav-backdrop {
-      transition: none;
-    }
+    .nav-ready .app-header .app-nav, .nav-ready .app-header .nav-backdrop { transition: none; }
   }
-}
-
-/* Keep the page still while the mobile drawer scrolls independently. */
-@media screen and (max-width: 899px) {
-  html.nav-scroll-locked { overflow: hidden; overscroll-behavior: none; }
-  body.nav-scroll-locked {
-    position: fixed; top: var(--drawer-scroll-top, 0px); left: 0; right: 0;
-    width: 100%; overflow: hidden; overscroll-behavior: none;
-    padding-top: var(--drawer-header-height, 69px);
-  }
-  body.nav-scroll-locked .app-header {
-    position: fixed; top: 0; left: 0; right: 0; width: 100%;
-  }
-  .nav-ready .app-header .app-nav {
-    overflow-x: hidden; overflow-y: auto;
-    overscroll-behavior: none; touch-action: pan-y pinch-zoom;
-    -webkit-overflow-scrolling: touch;
-  }
-  .nav-ready .app-header .nav-backdrop { touch-action: none; }
 }
 
 /* Shared navigation icons, without external assets or dependencies. */
