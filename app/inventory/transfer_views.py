@@ -1,7 +1,7 @@
 import uuid
 from urllib.parse import urlencode
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -20,6 +20,7 @@ def inbox(request):
     groups = (
         Transfer.objects.filter(Q(sender=request.user) | Q(receiver=request.user))
         .select_related("sender", "receiver")
+        .annotate(item_count=Count("lines"))
         .order_by("-created_at")
     )
     return render(request, "inventory/transfers.html", {"groups": groups})

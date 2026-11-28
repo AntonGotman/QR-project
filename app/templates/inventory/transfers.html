@@ -8,8 +8,8 @@
   {% if groups %}
   <div class="sheet listing transfer-list">
     {% for g in groups %}
-    <div class="row transfer-row">
-      <span class="transfer-summary"><span class="transfer-direction">{% if g.sender_id == user.pk %}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19 19 5M9 5h10v10"/></svg>{% tr "Исходящая" %}{% else %}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 5 5 19m0-10v10h10"/></svg>{% tr "Входящая" %}{% endif %}</span>{% include "employee_link.html" with employee=g.sender only %} → {% include "employee_link.html" with employee=g.receiver only %}<small>{{ g.created_at }} · {{ g.pk }}</small></span>
+    <div class="row transfer-row{% if g.state == 'waiting' %} transfer-pending{% endif %}">
+      <span class="transfer-summary"><span class="transfer-direction">{% if g.sender_id == user.pk %}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 19 19 5M9 5h10v10"/></svg>{% tr "Исходящая" %}{% else %}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 5 5 19m0-10v10h10"/></svg>{% tr "Входящая" %}{% endif %}</span><span class="participant-flow"><span><small>{% tr "Отправитель" %}</small>{% include "employee_link.html" with employee=g.sender only %}</span><span aria-hidden="true">→</span><span><small>{% tr "Получатель" %}</small>{% include "employee_link.html" with employee=g.receiver only %}</span></span><small>{% tr "Предметы" %}: {{ g.item_count }} · {{ g.created_at|date:"d.m.Y H:i T" }}</small><small>{% tr "Передача" %} {{ g.pk }}</small></span>
       <div class="transfer-row-action">{% include "inventory/transfer_status_badge.html" with group=g only %}<a class="button secondary" href="{% url 'transfer' g.pk %}">{% tr "Открыть передачу" %}</a></div>
     </div>
     {% endfor %}

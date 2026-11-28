@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% load ui_language static %}{% block content %}<section class="sheet narrow"><h1>{% tr "Передать предметы" %}</h1>
 {% if error %}<p class="notice" role="alert">{{ error|ui }}</p>{% endif %}
-{% if draft %}<ul>{% for name in selected %}<li>{{ name }}</li>{% endfor %}</ul><p>{% tr "Отсканируйте персональную метку получателя." %}</p>
+{% if draft %}<div class="scan-context"><strong>{% tr "Предметы" %}: {{ selected|length }}</strong><ul>{% for name in selected %}<li>{{ name }}</li>{% endfor %}</ul><p>{% tr "Отсканируйте персональную метку получателя." %}</p></div>
 <form method="post" id="result">{% csrf_token %}<input type="hidden" name="draft" value="{{ draft }}"><input type="hidden" name="code"></form>
 {% include "inventory/camera.html" %}{% else %}<form method="post">{% csrf_token %}
-{% if held %}<label class="check-line transfer-select-all" hidden><input type="checkbox" id="transfer-all"> {% tr "Выбрать все предметы" %}</label>{% endif %}<div class="choice-cards">{% for item in held %}<label class="choice-card"><input type="checkbox" name="items" value="{{ item.pk }}"><span><strong>{{ item.name }}</strong><small>ID {{ item.printed_number }}</small></span></label>{% empty %}<p>{% tr "У вас нет предметов для передачи." %}</p>{% endfor %}</div>
+{% if held %}<p class="transfer-selection-count" id="transfer-count-row" hidden role="status">{% tr "Выбрано:" %} <strong id="transfer-count">0</strong> / {{ held|length }}</p><label class="check-line transfer-select-all" hidden><input type="checkbox" id="transfer-all"> {% tr "Выбрать все предметы" %}</label>{% endif %}<div class="choice-cards">{% for item in held %}<label class="choice-card"><input type="checkbox" name="items" value="{{ item.pk }}"><span><strong>{{ item.name }}</strong><small>ID {{ item.printed_number }}</small></span></label>{% empty %}<p>{% tr "У вас нет предметов для передачи." %}</p>{% endfor %}</div>
 {% if held %}<button>{% tr "Выбрать получателя" %}</button>{% endif %}</form>{% endif %}
 <p><a href="{% url 'mine' %}">{% tr "Вернуться к своим предметам" %}</a></p></section>{% endblock %}

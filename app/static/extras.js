@@ -38,8 +38,9 @@
   const all = document.getElementById("transfer-all");
   if (all) {
     const boxes = [...document.querySelectorAll('input[name="items"]')];
-    function sync() { all.checked = boxes.every(b=>b.checked); all.indeterminate = boxes.some(b=>b.checked) && !all.checked; }
+    function sync() { const count = boxes.filter(b=>b.checked).length; all.checked = count === boxes.length; all.indeterminate = count > 0 && !all.checked; const counter = document.getElementById("transfer-count"); if (counter) counter.textContent = String(count); }
     all.closest("label").hidden=false;
+    const countRow = document.getElementById("transfer-count-row"); if (countRow) countRow.hidden=false;
     all.addEventListener("change",()=>{ boxes.forEach(b=>b.checked=all.checked); sync(); });
     boxes.forEach(b=>b.addEventListener("change",sync)); sync();
   }
