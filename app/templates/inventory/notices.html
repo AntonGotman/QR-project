@@ -1,7 +1,7 @@
-{% extends "base.html" %}{% load ui_language %}{% block content %}<h1>{% tr "Мои уведомления" %}</h1><div class="sheet">
-{% for n in notices %}<article class="event notice-record{% if not n.acknowledged_at %} notice-unread{% endif %}"><div class="notice-record-heading"><h2>{{ n.get_kind_display|ui }}</h2>{% if not n.acknowledged_at %}<span class="state">{% tr "Новое" %}</span>{% endif %}</div><small>{% include "employee_link.html" with employee=n.sender only %} · {{ n.created_at }}</small>
+{% extends "base.html" %}{% load ui_language %}{% block content %}<header class="page-heading"><h1>{% tr "Мои уведомления" %}</h1></header><div class="sheet">
+{% for n in notices %}<article class="event notice-record{% if n.kind == 'finish' and not n.released_at %} notice-required{% elif n.kind == 'warning' %} notice-warning{% endif %}{% if not n.acknowledged_at %} notice-unread{% endif %}"><div class="notice-record-heading"><h2>{{ n.get_kind_display|ui }}</h2>{% if not n.acknowledged_at %}<span class="state">{% tr "Новое" %}</span>{% endif %}</div><small>{% include "employee_link.html" with employee=n.sender only %} · {{ n.created_at|date:"d.m.Y H:i T" }}</small>
 {% if n.text %}<p>{{ n.text }}</p>{% endif %}
-{% if n.kind == 'finish' %}<p>{% if n.released_at %}{% tr "Ограничение снято ·" %} {{ n.released_at }}{% else %}{% tr "Ограничение действует до решения администратора." %}{% endif %}</p>{% endif %}
-{% if n.acknowledged_at %}<p>{% if n.kind == "finish" %}{% tr "Отмечено выполненным" %}{% else %}{% tr "Ознакомлен" %}{% endif %} · {{ n.acknowledged_at }}</p>
+{% if n.kind == 'finish' %}<p>{% if n.released_at %}{% tr "Ограничение снято ·" %} {{ n.released_at|date:"d.m.Y H:i T" }}{% else %}<strong class="active-requirement">{% tr "Ограничение действует до решения администратора." %}</strong>{% endif %}</p>{% endif %}
+{% if n.acknowledged_at %}<p>{% if n.kind == "finish" %}{% tr "Отмечено выполненным" %}{% else %}{% tr "Ознакомлен" %}{% endif %} · {{ n.acknowledged_at|date:"d.m.Y H:i T" }}</p>
 {% else %}<form method="post" action="{% url 'acknowledge' n.pk %}">{% csrf_token %}<button>{% if n.kind == "finish" %}{% tr "Выполнено" %}{% else %}{% tr "Ознакомлен" %}{% endif %}</button></form>{% endif %}</article>
 {% empty %}<p>{% tr "Уведомлений пока нет." %}</p>{% endfor %}</div>{% endblock %}
