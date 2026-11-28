@@ -22,7 +22,8 @@
   }
   for (const button of document.querySelectorAll("[data-copy]")) {
     button.addEventListener("click", async () => {
-      const status = button.parentElement.querySelector(".copy-status");
+      const profileStatus = button.dataset.copyStatus;
+      const status = profileStatus ? document.getElementById(profileStatus) : button.parentElement.querySelector(".copy-status");
       try {
         if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(button.dataset.copy);
         else {
@@ -31,8 +32,8 @@
           field.select(); const ok = document.execCommand("copy"); field.remove(); button.focus();
           if (!ok) throw new Error("copy");
         }
-        status.textContent = tr("ID скопирован");
-      } catch { status.textContent = tr("Не удалось скопировать ID"); }
+        if (status) status.textContent = tr(profileStatus ? "Скопировано" : "ID скопирован");
+      } catch { if (status) status.textContent = tr(profileStatus ? "Не удалось скопировать" : "Не удалось скопировать ID"); }
     });
   }
   const all = document.getElementById("transfer-all");

@@ -832,5 +832,10 @@
   "Ход инвентаризации": "Stocktake progress",
   "Размещения с итогом": "Placements with a result",
   "Требуют проверки или уточнения": "Require checking or clarification",
-  "Дополнительные находки": "Additional findings"
+  "Дополнительные находки": "Additional findings",
+  "Копировать": "Copy",
+  "Скопировано": "Copied",
+  "Не удалось скопировать": "Could not copy",
+  "Нажмите на значение или значок, чтобы скопировать": "Tap the value or icon to copy",
+  "Нажмите на номер или значок, чтобы скопировать": "Tap the number or icon to copy"
 }

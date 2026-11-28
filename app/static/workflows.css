@@ -142,3 +142,64 @@
 @media screen and (prefers-reduced-motion:reduce) {
   body:not(:has(main[data-page="workspace"],main[data-page="search"])) #notice-popup article { animation:none; }
 }
+
+/* Personal profile only: flat Indigo cards and real QR with intact white quiet zone. */
+@media screen {
+  main[data-page="profile"] .profile-grid { align-items:stretch; }
+  main[data-page="profile"] .profile-facts { display:flex; flex-direction:column; min-width:0; }
+  main[data-page="profile"] .profile-identity { align-items:center; padding-bottom:16px; margin-bottom:12px; border-bottom:1px solid var(--line); }
+  main[data-page="profile"] .profile-name { justify-content:center; }
+  main[data-page="profile"] .profile-copy-hint { font-size:13px; line-height:1.45; min-height:1.45em; color:var(--muted); margin:0 0 10px; overflow-wrap:anywhere; }
+  main[data-page="profile"] .profile-fields { display:grid; gap:8px; margin:0; }
+  main[data-page="profile"] .profile-field {
+    display:grid; grid-template-columns:minmax(116px,.85fr) minmax(0,1.65fr); align-items:center; gap:8px;
+    padding:0 10px; border:1px solid var(--line); border-radius:var(--radius-control); background:var(--canvas); min-width:0;
+  }
+  main[data-page="profile"] .profile-field dt { display:flex; align-items:center; gap:8px; margin:0; min-width:0; padding-block:8px; }
+  main[data-page="profile"] .profile-field dt span { overflow-wrap:anywhere; }
+  main[data-page="profile"] .profile-field-icon { color:var(--brand); flex:none; }
+  main[data-page="profile"] .profile-field dd { margin:0; min-width:0; }
+  main[data-page="profile"] button.profile-copy-value {
+    display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; width:100%; min-height:44px;
+    padding:8px; margin:0; border:0; border-radius:var(--radius-control); background:transparent;
+    color:var(--ink); text-align:start; font-size:15px; font-weight:600; cursor:copy;
+  }
+  main[data-page="profile"] .profile-copy-value span { min-width:0; overflow-wrap:anywhere; }
+  main[data-page="profile"] .profile-copy-icon { color:var(--brand); flex:none; }
+  main[data-page="profile"] button.profile-copy-value:active { background:var(--soft); }
+  main[data-page="profile"] .profile-session { margin-top:auto; padding-top:16px; }
+  main[data-page="profile"] .logout-button { display:flex; justify-content:center; align-items:center; gap:8px; }
+  main[data-page="profile"] .logout-button .profile-field-icon { color:currentColor; }
+  main[data-page="profile"] .profile-qr { display:flex; flex-direction:column; align-items:center; gap:12px; }
+  main[data-page="profile"] .profile-qr h2 { margin:0; }
+  main[data-page="profile"] .profile-qr-frame {
+    display:grid; place-items:center; width:min(228px,100%); box-sizing:border-box;
+    padding:12px; border:1px solid #e1dfeb; background:#fff; border-radius:14px;
+  }
+  main[data-page="profile"] .profile-qr-frame img { margin:0; width:200px; max-width:100%; height:auto; border-radius:0; }
+  main[data-page="profile"] button.profile-us-copy {
+    justify-content:center; gap:12px; width:min(280px,100%); border:1px solid var(--line);
+    background:var(--canvas); font-size:18px; letter-spacing:.025em; font-variant-numeric:tabular-nums;
+  }
+  main[data-page="profile"] .profile-qr-instruction { margin:0; }
+  main[data-page="profile"] #profile-us-status { margin:0; }
+  :root:is([data-ui-scale="large"],[data-ui-scale="larger"]) main[data-page="profile"] button.profile-copy-value {
+    font-size:calc(15px * var(--ui-font-factor,1));
+  }
+  :root:is([data-ui-scale="large"],[data-ui-scale="larger"]) main[data-page="profile"] button.profile-us-copy {
+    font-size:calc(18px * var(--ui-font-factor,1));
+  }
+}
+@media screen and (hover:hover) {
+  main[data-page="profile"] button.profile-copy-value:hover { background:var(--soft); color:var(--brand); }
+}
+@media screen and (max-width:899px) {
+  main[data-page="profile"] .profile-grid {
+    grid-template-areas:"facts" "qr"; grid-template-columns:minmax(0,1fr); align-items:start;
+  }
+}
+@media screen and (max-width:430px) {
+  main[data-page="profile"] .profile-field { grid-template-columns:minmax(0,1fr); gap:0; padding:4px 10px; }
+  main[data-page="profile"] .profile-field dt { padding:4px 0 0; }
+  main[data-page="profile"] button.profile-copy-value:not(.profile-us-copy) { padding:6px 0; }
+}
