@@ -823,5 +823,9 @@
   "Состояние предметов изменилось. Проверьте выбор заново.": "The items have changed. Review your selection again.",
   "Удаление недоступно: обнаружены связанные учётные записи.": "Deletion unavailable: related inventory records were found.",
   "Выбранные карточки удалены.": "Selected records deleted.",
-  "Вернуться": "Go back"
+  "Вернуться": "Go back",
+  "Личные данные": "Personal information",
+  "Данные для входа": "Sign-in details",
+  "Безопасность": "Security",
+  "Загрузка файла": "Upload file"
 }

@@ -20,7 +20,8 @@
 {% csrf_token %}
 {% if form.non_field_errors %}<div class="form-alert auth-alert" role="alert"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/></svg><div><strong>{% if sign_in %}{% live_text "Вход не выполнен" %}{% else %}{% live_text "Не удалось продолжить" %}{% endif %}</strong>{% live_errors form.non_field_errors as errors %}<ul class="errorlist nonfield">{% for error in errors %}<li data-lang-ru="{{ error.ru }}" data-lang-en="{{ error.en }}">{{ error.current }}</li>{% endfor %}</ul></div></div>{% endif %}
 {% for field in form %}
-<div class="account-field">
+{% if registration %}{% if field.name == 'full_name' %}<h2 class="auth-section-title">{% live_text "Личные данные" %}</h2>{% elif field.name == 'username' %}<h2 class="auth-section-title">{% live_text "Данные для входа" %}</h2>{% elif field.name == 'password' %}<h2 class="auth-section-title">{% live_text "Безопасность" %}</h2>{% endif %}{% endif %}
+<div class="account-field{% if verify and field.name == 'code' %} verify-code-field{% endif %}">
   {% live_label field %}
   {{ field }}
   {% if field.errors %}
@@ -34,7 +35,7 @@
 {% if link_step %}<input type="hidden" name="token" value="{{ token }}">{% endif %}
 <button>{% live_text button %}</button></form>
 {% if registration %}<script src="{% static 'registration.js' %}" defer></script>{% endif %}
-{% if verify %}<form method="post">{% csrf_token %}<button name="action" value="resend" class="secondary">{% live_text "Запросить новый код" %}</button></form>
-<a href="{% url 'register' %}">{% live_text "Начать регистрацию заново" %}</a>{% endif %}
+{% if verify %}<div class="verify-actions"><form method="post">{% csrf_token %}<button name="action" value="resend" class="secondary">{% live_text "Запросить новый код" %}</button></form>
+<a href="{% url 'register' %}">{% live_text "Начать регистрацию заново" %}</a></div>{% endif %}
 {% if sign_in %}<a class="button secondary auth-register" href="{% url 'register' %}">{% live_text "Зарегистрироваться" %}</a>
 <p class="muted auth-help">{% live_text "Для восстановления доступа обратитесь к администратору." %}</p>{% elif registration %}<a class="button secondary auth-register" href="{% url 'login' %}">{% live_text "Вернуться ко входу" %}</a>{% endif %}</section></div>{% endblock %}
