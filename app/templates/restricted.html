@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load ui_language %}{% block title %}{% tr "Доступ ограничен" %}{% endblock %}
-{% block content %}<section class="sheet narrow"><h1>{% tr "Доступ ограничен" %}</h1>
+{% block content %}<section class="sheet narrow"><h1>{% tr "Доступ ограничен" %}</h1><div class="state-row">{% include "account_status_badge.html" with person=user only %}</div>
 {% if user.status == "waiting" %}<p>{% tr "Почта подтверждена. Для активации сообщите администратору свой US" %} {{ user.us }}.</p>
 {% elif user.status == "blocked" %}<p>{% tr "Профиль заблокирован. Причина:" %} {{ user.block_reason }}</p>
 {% else %}<p>{% tr "Действует требование завершить работу. Подробнее в профиле." %}</p>{% endif %}
-<a href="{% url 'profile' %}">{% tr "Открыть профиль" %}</a></section>{% endblock %}
+<a class="button secondary" href="{% url 'profile' %}">{% tr "Открыть профиль" %}</a></section>{% endblock %}

@@ -6,13 +6,13 @@
   {% include "avatar_thumbnail.html" with person=user editable=True %}
   <div class="profile-name">{% include "account_status_badge.html" with person=user only %}<h2>{{ user.full_name }}</h2></div>
 </div>
-<dl>
+<dl class="card-facts record-facts">
 <dt>{% tr "Логин" %}</dt><dd>{{ user.username }}</dd><dt>{% tr "Почта" %}</dt><dd>{{ user.email }}</dd>
 {% if user.birth_date %}<dt>{% tr "Дата рождения" %}</dt><dd>{{ user.birth_date }}</dd>{% endif %}
 {% if user.position %}<dt>{% tr "Должность" %}</dt><dd>{{ user.position }}</dd>{% endif %}
 <dt>{% tr "Права" %}</dt><dd>{% if user.is_staff %}{% tr "Администратор" %}{% else %}{% tr "Сотрудник" %}{% endif %}</dd></dl>
 {% if user.status == "active" and user.finish_required %}<h3>{% tr "Действующие требования" %}</h3>
-{% for demand in demands %}<article><strong>№ {{ demand.pk }} · {% include "employee_link.html" with employee=demand.sender only %}</strong><p>{{ demand.created_at|date:"d.m.Y H:i T" }}{% if demand.text %} · {{ demand.text }}{% endif %}</p>{% if demand.acknowledged_at %}<p>{% tr "Отмечено выполненным" %}</p>{% else %}<form method="post" action="{% url 'acknowledge' demand.pk %}">{% csrf_token %}<button>{% tr "Выполнено" %}</button></form>{% endif %}</article>{% endfor %}{% endif %}
+{% for demand in demands %}<article class="notice-record notice-required"><strong>№ {{ demand.pk }} · {% include "employee_link.html" with employee=demand.sender only %}</strong><p>{{ demand.created_at|date:"d.m.Y H:i T" }}{% if demand.text %} · {{ demand.text }}{% endif %}</p>{% if demand.acknowledged_at %}<p>{% tr "Отмечено выполненным" %}</p>{% else %}<form method="post" action="{% url 'acknowledge' demand.pk %}">{% csrf_token %}<button>{% tr "Выполнено" %}</button></form>{% endif %}</article>{% endfor %}{% endif %}
 
 <div class="profile-session">
   {% if user.status == "active" and user.finish_required %}<a class="button" href="{% url 'scanner' %}">{% tr "Сканер для возврата или сдачи" %}</a><a href="{% url 'mine' %}">{% tr "Мои предметы" %}</a>

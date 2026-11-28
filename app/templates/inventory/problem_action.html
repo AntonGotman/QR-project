@@ -2,13 +2,13 @@
 <h1>{{ title|ui }}</h1><div class="operation-summary"><h2>{{ item }}</h2><p>{% if not found or not item.holder_id or data.step != "report_details" %}{{ item.position|ui }} · {% endif %}{{ item.get_technical_display|ui }}</p></div>
 {% if error %}<p role="alert" class="notice">{{ error|ui }}</p>{% endif %}
 {% if data.step == "report_scan" %}
-<p>{% if data.action == "fault" or data.action == "zone_found" %}{% tr "Принесите предмет администратору и сканируйте зону сдачи." %}{% elif found %}{% tr "Сканируйте место обнаружения." %}{% else %}{% tr "Сканируйте место размещения." %}{% endif %}</p>
+<p class="scan-context">{% if data.action == "fault" or data.action == "zone_found" %}{% tr "Принесите предмет администратору и сканируйте зону сдачи." %}{% elif found %}{% tr "Сканируйте место обнаружения." %}{% else %}{% tr "Сканируйте место размещения." %}{% endif %}</p>
 <form id="result" method="post">{% csrf_token %}<input type="hidden" name="code"></form>{% include "inventory/camera.html" %}
 {% elif data.step == "report_details" %}<form method="post">{% csrf_token %}
 {% if data.action == "found" %}<label>{% tr "Вид находки" %}<select name="finding"><option value="unattended">{% tr "Найден без присмотра" %}</option>{% if not item.holder_id or item.holder_id == user.pk %}<option value="wrong_place">{% tr "Найден не на своём месте" %}</option>{% endif %}</select></label>{% endif %}
-{% if found %}<fieldset><legend>{% tr "Где обнаружен предмет?" %}</legend>
-<label><input type="radio" name="observation" value="place" required> {% tr "В зарегистрированном месте" %}</label>
-<label><input type="radio" name="observation" value="outside"> {% tr "Вне зарегистрированного места, без присмотра" %}</label></fieldset>
+{% if found %}<fieldset class="observation-choice"><legend>{% tr "Где обнаружен предмет?" %}</legend>
+<label class="check-line"><input type="radio" name="observation" value="place" required> {% tr "В зарегистрированном месте" %}</label>
+<label class="check-line"><input type="radio" name="observation" value="outside"> {% tr "Вне зарегистрированного места, без присмотра" %}</label></fieldset>
 {% if item.holder_id %}<p>{% tr "Сейчас предмет числится за" %} {% include "employee_link.html" with employee=item.holder only %}{% tr ". Закрепление будет снято при оформленной сдаче или возврате." %}</p>{% endif %}{% endif %}
 {% if retire %}<label>{% tr "Основание списания" %}<select name="basis"><option value="loss">{% tr "Утрата подтверждена после дополнительного поиска" %}</option><option value="repair">{% tr "Восстановление невозможно" %}</option></select></label>{% endif %}
 {% if restore %}<label>{% tr "Состояние принятого экземпляра" %}<select name="condition" required><option value="">{% tr "Выберите состояние" %}</option>{% for code,name in conditions %}<option value="{{ code }}">{{ name|ui }}</option>{% endfor %}</select></label>{% endif %}

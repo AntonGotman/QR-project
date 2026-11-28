@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% load ui_language %}{% block content %}<section class="sheet narrow"><h1>{% tr "Обращения" %}</h1><h2>{{ target.full_name }} · US {{ target.us }}</h2>
 <form method="post">{% csrf_token %}<input type="hidden" name="ticket" value="{{ ticket }}">
-{% if empty %}<p>{% tr "Текст не заполнен. Отправить?" %}</p><button>{% tr "Подтвердить" %}</button> <a href="{% url 'send_notice' target.pk %}">{% tr "Отмена" %}</a>
+{% if empty %}<p>{% tr "Текст не заполнен. Отправить?" %}</p><div class="operation-actions"><a class="button secondary" href="{% url 'send_notice' target.pk %}">{% tr "Отмена" %}</a><button>{% tr "Подтвердить" %}</button></div>
 {% else %}<label>{% tr "Тип" %}<select name="kind"><option value="info">{% tr "Сообщение" %}</option><option value="warning">{% tr "Предупреждение" %}</option>{% if not target.is_superuser %}<option value="finish">{% tr "Требование завершить работу" %}</option>{% endif %}</select></label>
 <label>{% tr "Текст" %}<textarea name="text" maxlength="1000"></textarea></label><button>{% tr "Отправить" %}</button>{% endif %}</form>
-{% for n in sent %}<article class="event"><strong>{{ n.get_kind_display|ui }}</strong><p>{{ n.text }}</p><small>{% include "employee_link.html" with employee=n.sender only %} · {{ n.created_at }}</small>
-{% if n.acknowledged_at %}<p>{% tr "Подтверждение сотрудника ·" %} {{ n.acknowledged_at }}</p>{% endif %}
-{% if n.kind == "finish" %}{% if n.released_at %}<p>{% tr "Снято ·" %} {% include "employee_link.html" with employee=n.released_by only %} · {{ n.released_at }}</p>{% else %}<form method="post" action="{% url 'release_notice' n.pk %}">{% csrf_token %}<button>{% tr "Снять требование №" %} {{ n.pk }}</button></form>{% endif %}{% endif %}</article>{% endfor %}</section>{% endblock %}
+{% for n in sent %}<article class="event"><strong>{{ n.get_kind_display|ui }}</strong><p>{{ n.text }}</p><small>{% include "employee_link.html" with employee=n.sender only %} · {{ n.created_at|date:"d.m.Y H:i T" }}</small>
+{% if n.acknowledged_at %}<p>{% tr "Подтверждение сотрудника ·" %} {{ n.acknowledged_at|date:"d.m.Y H:i T" }}</p>{% endif %}
+{% if n.kind == "finish" %}{% if n.released_at %}<p>{% tr "Снято ·" %} {% include "employee_link.html" with employee=n.released_by only %} · {{ n.released_at|date:"d.m.Y H:i T" }}</p>{% else %}<form method="post" action="{% url 'release_notice' n.pk %}">{% csrf_token %}<button>{% tr "Снять требование №" %} {{ n.pk }}</button></form>{% endif %}{% endif %}</article>{% endfor %}</section>{% endblock %}

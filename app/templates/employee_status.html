@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load ui_language %}{% block content %}
 <section class="sheet narrow"><h1>US {{ person.us }}</h1><div class="state-row">{% include "account_status_badge.html" with person=person only %}</div>
 {% if user.is_superuser and person.status == "deleted" %}
-<dl><dt>{% tr "ФИО" %}</dt><dd>{{ person.full_name }}</dd><dt>{% tr "Логин" %}</dt><dd>{{ person.username }}</dd>
+<dl class="card-facts record-facts"><dt>{% tr "ФИО" %}</dt><dd>{{ person.full_name }}</dd><dt>{% tr "Логин" %}</dt><dd>{{ person.username }}</dd>
 <dt>{% tr "Почта" %}</dt><dd>{{ person.email }}</dd><dt>{% tr "Дата рождения" %}</dt><dd>{{ person.birth_date|default_if_none:"—" }}</dd>
 <dt>{% tr "Должность" %}</dt><dd>{{ person.position|default:"—" }}</dd>
 <dt>{% tr "Права" %}</dt><dd>{% if person.is_staff %}{% tr "Администратор" %}{% else %}{% tr "Сотрудник" %}{% endif %}</dd></dl>
