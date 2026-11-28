@@ -114,6 +114,10 @@
   .issue-status .state { max-width:100%; }
   .observation-choice .check-line { padding:8px; border:1px solid var(--line); border-radius:var(--radius-control); }
   .observation-choice .check-line:has(input:checked) { background:var(--soft); border-color:var(--brand); }
+  .workflow-message.message-success { color:var(--success); background:var(--success-soft); border-inline-start-color:var(--success); }
+  .workflow-message.message-info { color:var(--ink); background:var(--soft); border-inline-start-color:var(--brand); }
+  .workflow-message.message-warning { color:var(--warning-ink); background:var(--warning); border-inline-start-color:var(--notice-line); }
+  .workflow-message.message-error { color:var(--danger); background:var(--danger-soft); border-inline-start-color:var(--danger); }
   .notice-popup-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
   #notice-popup .notice-popup-actions > * { display:inline-flex; align-items:center; min-height:44px; margin:0; }
 }

@@ -18,10 +18,14 @@ function show(notice) {
   close.className = "secondary";
   close.textContent = (window.uiText?.("Закрыть") ?? "Закрыть");
   close.onclick = () => card.remove();
-  const actions = document.createElement("div");
-  actions.className = "notice-popup-actions";
-  actions.append(open, close);
-  card.append(title, text, actions);
+  if (document.querySelector('main[data-page="workspace"],main[data-page="search"]')) {
+    card.append(title, text, open, close);
+  } else {
+    const actions = document.createElement("div");
+    actions.className = "notice-popup-actions";
+    actions.append(open, close);
+    card.append(title, text, actions);
+  }
   popup.append(card);
 }
 

@@ -2,7 +2,7 @@
 {% block content %}<div class="narrow"><header class="page-heading"><h1>{% if subject %}{% tr "Сканируйте место" %}{% else %}{% tr "Сканер" %}{% endif %}</h1></header><section class="sheet">
 {% if user.status == "active" %}
 {% if subject %}<div class="scan-context"><strong>{% tr "Выберите место для" %} {{ subject }}</strong><p>{% tr ". После сканирования проверьте назначение." %}</p></div>
-{% elif expected %}<p class="scan-context">{% tr "Наведите камеру на метку выбранного предмета." %}</p>
+{% elif expected %}<div class="scan-context">{% if expected_item %}<strong>{{ expected_item.name }}</strong><p>ID {{ expected_item.printed_number }}</p>{% endif %}<p>{% tr "Наведите камеру на метку выбранного предмета." %}</p></div>
 {% else %}<p>{% tr "Наведите камеру на метку предмета" %}{% if user.can_work %} {% tr "или места" %}{% endif %}{% if user.can_manage %}{% tr ", либо на персональный QR сотрудника" %}{% endif %}.</p>{% endif %}
 {% if error %}<p class="notice" role="alert">{{ error|ui }}</p>{% endif %}
 <form id="result" method="post">{% csrf_token %}<input type="hidden" name="code"><input type="hidden" name="ticket" value="{{ ticket }}"><input type="hidden" name="expected" value="{{ expected }}"><input type="hidden" name="return_to" value="{{ return_to }}"></form>

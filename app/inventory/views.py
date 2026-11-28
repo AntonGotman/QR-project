@@ -486,6 +486,13 @@ def scanner(request):
         context["subject"] = get_object_or_404(items(), pk=data["item"])
     expected = request.GET.get("item", "") or request.POST.get("expected", "")
     context["expected"] = expected
+    # Show the intended object's name only if the existing working access allows it.
+    # Never expose an archived item or another holder's item to a restricted account.
+    if not data and re.fullmatch(r"[1-9][0-9]{0,17}", expected):
+        candidates = Item.objects.filter(archived=False, pk=expected).only("name", "public_number")
+        if not request.user.can_work:
+            candidates = candidates.filter(holder=request.user)
+        context["expected_item"] = candidates.first()
     context["return_to"] = scanner_return(request, context.get("subject"), expected)
     if request.method == "POST":
         result = parse_label(request.POST.get("code", ""))
