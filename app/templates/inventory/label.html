@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% load ui_language %}{% load static %}
 {% block title %}{% tr "Этикетка" %} {{ code }}{% endblock %}
 {% block content %}
-<h1 class="screen-only">{% tr "Печать этикетки" %}</h1>
-<p class="screen-only">{{ object.name }} · {{ code }}</p>
-{% include "inventory/paper_label.html" %}
-<p class="screen-only">{% tr "Размер этикетки 59 × 50 мм. В окне печати выберите масштаб 100 % и отключите колонтитулы." %}</p>
-<button id="print" class="screen-only">{% tr "Распечатать" %}</button>
+<header class="page-heading screen-only"><h1>{% tr "Печать этикетки" %}</h1>
+<p>{{ object.name }} · {{ code }}</p></header>
+<div class="print-preview-stage">{% include "inventory/paper_label.html" %}</div>
+<div class="sheet print-controls screen-only"><p>{% tr "Размер этикетки 59 × 50 мм. В окне печати выберите масштаб 100 % и отключите колонтитулы." %}</p>
+<button id="print">{% tr "Распечатать" %}</button></div>
 <script src="{% static 'print.js' %}" defer></script>
 {% endblock %}
