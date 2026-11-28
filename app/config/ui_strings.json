@@ -837,5 +837,8 @@
   "Скопировано": "Copied",
   "Не удалось скопировать": "Could not copy",
   "Нажмите на значение или значок, чтобы скопировать": "Tap the value or icon to copy",
-  "Нажмите на номер или значок, чтобы скопировать": "Tap the number or icon to copy"
+  "Нажмите на номер или значок, чтобы скопировать": "Tap the number or icon to copy",
+  "Нажмите на строку, чтобы скопировать": "Tap the row to copy",
+  "Идентификация сотрудника": "Employee identification",
+  "Распечатать метку": "Print label"
 }

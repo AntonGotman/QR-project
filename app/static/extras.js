@@ -27,9 +27,11 @@
     const previous = profileCopyTimers.get(status);
     if (previous) { clearTimeout(previous.timer); previous.button.removeAttribute("data-copied"); }
     if (success) button.dataset.copied = "true";
+    status.dataset.copyFeedback = success ? "success" : "error";
     status.textContent = tr(success ? "Скопировано" : "Не удалось скопировать");
     const timer = setTimeout(() => {
       button.removeAttribute("data-copied");
+      status.removeAttribute("data-copy-feedback");
       status.textContent = status.dataset.initialText;
       profileCopyTimers.delete(status);
     }, 2200);
