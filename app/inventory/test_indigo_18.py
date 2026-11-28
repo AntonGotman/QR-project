@@ -144,3 +144,25 @@ class IndigoWorkflowPresentationTests(TestCase):
         settings = self.client.get(reverse("ui_settings"), HTTP_ACCEPT_LANGUAGE="en")
         self.assertContains(settings, 'class="settings-version muted"')
         self.assertContains(settings, "Indigo 2.0")
+
+    def test_workflow_detail_keeps_location_and_technical_status_separate(self):
+        self.client.force_login(self.worker)
+        detail = self.client.get(reverse("item", args=[self.item.pk]), HTTP_ACCEPT_LANGUAGE="ru")
+        self.assertContains(detail, "custody-facts")
+        self.assertContains(detail, "Техническое состояние")
+        self.assertContains(detail, self.place.name)
+        self.assertContains(detail, self.item.printed_number)
+        place = self.client.get(reverse("place", args=[self.place.pk]), HTTP_ACCEPT_LANGUAGE="ru")
+        self.assertContains(place, 'class="count-label">1</span>')
+        self.assertContains(place, self.item.name)
+
+    def test_workflow_employee_list_does_not_expose_avatar_to_workers(self):
+        from accounts.models import Avatar
+        Avatar.objects.create(user=self.worker, image=b"test")
+        self.client.force_login(self.manager)
+        page = self.client.get(reverse("people"), HTTP_ACCEPT_LANGUAGE="ru")
+        self.assertContains(page, 'class="employee-list-avatar"')
+        self.assertContains(page, reverse("avatar", args=[self.worker.pk]))
+        self.client.force_login(self.worker)
+        self.assertEqual(self.client.get(reverse("people")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("avatar", args=[self.manager.pk])).status_code, 403)

@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm
 from django.core import signing
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import Http404, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -35,7 +35,7 @@ def manager_only(view):
 @manager_only
 def people(request):
     waiting = request.GET.get("status") == User.Status.WAITING
-    people = User.objects.order_by("full_name", "pk")
+    people = User.objects.annotate(has_list_avatar=Exists(Avatar.objects.filter(user_id=OuterRef("pk")))).order_by("full_name", "pk")
     if not request.user.is_superuser:
         people = people.exclude(status=User.Status.DELETED)
     if waiting:

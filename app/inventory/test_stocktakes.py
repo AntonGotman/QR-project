@@ -48,6 +48,19 @@ class StocktakeTests(TestCase):
             self.admin.pk, audit.pk, item.pk, self.p.pk, method, key or uuid4()
         )
 
+    def test_workflow_progress_uses_current_placements(self):
+        audit = self.start()
+        page = reverse("stocktake", args=[audit.pk])
+        result = self.client.get(page, {"place": self.p.pk})
+        self.assertEqual(result.context["progress"]["expected"], 2)
+        self.assertEqual(result.context["progress"]["settled"], 0)
+        self.mark(audit, self.i)
+        result = self.client.get(page, {"place": self.p.pk})
+        self.assertEqual(result.context["progress"]["settled"], 1)
+        self.assertEqual(result.context["progress"]["remaining"], 1)
+        self.assertContains(result, 'class="audit-progress"')
+        self.assertContains(result, self.p.name)
+
     def test_k21_fixed_scope_and_access(self):
         record_movement(self.worker.pk, command(self.i, Action.TAKE))
         audit = self.start()
