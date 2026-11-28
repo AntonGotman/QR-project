@@ -16,6 +16,7 @@ from .models import Item, Place, Stocktake
 from .services import Conflict
 from .stocktakes import (
     close_stocktake,
+    UNCHECKED, REVIEW, DEPARTED, PRESENT, MISSING, ELSEWHERE,
     correct_observation,
     observe,
     open_stocktake,
@@ -171,6 +172,13 @@ def detail(request, pk):
                     ),
                 }
             )
+    # Presentation only: departed placements are not part of the active workload.
+    counts = report["counts"]
+    expected = sum(counts.values()) - counts.get(DEPARTED, 0)
+    settled = sum(counts.get(status, 0) for status in (PRESENT, MISSING, ELSEWHERE))
+    progress = {"expected": expected, "settled": settled,
+                "remaining": counts.get(UNCHECKED, 0) + counts.get(REVIEW, 0),
+                "percent": round(100 * settled / expected) if expected else 0}
     return render(
         request,
         "inventory/stocktake.html",
@@ -179,6 +187,8 @@ def detail(request, pk):
             "report": report,
             "digest": digest,
             "selected": selected,
+            "selected_label": audit.scope.get(selected, ""),
+            "progress": progress,
             "rows": rows,
             "manual": manual,
             "error": error,

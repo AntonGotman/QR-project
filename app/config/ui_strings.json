@@ -828,5 +828,9 @@
   "Данные для входа": "Sign-in details",
   "Безопасность": "Security",
   "Загрузка файла": "Upload file",
-  "Отправитель": "Sender"
+  "Отправитель": "Sender",
+  "Ход инвентаризации": "Stocktake progress",
+  "Размещения с итогом": "Placements with a result",
+  "Требуют проверки или уточнения": "Require checking or clarification",
+  "Дополнительные находки": "Additional findings"
 }
