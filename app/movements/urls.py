@@ -1,10 +1,29 @@
-from django.urls import path, re_path
+from django.urls import path, re_path, register_converter
 
 from catalog.labels import PUBLIC_NUMBER
 
-from . import views
+from . import return_views, views
+
+
+class PublicNumberConverter:
+    regex = PUBLIC_NUMBER
+
+    def to_python(self, value):
+        return value
+
+    def to_url(self, value):
+        return value
+
+
+register_converter(PublicNumberConverter, "public_number")
 
 urlpatterns = [
     re_path(rf"^items/(?P<number>{PUBLIC_NUMBER})/take/$", views.take, name="take_instance"),
     path("my-items/", views.my_items, name="my_items"),
+    path("my-items/<public_number:number>/return/", return_views.start_return, name="start_return"),
+    path("my-items/<public_number:number>/return/<uuid:key>/", return_views.return_scan, name="return_scan"),
+    path(
+        "my-items/<public_number:number>/return/<uuid:key>/confirm/",
+        return_views.confirm_return, name="confirm_return",
+    ),
 ]

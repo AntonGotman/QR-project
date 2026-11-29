@@ -5,7 +5,9 @@ SCAN_REQUIRED = "Сначала отсканируйте метку этого �
 
 
 def remember_take_scan(session, instance):
-    session[TAKE_SCAN] = {"instance_id": instance.pk, "key": str(uuid4())}
+    session[TAKE_SCAN] = {
+        "instance_id": instance.pk, "key": str(uuid4()), "position_version": instance.position_version,
+    }
 
 
 def clear_take_scan(session):

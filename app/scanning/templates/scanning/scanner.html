@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Сканировать предмет · QRTrail{% endblock %}
+{% block title %}{{ scan_title|default:"Сканировать предмет" }} · QRTrail{% endblock %}
 {% block scripts %}
   <link rel="stylesheet" href="{% static 'scanning/scanner.css' %}">
   <script type="module" src="{% static 'scanning/scanner.js' %}"></script>
 {% endblock %}
 {% block content %}
   <div class="scanner-entry">
-    <h1>Сканировать предмет</h1>
+    <h1>{{ scan_title|default:"Сканировать предмет" }}</h1>
+    {% if return_instance %}
+      <p>{{ return_instance.name }} · {{ return_instance.number }}</p>
+      <p>{{ scan_help }}</p>
+    {% endif %}
     <div class="scanner-entry-actions">
       <button type="button" id="start-camera" aria-haspopup="dialog" aria-controls="camera-dialog" disabled>
         Включить камеру
@@ -26,7 +30,7 @@
     <header class="camera-header">
       <div>
         <span class="camera-brand">QRTrail</span>
-        <h2>Сканировать предмет</h2>
+        <h2>{{ scan_title|default:"Сканировать предмет" }}</h2>
       </div>
       <button type="button" id="stop-camera" class="secondary camera-close" aria-label="Закрыть камеру" autofocus>
         <span aria-hidden="true">×</span>
@@ -64,7 +68,8 @@
       </div>
     </div>
   </dialog>
-  <form id="scan-form" method="post" action="{% url 'scanner' %}" enctype="multipart/form-data" hidden>
+  {% url 'scanner' as default_scan_url %}
+  <form id="scan-form" method="post" action="{{ scan_url|default:default_scan_url }}" enctype="multipart/form-data" hidden>
     {% csrf_token %}
     <input type="hidden" name="code">
     <input type="file" id="photo-file" name="photo" accept="image/*">

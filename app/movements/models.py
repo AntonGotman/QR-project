@@ -7,15 +7,18 @@ from catalog.models import Instance, Place
 class MovementOperation(models.Model):
     class Action(models.TextChoices):
         TAKE = "take", "Выдача"
+        RETURN = "return", "Возврат"
 
     class Outcome(models.TextChoices):
         TAKEN = "taken", "Предмет выдан"
         ALREADY_HELD = "already_held", "Предмет уже выдан"
+        RETURNED = "returned", "Предмет возвращён"
 
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     key = models.UUIDField()
     action = models.CharField(max_length=16, choices=Action.choices)
     instance = models.ForeignKey(Instance, on_delete=models.PROTECT)
+    to_place = models.ForeignKey(Place, null=True, on_delete=models.PROTECT)
     outcome = models.CharField(max_length=16, choices=Outcome.choices)
 
     class Meta:
@@ -28,7 +31,7 @@ class MovementEvent(models.Model):
     operation = models.OneToOneField(
         MovementOperation, on_delete=models.PROTECT, related_name="event"
     )
-    from_place = models.ForeignKey(Place, on_delete=models.PROTECT)
+    from_place = models.ForeignKey(Place, null=True, on_delete=models.PROTECT)
     occurred_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

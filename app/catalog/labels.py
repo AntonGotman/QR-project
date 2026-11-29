@@ -35,7 +35,7 @@ def label_value(kind, number, *, origin=None):
 def read_label(value):
     match = LABEL.fullmatch(value)
     if not match or len(match["origin"]) > MAX_ORIGIN_LENGTH:
-        raise InvalidLabel("Этот QR-код не похож на метку QRTrail. Сканируйте метку предмета.")
+        raise InvalidLabel("Этот QR-код не похож на метку QRTrail.")
     if match["origin"] != settings.QR_ORIGIN:
-        raise InvalidLabel("Метка другой установки. Сканируйте метку предмета этой установки.")
+        raise InvalidLabel("Метка другой установки. Сканируйте метку этой установки.")
     return Label(match["kind"], match["number"])

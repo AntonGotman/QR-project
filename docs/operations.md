@@ -13,12 +13,13 @@ docker compose cp web:/tmp/qrtrail-labels/. .demo-labels
 
 Откройте `http://127.0.0.1:8021/`. Для входа используйте `demo-employee` и `qrtrail-demo-only`. Команда добавляет вымышленного сотрудника с правами просмотра и выдачи и повторно выдаёт те же образцы. На старом стенде повторите `seed_demo` после миграции, чтобы добавить право выдачи демонстрационному сотруднику. Повторное заполнение сохраняет выданные дрели у держателя. `docker compose down` останавливает стенд и сохраняет том с данными.
 
-| Файл из `.demo-labels/` | Ожидаемый результат в сканере предмета |
+| Файл из `.demo-labels/` | Ожидаемая проверка |
 | --- | --- |
 | `drill-1.png`, `drill-1-copy.png` | «Дрель», `00000001`, «Стеллаж А» |
 | `drill-2.png` | «Дрель», `00000002`, «Стеллаж Б» |
 | `place-1.png`, `place-2.png` | Подсказка отсканировать предмет |
 | `foreign-drill-1.png` | Подсказка о другой установке при совпадающем номере |
+| `foreign-place-2.png` | Подсказка о другой установке на шаге места возврата |
 | `no-qr.png` | Подсказка выбрать другой снимок или запустить серверное распознавание. Сервер сообщает, что QR-код не найден |
 
 `QRTRAIL_QR_ORIGIN` задаёт идентичность установки для меток. Для стенда это `https://qrtrail-a.example`. Параметр отделён от адреса браузера. `QRTRAIL_DEMO=1` включает локальный режим и разрешает `seed_demo`. Django читает секрет сессии из `DJANGO_SECRET_KEY`, имена веб-хостов из `DJANGO_ALLOWED_HOSTS`, а подключение к базе из `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER` и `MYSQL_PASSWORD`. [Настройки](../app/config/settings.py) · [Формат метки](architecture.md#формат-метки-э1-и-граница-установки)
@@ -62,6 +63,15 @@ python -m venv .venv
 
 ```sh
 .venv/bin/python tests/scenarios/take_drill.py
+```
+
+Для сквозного T03 с проверками T04 возьмите отдельную копию стенда, где обе дрели на исходных местах и история пуста. Подготовьте метки через `seed_demo --labels-dir` и добавьте второго тестового сотрудника с правом чтения. Команды ниже рассчитаны на первый запуск в этой копии. Сценарий оставляет Д1 на М2 с двумя событиями.
+
+```sh
+export QRTRAIL_T04_OTHER_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(18))')"
+docker compose exec -T -e QRTRAIL_T04_OTHER_PASSWORD web python app/manage.py shell -c 'import os; from django.contrib.auth import get_user_model; from django.contrib.auth.models import Permission; user = get_user_model().objects.create_user(username="t04-employee", password=os.environ["QRTRAIL_T04_OTHER_PASSWORD"]); user.user_permissions.add(Permission.objects.get(content_type__app_label="catalog", codename="view_instance"))'
+.venv/bin/python tests/scenarios/return_drill.py
+unset QRTRAIL_T04_OTHER_PASSWORD
 ```
 
 Для установленного Chromium можно передать `--chromium /usr/bin/chromium` и пропустить загрузку браузера. Скрипт входит через форму, использует кнопки сканера, проверяет выбор PNG и подаёт синтетический видеопоток в API камеры Chromium. Системный диалог телефона и физическая камера проверяются отдельно через HTTPS. [Браузерный сценарий](../tests/scenarios/identify_drill.py) · [Протоколы](testing/)

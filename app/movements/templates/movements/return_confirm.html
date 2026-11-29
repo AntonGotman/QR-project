@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Подтвердить возврат · QRTrail{% endblock %}
+{% block content %}
+  <h1>Подтвердить возврат</h1>
+  <dl class="details">
+    <dt>Предмет</dt>
+    <dd>{{ instance.name }} · {{ instance.number }}</dd>
+    <dt>Место возврата</dt>
+    <dd>{{ place.name }} · {{ place.number }}</dd>
+  </dl>
+  <form method="post" action="{% url 'confirm_return' number=instance.number key=key %}" class="movement-form">
+    {% csrf_token %}
+    <input type="hidden" name="place" value="{{ place.number }}">
+    <button type="submit">Подтвердить возврат</button>
+  </form>
+  <a href="{% url 'my_items' %}">К моим предметам</a>
+{% endblock %}
