@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Сканировать предмет · QRTrail{% endblock %}
+{% block scripts %}
+  <script type="module" src="{% static 'scanning/scanner.js' %}"></script>
+{% endblock %}
+{% block content %}
+  <h1>Сканировать предмет</h1>
+  <p>Наведите камеру на метку предмета или выберите её снимок.</p>
+  <div class="scan-actions">
+    <button type="button" id="start-camera" aria-haspopup="dialog" aria-controls="camera-dialog">
+      Включить камеру
+    </button>
+    <button type="button" id="choose-file" class="secondary">Выбрать файл</button>
+    <input type="file" id="photo-file" name="photo" form="scan-form" accept="image/*" hidden>
+  </div>
+  {% if scan_error %}<p class="notice" role="alert">{{ scan_error }}</p>{% endif %}
+  <p id="feedback" role="status" aria-live="polite"></p>
+  <button type="submit" id="server-photo" class="secondary" form="scan-form" hidden>
+    Распознать фото на сервере
+  </button>
+  <dialog id="camera-dialog" aria-labelledby="camera-heading">
+    <h2 id="camera-heading">Камера</h2>
+    <div id="camera-view"></div>
+    <p id="camera-status" role="status"></p>
+    <button type="button" id="stop-camera" class="secondary" autofocus>Закрыть камеру</button>
+  </dialog>
+  <form id="scan-form" method="post" action="{% url 'scanner' %}" enctype="multipart/form-data" hidden>
+    {% csrf_token %}
+    <input type="hidden" name="code">
+  </form>
+{% endblock %}

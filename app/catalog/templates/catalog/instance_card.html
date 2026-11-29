@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ instance.name }} · QRTrail{% endblock %}
+{% block content %}
+  <h1>{{ instance.name }}</h1>
+  <dl class="details">
+    <dt>Полный номер</dt>
+    <dd class="public-number">{{ instance.number }}</dd>
+    <dt>Место</dt>
+    <dd>{{ instance.place.name }}</dd>
+  </dl>
+  <a class="button" href="{% url 'scanner' %}">Сканировать предмет</a>
+{% endblock %}
