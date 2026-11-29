@@ -8,10 +8,10 @@
   <h1>Сканировать предмет</h1>
   <p>Наведите камеру на метку предмета или выберите её снимок.</p>
   <div class="scan-actions">
-    <button type="button" id="start-camera" aria-haspopup="dialog" aria-controls="camera-dialog">
+    <button type="button" id="start-camera" aria-haspopup="dialog" aria-controls="camera-dialog" disabled>
       Включить камеру
     </button>
-    <button type="button" id="choose-file" class="secondary">Выбрать файл</button>
+    <button type="button" id="choose-file" class="secondary" disabled>Выбрать файл</button>
     <input type="file" id="photo-file" name="photo" form="scan-form" accept="image/*" hidden>
   </div>
   {% if scan_error %}<p class="notice" role="alert">{{ scan_error }}</p>{% endif %}
@@ -21,9 +21,20 @@
   </button>
   <dialog id="camera-dialog" aria-labelledby="camera-heading">
     <h2 id="camera-heading">Камера</h2>
-    <div id="camera-view"></div>
+    <video muted playsinline disablepictureinpicture></video>
     <p id="camera-status" role="status"></p>
-    <button type="button" id="stop-camera" class="secondary" autofocus>Закрыть камеру</button>
+    <label class="camera-choice" id="camera-choice" hidden>
+      Объектив
+      <select id="camera-device" aria-label="Выбрать камеру" disabled></select>
+    </label>
+    <div class="camera-modes scan-actions" role="group" aria-label="Режим съёмки">
+      <button type="button" class="secondary" data-camera-mode="auto" aria-pressed="true">Авто</button>
+      <button type="button" class="secondary" data-camera-mode="photo" aria-pressed="false">Фото</button>
+    </div>
+    <div class="scan-actions">
+      <button type="button" id="capture-photo" disabled>Сделать снимок</button>
+      <button type="button" id="stop-camera" class="secondary" autofocus>Закрыть камеру</button>
+    </div>
   </dialog>
   <form id="scan-form" method="post" action="{% url 'scanner' %}" enctype="multipart/form-data" hidden>
     {% csrf_token %}

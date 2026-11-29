@@ -1,3 +1,4 @@
+import { setupCamera } from "./camera.js";
 import QrScanner from "./vendor/qr-scanner/qr-scanner.min.js";
 
 const startCamera = document.querySelector("#start-camera");
@@ -5,31 +6,18 @@ const chooseFile = document.querySelector("#choose-file");
 const photoFile = document.querySelector("#photo-file");
 const serverPhoto = document.querySelector("#server-photo");
 const feedback = document.querySelector("#feedback");
-const cameraDialog = document.querySelector("#camera-dialog");
-const cameraView = document.querySelector("#camera-view");
-const cameraStatus = document.querySelector("#camera-status");
 const form = document.querySelector("#scan-form");
 
 const maxPhotoBytes = 16 * 1024 * 1024;
 const maxPhotoPixels = 50_000_000;
-let camera = null;
+const closeCamera = setupCamera(startCamera, submitCode, message => {
+    feedback.textContent = message;
+});
 
 function setBusy(busy) {
     startCamera.disabled = busy;
     chooseFile.disabled = busy;
     serverPhoto.disabled = busy;
-}
-
-function closeCamera() {
-    const session = camera;
-    camera = null;
-    if (session) {
-        session.video.srcObject?.getTracks().forEach(track => track.stop());
-        session.video.srcObject = null;
-        session.decoder.destroy();
-        session.video.remove();
-    }
-    if (cameraDialog.open) cameraDialog.close();
 }
 
 function submitCode(code) {
@@ -39,49 +27,6 @@ function submitCode(code) {
     form.elements.code.value = code;
     form.requestSubmit();
 }
-
-startCamera.addEventListener("click", async () => {
-    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-        feedback.textContent = "Камере нужен защищённый адрес HTTPS. Пока можно выбрать файл.";
-        return;
-    }
-    feedback.textContent = "";
-    cameraStatus.textContent = "Подключаем камеру…";
-    cameraDialog.showModal();
-
-    const video = document.createElement("video");
-    cameraView.append(video);
-    const session = {
-        video,
-        decoder: new QrScanner(video, result => {
-            if (camera === session) submitCode(result.data);
-        }, {
-            preferredCamera: "environment",
-            returnDetailedScanResult: true,
-            maxScansPerSecond: 8,
-            onDecodeError: error => {
-                if (camera !== session || error === QrScanner.NO_QR_CODE_FOUND) return;
-                closeCamera();
-                feedback.textContent = "Не удалось прочитать кадр. Включите камеру снова или выберите файл.";
-            },
-        }),
-    };
-    camera = session;
-    try {
-        await session.decoder.start();
-        if (camera === session) cameraStatus.textContent = "Поместите метку в центр кадра.";
-    } catch {
-        if (camera !== session) return;
-        closeCamera();
-        feedback.textContent = "Не удалось включить камеру. Разрешите доступ в браузере или выберите файл.";
-    }
-});
-
-document.querySelector("#stop-camera").addEventListener("click", closeCamera);
-cameraDialog.addEventListener("cancel", event => {
-    event.preventDefault();
-    closeCamera();
-});
 
 chooseFile.addEventListener("click", () => {
     photoFile.value = "";
@@ -144,7 +89,6 @@ photoFile.addEventListener("change", async () => {
 });
 
 form.addEventListener("submit", () => setBusy(true));
-window.addEventListener("pagehide", closeCamera);
 window.addEventListener("pageshow", event => {
     if (!event.persisted) return;
     form.reset();
@@ -153,3 +97,5 @@ window.addEventListener("pageshow", event => {
     setBusy(false);
     feedback.textContent = "";
 });
+
+setBusy(false);
