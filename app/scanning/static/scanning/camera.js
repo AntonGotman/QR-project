@@ -99,6 +99,8 @@ export function setupCamera(startButton, submitCode, showFeedback) {
     const cameraChoice = dialog.querySelector("#camera-choice");
     const device = dialog.querySelector("#camera-device");
     const shutter = dialog.querySelector("#capture-photo");
+    const torch = dialog.querySelector("#camera-torch");
+    const torchStatus = dialog.querySelector("#camera-torch-status");
     const modeButtons = [...dialog.querySelectorAll("[data-camera-mode]")];
     let camera = null;
     let mode = "auto";
@@ -119,6 +121,11 @@ export function setupCamera(startButton, submitCode, showFeedback) {
     function syncControls() {
         device.disabled = !camera?.ready || Boolean(camera.capturing);
         shutter.disabled = device.disabled;
+        shutter.hidden = mode !== "photo";
+        const torchSupported = Boolean(camera?.torchSupported);
+        torch.disabled = !torchSupported || camera.torchPending || camera.capturing;
+        torch.title = torchSupported ? "" : "Фонарик недоступен для этой камеры";
+        torch.setAttribute("aria-pressed", String(Boolean(camera?.torchEnabled)));
         for (const button of modeButtons) {
             button.disabled = Boolean(camera?.capturing);
             button.setAttribute("aria-pressed", String(button.dataset.cameraMode === mode));
@@ -130,7 +137,7 @@ export function setupCamera(startButton, submitCode, showFeedback) {
         if (camera) resetTarget(camera);
         syncControls();
         if (camera?.ready) {
-            showStatus(mode === "auto" ? aimHint : `${aimHint} Затем нажмите «Сделать снимок».`);
+            showStatus(mode === "auto" ? aimHint : "");
         }
     }
 
@@ -144,6 +151,9 @@ export function setupCamera(startButton, submitCode, showFeedback) {
         if (previous?.frameCallback != null) video.cancelVideoFrameCallback(previous.frameCallback);
         stopStream(previous?.stream);
         video.srcObject = null;
+        torchStatus.hidden = true;
+        torchStatus.textContent = "";
+        syncControls();
         syncFrameVisibility();
     }
 
@@ -269,13 +279,16 @@ export function setupCamera(startButton, submitCode, showFeedback) {
             if (camera !== session) return;
 
             const [track] = stream.getVideoTracks();
-            const activeId = track.getSettings().deviceId || deviceId;
+            const settings = track.getSettings();
+            const activeId = settings.deviceId || deviceId;
             if (deviceId) rememberCamera(activeId);
             track.addEventListener("ended", () => {
                 if (camera !== session) return;
                 closeCamera();
                 showFeedback("Камера отключилась. Включите её снова или выберите файл.");
             });
+            session.torchSupported = track.getCapabilities?.()?.torch === true;
+            session.torchEnabled = settings.torch === true;
             session.ready = true;
             syncFrameVisibility();
             setMode(mode);
@@ -285,7 +298,6 @@ export function setupCamera(startButton, submitCode, showFeedback) {
         } catch {
             if (camera !== session) return;
             releaseCamera();
-            syncControls();
             if (deviceId) {
                 device.disabled = false;
                 status.textContent = "Выбранная камера недоступна. Выберите другую камеру.";
@@ -315,9 +327,34 @@ export function setupCamera(startButton, submitCode, showFeedback) {
         if (device.value) void startStream(device.value);
     });
 
+    torch.addEventListener("click", async () => {
+        const session = camera;
+        if (torch.disabled) return;
+
+        const [track] = session.stream.getVideoTracks();
+        const enabled = !session.torchEnabled;
+        session.torchPending = true;
+        torchStatus.hidden = true;
+        syncControls();
+        try {
+            await track.applyConstraints({ advanced: [{ torch: enabled }] });
+            if (camera === session) session.torchEnabled = enabled;
+        } catch {
+            if (camera === session) {
+                torchStatus.hidden = false;
+                torchStatus.textContent = "Не удалось переключить фонарик.";
+            }
+        } finally {
+            if (camera === session) {
+                session.torchPending = false;
+                syncControls();
+            }
+        }
+    });
+
     shutter.addEventListener("click", async () => {
         const session = camera;
-        if (!session?.ready || session.capturing) return;
+        if (mode !== "photo" || !session?.ready || session.capturing) return;
 
         const shot = takeFrame(video, document.createElement("canvas"));
         if (!shot) {

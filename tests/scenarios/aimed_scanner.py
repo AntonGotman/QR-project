@@ -29,6 +29,8 @@ let paintNumber = 0;
 let permissionGranted = false;
 const opened = [];
 const reads = [];
+const torchChanges = [];
+let failTorch = false;
 navigator.mediaDevices.enumerateDevices = async () => Object.entries(labels).map(([deviceId, label]) => ({
     kind: "videoinput", deviceId, label: permissionGranted ? label : ""
 }));
@@ -47,6 +49,11 @@ navigator.mediaDevices.getUserMedia = async ({ video }) => {
     const [track] = stream.getVideoTracks();
     const getSettings = track.getSettings.bind(track);
     track.getSettings = () => ({ ...getSettings(), deviceId });
+    track.getCapabilities = () => ({ torch: deviceId === "main" });
+    track.applyConstraints = async ({ advanced: [{ torch }] }) => {
+        if (failTorch) throw new DOMException("Torch unavailable", "NotReadableError");
+        torchChanges.push({ deviceId, torch });
+    };
     current = { context, track };
     return stream;
 };
@@ -74,6 +81,8 @@ window.Worker = class extends BrowserWorker {
 window.aimTest = {
     reads,
     opened,
+    torchChanges,
+    rejectTorch() { failTorch = true; },
     setLabels(value) { labels = value; },
     async show(encoded) {
         const image = new Image();
@@ -134,7 +143,9 @@ def open_camera(page, photo):
     dialog = page.get_by_role("dialog", name="Камера")
     if photo:
         dialog.get_by_role("button", name="Фото", exact=True).click()
-    expect(dialog.get_by_role("button", name="Сделать снимок")).to_be_enabled()
+        expect(dialog.get_by_role("button", name="Сделать снимок")).to_be_enabled()
+    else:
+        expect(dialog.locator(".camera-frame")).to_be_visible()
     return dialog
 
 
@@ -344,6 +355,59 @@ def check_default_lens(browser, url):
     print("Lens: default Camera 0 chosen over Camera 4 and front Camera 0; explicit choice survived reload; primary rear and browser fallbacks passed.")
 
 
+def check_viewfinder_controls(browser, url, labels):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.add_init_script(CAMERA_SCRIPT)
+    log_in(page, url)
+    dialog = open_camera(page, photo=False)
+    shutter = dialog.get_by_role("button", name="Сделать снимок")
+    expect(shutter).to_be_hidden()
+    dialog.get_by_role("button", name="Фото", exact=True).click()
+    expect(shutter).to_be_visible()
+    expect(dialog.locator("#camera-status")).to_be_empty()
+
+    finder = dialog.locator(".camera-viewfinder").bounding_box()
+    frame = dialog.locator(".camera-frame").bounding_box()
+    modes = dialog.get_by_role("group", name="Режим съёмки").bounding_box()
+    tools = dialog.locator(".camera-tools").bounding_box()
+    assert modes["y"] + modes["height"] <= finder["y"]
+    assert frame["y"] + frame["height"] <= tools["y"]
+    assert tools["y"] + tools["height"] <= finder["y"] + finder["height"]
+
+    torch = dialog.get_by_role("button", name="Фонарик")
+    expect(torch).to_be_enabled()
+    torch.click()
+    expect(torch).to_have_attribute("aria-pressed", "true")
+    torch.click()
+    expect(torch).to_have_attribute("aria-pressed", "false")
+    assert page.evaluate("window.aimTest.torchChanges") == [
+        {"deviceId": "main", "torch": True},
+        {"deviceId": "main", "torch": False},
+    ]
+    page.evaluate("window.aimTest.rejectTorch()")
+    torch.click()
+    expect(dialog.get_by_text("Не удалось переключить фонарик.")).to_be_visible()
+    expect(torch).to_have_attribute("aria-pressed", "false")
+
+    selector = dialog.get_by_role("combobox", name="Выбрать камеру")
+    selector.select_option("zoom")
+    check_frame_alignment(page, PORTRAIT)
+    expect(torch).to_be_disabled()
+    expect(dialog.get_by_text("Не удалось переключить фонарик.")).to_be_hidden()
+    page.set_viewport_size({"width": 844, "height": 390})
+    check_frame_alignment(page, PORTRAIT)
+    expect(shutter).to_be_in_viewport()
+    track = page.evaluate_handle("document.querySelector('video').srcObject.getVideoTracks()[0]")
+    with page.expect_file_chooser() as picker:
+        dialog.get_by_role("button", name="Выбрать файл").click()
+    expect(dialog).to_be_hidden()
+    assert track.evaluate("track => track.readyState") == "ended"
+    picker.value.set_files(labels / "drill-1.png")
+    check_card(page, "00000001", "Стеллаж А")
+    page.close()
+    print("Viewfinder: mode layout, torch on/off/error/lens change and file picker from the camera passed.")
+
+
 def check_multiple_file(browser, url, labels):
     page = browser.new_page()
     log_in(page, url)
@@ -378,6 +442,7 @@ def main():
             check_aimed_camera(browser, args.url, args.labels, photo=True)
             check_confirmation_and_orientation(browser, args.url, args.labels)
             check_default_lens(browser, args.url)
+            check_viewfinder_controls(browser, args.url, args.labels)
             check_multiple_file(browser, args.url, args.labels)
         finally:
             browser.close()

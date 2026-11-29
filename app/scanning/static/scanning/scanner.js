@@ -3,6 +3,7 @@ import { readQrCodes } from "./qr-decoder.js";
 
 const startCamera = document.querySelector("#start-camera");
 const chooseFile = document.querySelector("#choose-file");
+const chooseCameraFile = document.querySelector("#choose-camera-file");
 const photoFile = document.querySelector("#photo-file");
 const serverPhoto = document.querySelector("#server-photo");
 const feedback = document.querySelector("#feedback");
@@ -17,6 +18,7 @@ const closeCamera = setupCamera(startCamera, submitCode, message => {
 function setBusy(busy) {
     startCamera.disabled = busy;
     chooseFile.disabled = busy;
+    chooseCameraFile.disabled = busy;
     serverPhoto.disabled = busy;
 }
 
@@ -28,12 +30,16 @@ function submitCode(code) {
     form.requestSubmit();
 }
 
-chooseFile.addEventListener("click", () => {
+function openFilePicker() {
+    closeCamera();
     photoFile.value = "";
     serverPhoto.hidden = true;
     feedback.textContent = "";
     photoFile.click();
-});
+}
+
+chooseFile.addEventListener("click", openFilePicker);
+chooseCameraFile.addEventListener("click", openFilePicker);
 
 async function readPhoto(file) {
     const url = URL.createObjectURL(file);
