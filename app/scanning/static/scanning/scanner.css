@@ -160,7 +160,11 @@
 
 #camera-torch:disabled { background: #243a33; color: #bad0c5; opacity: 1; cursor: default; }
 #camera-torch[aria-pressed="true"] { background: #ddf3ad; color: #20331d; }
-.camera-choice { flex: 1; min-width: 0; }
+.camera-choice {
+  flex: 1;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
 .camera-choice select {
   flex: 1;
   min-width: 0;
@@ -173,6 +177,8 @@
   text-overflow: ellipsis;
 }
 
+.camera-choice select:focus { outline: none; }
+.camera-choice select:focus-visible { color: #ddf3ad; }
 .camera-choice option { background: #172a24; color: #f1faf5; }
 
 .camera-notice {
