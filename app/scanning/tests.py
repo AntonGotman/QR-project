@@ -6,6 +6,7 @@ from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from catalog.models import Instance, Place
 
@@ -68,6 +69,23 @@ class IdentifyDrillTests(TestCase):
         response = self.client.post(self.scanner, {"photo": photo})
 
         self.assertContains(response, "Метка другой установки.")
+
+    def test_server_photo_with_two_qrs_rejects_both(self):
+        labels = [
+            qrcode.make(f"https://qrtrail-a.example/q/item/{number}/").get_image()
+            for number in ("00000001", "00000002")
+        ]
+        width, height = labels[0].size
+        image = Image.new("L", (width * 2, height), "white")
+        for index, label in enumerate(labels):
+            image.paste(label.convert("L"), (index * width, 0))
+        png = BytesIO()
+        image.save(png, format="PNG")
+        photo = SimpleUploadedFile("two-qrs.png", png.getvalue(), content_type="image/png")
+
+        response = self.client.post(self.scanner, {"photo": photo})
+
+        self.assertContains(response, "Обрежьте фото или снимите метку заново.")
 
     def test_invalid_labels_keep_scanner_open(self):
         for code in (

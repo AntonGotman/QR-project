@@ -21,7 +21,10 @@
   </button>
   <dialog id="camera-dialog" aria-labelledby="camera-heading">
     <h2 id="camera-heading">Камера</h2>
-    <video muted playsinline disablepictureinpicture></video>
+    <div class="camera-viewfinder">
+      <video muted playsinline disablepictureinpicture></video>
+      <div class="camera-frame" aria-hidden="true" hidden></div>
+    </div>
     <p id="camera-status" role="status"></p>
     <label class="camera-choice" id="camera-choice" hidden>
       Объектив

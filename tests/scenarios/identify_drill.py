@@ -174,7 +174,7 @@ def check_manual_camera(chromium, executable, url, labels):
             expect(dialog.get_by_role("combobox")).to_be_hidden()
             if label == "drill-1":
                 shutter.click()
-                expect(dialog.get_by_role("status")).to_contain_text("сделайте снимок снова.")
+                expect(dialog.get_by_role("status")).to_contain_text("Сделайте снимок снова.")
             wait_for_visible_label(page)
             expect(page).to_have_url(SCANNER)
             shutter.click()

@@ -1,5 +1,5 @@
 import { setupCamera } from "./camera.js";
-import QrScanner from "./vendor/qr-scanner/qr-scanner.min.js";
+import { readQrCodes } from "./qr-decoder.js";
 
 const startCamera = document.querySelector("#start-camera");
 const chooseFile = document.querySelector("#choose-file");
@@ -46,18 +46,15 @@ async function readPhoto(file) {
         if (width * height > maxPhotoPixels) {
             return null;
         }
-        const scanRegion = { x: 0, y: 0, width, height };
-        for (const limit of [1600, 3200]) {
-            const scale = Math.min(1, limit / Math.max(width, height));
-            scanRegion.downScaledWidth = Math.max(1, Math.round(width * scale));
-            scanRegion.downScaledHeight = Math.max(1, Math.round(height * scale));
-            try {
-                return await QrScanner.scanImage(image, { scanRegion, returnDetailedScanResult: true });
-            } catch {
-                if (scale === 1) break;
-            }
-        }
-        throw new Error("QR-код не найден.");
+        const scale = Math.min(1, 3200 / Math.max(width, height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        const context = canvas.getContext("2d", { alpha: false });
+        context.fillStyle = "white";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return await readQrCodes(context.getImageData(0, 0, canvas.width, canvas.height));
     } finally {
         URL.revokeObjectURL(url);
     }
@@ -73,13 +70,20 @@ photoFile.addEventListener("change", async () => {
     feedback.textContent = "Читаем QR-код на снимке…";
     setBusy(true);
     try {
-        const result = await readPhoto(file);
-        if (!result) {
+        const codes = await readPhoto(file);
+        if (!codes) {
             feedback.textContent = "Разрешение больше 50 Мп. Обрежьте снимок вокруг метки.";
             setBusy(false);
             return;
         }
-        submitCode(result.data);
+        if (codes.length === 0) throw new Error("QR-код не найден.");
+        if (codes.length > 1) {
+            feedback.textContent = "На фото несколько QR-кодов. Обрежьте фото или снимите метку заново.";
+            serverPhoto.hidden = false;
+            setBusy(false);
+            return;
+        }
+        submitCode(codes[0].text);
     } catch {
         feedback.textContent =
             "Не удалось прочитать QR-код на устройстве. Выберите другой снимок или разрешите обработку на сервере.";

@@ -35,5 +35,5 @@ def read_qr(photo):
     if not codes:
         raise ScanPhotoError("QR-код не найден. Снимите метку крупнее, целиком и без бликов.")
     if len(codes) != 1:
-        raise ScanPhotoError("На фото несколько QR-кодов. Оставьте в кадре одну метку.")
+        raise ScanPhotoError("На фото несколько QR-кодов. Обрежьте фото или снимите метку заново.")
     return codes[0].text

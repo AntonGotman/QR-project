@@ -1,6 +1,10 @@
-import QrScanner from "./vendor/qr-scanner/qr-scanner.min.js";
+import { aimBounds, scaleBounds, selectAimedCode } from "./aim.js";
+import { readQrCodes } from "./qr-decoder.js";
 
 const preferredCameraKey = "qrtrail-preferred-camera";
+const maxCameraSide = 1920;
+const aimHint = "Поместите QR-код целиком в рамку и наведите прицел на метку.";
+const ambiguousHint = "Несколько QR-кодов в рамке. Приблизьтесь к нужной метке";
 
 function preferredCamera() {
     try {
@@ -43,28 +47,37 @@ async function openPreferredCamera() {
     return requestCamera();
 }
 
-function drawFrame(video, canvas, limit) {
-    if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return false;
+function takeFrame(video, canvas) {
+    const { videoWidth, videoHeight } = video;
+    if (!videoWidth || !videoHeight || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+        return null;
+    }
 
-    const scale = Math.min(1, limit / Math.max(video.videoWidth, video.videoHeight));
-    const width = Math.round(video.videoWidth * scale);
-    const height = Math.round(video.videoHeight * scale);
+    const scale = Math.min(1, maxCameraSide / Math.max(videoWidth, videoHeight));
+    const width = Math.round(videoWidth * scale);
+    const height = Math.round(videoHeight * scale);
     if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
     }
-    canvas.getContext("2d", { alpha: false }).drawImage(video, 0, 0, width, height);
-    return true;
+    const context = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
+    context.drawImage(video, 0, 0, width, height);
+    return {
+        image: context.getImageData(0, 0, width, height),
+        bounds: scaleBounds(aimBounds(videoWidth, videoHeight), width / videoWidth, height / videoHeight),
+    };
 }
 
-function noQrFound(error) {
-    return error === QrScanner.NO_QR_CODE_FOUND ||
-        error === `Scanner error: ${QrScanner.NO_QR_CODE_FOUND}`;
+async function readTarget({ image, bounds }) {
+    // An entire video frame lets the decoder report a second QR that crosses the visible square.
+    return selectAimedCode(await readQrCodes(image), bounds);
 }
 
 export function setupCamera(startButton, submitCode, showFeedback) {
     const dialog = document.querySelector("#camera-dialog");
     const video = dialog.querySelector("video");
+    const viewfinder = dialog.querySelector(".camera-viewfinder");
+    const frame = dialog.querySelector(".camera-frame");
     const status = dialog.querySelector("#camera-status");
     const cameraChoice = dialog.querySelector("#camera-choice");
     const device = dialog.querySelector("#camera-device");
@@ -72,6 +85,26 @@ export function setupCamera(startButton, submitCode, showFeedback) {
     const modeButtons = [...dialog.querySelectorAll("[data-camera-mode]")];
     let camera = null;
     let mode = "auto";
+
+    function positionFrame() {
+        const { videoWidth, videoHeight } = video;
+        const { width, height } = viewfinder.getBoundingClientRect();
+        frame.hidden = !video.srcObject || !videoWidth || !videoHeight || !width || !height;
+        if (frame.hidden) return;
+
+        const bounds = aimBounds(videoWidth, videoHeight);
+        const scale = Math.min(width / videoWidth, height / videoHeight);
+        frame.style.width = `${(bounds.right - bounds.left) * scale}px`;
+    }
+
+    function showStatus(message) {
+        if (status.textContent !== message) status.textContent = message;
+    }
+
+    function resetTarget(session) {
+        session.previousCode = null;
+        session.readVersion += 1;
+    }
 
     function syncControls() {
         device.disabled = !camera?.ready || Boolean(camera.capturing);
@@ -84,12 +117,10 @@ export function setupCamera(startButton, submitCode, showFeedback) {
 
     function setMode(nextMode) {
         mode = nextMode;
-        if (camera) camera.readVersion += 1;
+        if (camera) resetTarget(camera);
         syncControls();
         if (camera?.ready) {
-            status.textContent = mode === "auto"
-                ? "Поместите метку в центр кадра."
-                : "Поместите метку в кадр и нажмите «Сделать снимок».";
+            showStatus(mode === "auto" ? aimHint : `${aimHint} Затем нажмите «Сделать снимок».`);
         }
     }
 
@@ -100,11 +131,10 @@ export function setupCamera(startButton, submitCode, showFeedback) {
     function releaseCamera() {
         const previous = camera;
         camera = null;
+        if (previous?.frameCallback != null) video.cancelVideoFrameCallback(previous.frameCallback);
         stopStream(previous?.stream);
         video.srcObject = null;
-        previous?.decoder?.then(engine => {
-            if (engine instanceof Worker) engine.terminate();
-        }, () => {});
+        positionFrame();
     }
 
     function closeCamera() {
@@ -129,35 +159,55 @@ export function setupCamera(startButton, submitCode, showFeedback) {
         }
     }
 
+    function followVideoFrames(session) {
+        if (!video.requestVideoFrameCallback) return;
+
+        function onFrame(_, metadata) {
+            if (camera !== session) return;
+            session.presentedFrame = metadata.presentedFrames;
+            session.frameCallback = video.requestVideoFrameCallback(onFrame);
+        }
+
+        session.frameCallback = video.requestVideoFrameCallback(onFrame);
+    }
+
     async function scanLive(session) {
         const canvas = document.createElement("canvas");
         while (camera === session) {
-            if (mode === "auto" && !session.capturing && drawFrame(video, canvas, 1280)) {
-                const version = session.readVersion;
-                try {
-                    session.decoder ??= QrScanner.createQrEngine();
-                    const result = await QrScanner.scanImage(canvas, {
-                        qrEngine: session.decoder,
-                        returnDetailedScanResult: true,
-                    });
-                    if (camera === session && session.readVersion === version) {
-                        submitCode(result.data);
-                        return;
-                    }
-                } catch (error) {
-                    if (camera === session && session.readVersion === version && !noQrFound(error)) {
-                        setMode("photo");
-                        status.textContent = "Автосканирование недоступно. Нажмите «Сделать снимок».";
-                    }
+            await new Promise(resolve => setTimeout(resolve, 125));
+            if (camera !== session || mode !== "auto" || session.capturing) continue;
+            const frameId = video.requestVideoFrameCallback ? session.presentedFrame : video.currentTime;
+            if (frameId === session.lastReadFrame) continue;
+            const shot = takeFrame(video, canvas);
+            if (!shot) continue;
+
+            session.lastReadFrame = frameId;
+            const version = session.readVersion;
+            try {
+                const { text, ambiguous } = await readTarget(shot);
+                if (camera !== session || session.readVersion !== version) continue;
+
+                if (text && text === session.previousCode) {
+                    submitCode(text);
+                    return;
+                }
+                session.previousCode = text || null;
+                showStatus(ambiguous ? ambiguousHint : aimHint);
+            } catch {
+                if (camera === session && session.readVersion === version) {
+                    setMode("photo");
+                    showStatus("Автосканирование недоступно. Нажмите «Сделать снимок».");
                 }
             }
-            await new Promise(resolve => setTimeout(resolve, 125));
         }
     }
 
     async function startStream(deviceId) {
         releaseCamera();
-        const session = { stream: null, ready: false, capturing: false, readVersion: 0 };
+        const session = {
+            stream: null, ready: false, capturing: false, readVersion: 0,
+            presentedFrame: null, lastReadFrame: null, previousCode: null,
+        };
         camera = session;
         syncControls();
         status.textContent = "Подключаем камеру…";
@@ -182,7 +232,9 @@ export function setupCamera(startButton, submitCode, showFeedback) {
                 showFeedback("Камера отключилась. Включите её снова или выберите файл.");
             });
             session.ready = true;
+            positionFrame();
             setMode(mode);
+            followVideoFrames(session);
             void listCameras(session, activeId);
             void scanLive(session);
         } catch {
@@ -222,30 +274,42 @@ export function setupCamera(startButton, submitCode, showFeedback) {
         const session = camera;
         if (!session?.ready || session.capturing) return;
 
-        const canvas = document.createElement("canvas");
-        if (!drawFrame(video, canvas, 3200)) {
-            status.textContent = "Кадр ещё не готов. Попробуйте ещё раз.";
+        const shot = takeFrame(video, document.createElement("canvas"));
+        if (!shot) {
+            showStatus("Кадр ещё не готов. Попробуйте ещё раз.");
             return;
         }
         session.capturing = true;
-        session.readVersion += 1;
+        resetTarget(session);
+        const version = session.readVersion;
         syncControls();
-        status.textContent = "Читаем QR-код на снимке…";
+        showStatus("Читаем QR-код на снимке…");
         try {
-            const result = await QrScanner.scanImage(canvas, { returnDetailedScanResult: true });
-            if (camera === session) submitCode(result.data);
+            const { text, ambiguous } = await readTarget(shot);
+            if (camera !== session || session.readVersion !== version) return;
+            if (text) {
+                submitCode(text);
+                return;
+            }
+            showStatus(ambiguous ? ambiguousHint : `${aimHint} Сделайте снимок снова.`);
         } catch {
-            if (camera === session) {
-                status.textContent = "Не удалось прочитать QR-код. Наведите камеру на метку и сделайте снимок снова.";
+            if (camera === session && session.readVersion === version) {
+                showStatus("Не удалось обработать кадр. Сделайте снимок снова.");
             }
         } finally {
             if (camera === session) {
                 session.capturing = false;
                 syncControls();
+                if (session.readVersion !== version) showStatus(aimHint);
             }
         }
     });
 
+    new ResizeObserver(positionFrame).observe(viewfinder);
+    video.addEventListener("resize", () => {
+        positionFrame();
+        if (camera) resetTarget(camera);
+    });
     dialog.querySelector("#stop-camera").addEventListener("click", closeCamera);
     dialog.addEventListener("cancel", event => {
         event.preventDefault();
