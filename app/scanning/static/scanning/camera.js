@@ -3,8 +3,9 @@ import { readQrCodes } from "./qr-decoder.js";
 
 const preferredCameraKey = "qrtrail-preferred-camera";
 const maxCameraSide = 1920;
-const aimHint = "Поместите QR-код целиком в рамку и наведите прицел на метку.";
-const ambiguousHint = "Несколько QR-кодов в рамке. Приблизьтесь к нужной метке";
+const aimHint = "Поместите QR-код целиком в рамку.";
+const ambiguousHint = "Несколько QR в рамке. Приблизьтесь.";
+const photoRetryHint = "QR не считался. Поместите метку целиком в рамку.";
 const unavailableCameraErrors = ["NotFoundError", "OverconstrainedError", "NotReadableError"];
 
 function preferredCamera() {
@@ -251,7 +252,7 @@ export function setupCamera(startButton, submitCode, showFeedback) {
             } catch {
                 if (camera === session && session.readVersion === version) {
                     setMode("photo");
-                    showStatus("Автосканирование недоступно. Нажмите «Сделать снимок».");
+                    showStatus("Авто недоступно. Сделайте снимок.");
                 }
             }
         }
@@ -300,7 +301,7 @@ export function setupCamera(startButton, submitCode, showFeedback) {
             releaseCamera();
             if (deviceId) {
                 device.disabled = false;
-                status.textContent = "Выбранная камера недоступна. Выберите другую камеру.";
+                showStatus("Камера недоступна. Выберите другую.");
             } else {
                 closeCamera();
                 showFeedback("Не удалось включить камеру. Разрешите доступ в браузере или выберите файл.");
@@ -373,10 +374,10 @@ export function setupCamera(startButton, submitCode, showFeedback) {
                 submitCode(text);
                 return;
             }
-            showStatus(ambiguous ? ambiguousHint : `${aimHint} Сделайте снимок снова.`);
+            showStatus(ambiguous ? ambiguousHint : photoRetryHint);
         } catch {
             if (camera === session && session.readVersion === version) {
-                showStatus("Не удалось обработать кадр. Сделайте снимок снова.");
+                showStatus("Кадр не обработан. Повторите снимок.");
             }
         } finally {
             if (camera === session) {

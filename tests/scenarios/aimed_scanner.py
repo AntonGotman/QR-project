@@ -15,7 +15,8 @@ from identify_drill import SCANNER, check_card, choose_file, log_in
 LANDSCAPE = (960, 720)
 PORTRAIT = (720, 960)
 AIM_HINT = "Поместите QR-код целиком в рамку"
-AMBIGUOUS = "Несколько QR-кодов в рамке. Приблизьтесь к нужной метке"
+PHOTO_HINT = "QR не считался. Поместите метку целиком в рамку."
+AMBIGUOUS = "Несколько QR в рамке. Приблизьтесь."
 MULTI_PHOTO = "На фото несколько QR-кодов. Обрежьте фото или снимите метку заново."
 READ_MESSAGE = "qrtrail-test-read:"
 
@@ -218,9 +219,9 @@ def check_aimed_camera(browser, url, labels, *, photo):
 
     for case, count, message in (
         ("ambiguous", 2, AMBIGUOUS),
-        ("clipped", 1, AIM_HINT),
-        ("unreadable", 1, AIM_HINT),
-        ("off-aim", 1, AIM_HINT),
+        ("clipped", 1, PHOTO_HINT if photo else AIM_HINT),
+        ("unreadable", 1, PHOTO_HINT if photo else AIM_HINT),
+        ("off-aim", 1, PHOTO_HINT if photo else AIM_HINT),
     ):
         codes = read_frame(page, dialog, make_frame(labels, case), photo)
         assert len(codes) == count, (case, [code["text"] for code in codes])
@@ -362,17 +363,31 @@ def check_viewfinder_controls(browser, url, labels):
     dialog = open_camera(page, photo=False)
     shutter = dialog.get_by_role("button", name="Сделать снимок")
     expect(shutter).to_be_hidden()
+    status = dialog.locator("#camera-status")
+    expect(status).to_contain_text(AIM_HINT)
+    auto_tools = dialog.locator(".camera-tools").bounding_box()
+    read_frame(page, dialog, make_frame(labels, "ambiguous"), photo=False)
+    expect(status).to_have_text(AMBIGUOUS)
+    assert dialog.locator(".camera-tools").bounding_box() == auto_tools
     dialog.get_by_role("button", name="Фото", exact=True).click()
     expect(shutter).to_be_visible()
-    expect(dialog.locator("#camera-status")).to_be_empty()
+    expect(status).to_be_empty()
 
     finder = dialog.locator(".camera-viewfinder").bounding_box()
     frame = dialog.locator(".camera-frame").bounding_box()
     modes = dialog.get_by_role("group", name="Режим съёмки").bounding_box()
     tools = dialog.locator(".camera-tools").bounding_box()
+    shot = shutter.bounding_box()
     assert modes["y"] + modes["height"] <= finder["y"]
-    assert frame["y"] + frame["height"] <= tools["y"]
-    assert tools["y"] + tools["height"] <= finder["y"] + finder["height"]
+    assert finder["y"] + finder["height"] < tools["y"]
+    assert tools["y"] + tools["height"] < shot["y"]
+
+    read_frame(page, dialog, Image.new("RGB", LANDSCAPE, "white"), photo=True)
+    expect(status).to_have_text(PHOTO_HINT)
+    notice = status.bounding_box()
+    assert finder["y"] <= notice["y"] and notice["y"] + notice["height"] <= frame["y"]
+    assert dialog.locator(".camera-tools").bounding_box() == tools
+    assert shutter.bounding_box() == shot
 
     torch = dialog.get_by_role("button", name="Фонарик")
     expect(torch).to_be_enabled()
@@ -388,6 +403,7 @@ def check_viewfinder_controls(browser, url, labels):
     torch.click()
     expect(dialog.get_by_text("Не удалось переключить фонарик.")).to_be_visible()
     expect(torch).to_have_attribute("aria-pressed", "false")
+    assert shutter.bounding_box() == shot
 
     selector = dialog.get_by_role("combobox", name="Выбрать камеру")
     selector.select_option("zoom")
@@ -397,6 +413,11 @@ def check_viewfinder_controls(browser, url, labels):
     page.set_viewport_size({"width": 844, "height": 390})
     check_frame_alignment(page, PORTRAIT)
     expect(shutter).to_be_in_viewport()
+    read_frame(page, dialog, Image.new("RGB", PORTRAIT, "white"), photo=True)
+    expect(status).to_have_text(PHOTO_HINT)
+    frame = dialog.locator(".camera-frame").bounding_box()
+    notice = status.bounding_box()
+    assert notice["y"] + notice["height"] <= frame["y"]
     track = page.evaluate_handle("document.querySelector('video').srcObject.getVideoTracks()[0]")
     with page.expect_file_chooser() as picker:
         dialog.get_by_role("button", name="Выбрать файл").click()
@@ -405,7 +426,7 @@ def check_viewfinder_controls(browser, url, labels):
     picker.value.set_files(labels / "drill-1.png")
     check_card(page, "00000001", "Стеллаж А")
     page.close()
-    print("Viewfinder: mode layout, torch on/off/error/lens change and file picker from the camera passed.")
+    print("Viewfinder: status overlay, stable buttons, torch and file picker passed in portrait and landscape.")
 
 
 def check_multiple_file(browser, url, labels):

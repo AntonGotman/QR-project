@@ -12,7 +12,7 @@
   gap: .5rem;
 }
 
-.scanner-entry-actions button, .camera-actions button {
+.scanner-entry-actions button, .camera-actions button, #capture-photo {
   min-height: 44px;
   border-radius: .625rem;
 }
@@ -90,9 +90,11 @@
 
 .camera-preview {
   container-type: inline-size;
-  position: relative;
-  width: min(100%, 55vh);
-  width: min(100%, 55dvh);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+  width: min(100%, max(11.25rem, 55vh));
+  width: min(100%, max(11.25rem, 55dvh));
   margin-inline: auto;
 }
 
@@ -139,16 +141,7 @@
 
 .camera-frame::after { width: 2px; height: 1rem; }
 
-.camera-tools { display: flex; gap: .375rem; margin-top: .375rem; }
-
-/* The lower sixth is outside the aiming frame. Keep controls below the preview when it is too short. */
-@container (min-width: 280px) {
-  .camera-tools {
-    position: absolute;
-    inset: auto .3125rem .125rem;
-    margin: 0;
-  }
-}
+.camera-tools { display: flex; gap: .375rem; }
 
 #camera-torch, .camera-choice {
   box-sizing: border-box;
@@ -182,15 +175,27 @@
 
 .camera-choice option { background: #172a24; color: #f1faf5; }
 
-#camera-status, #camera-torch-status {
-  margin: 0;
+.camera-notice {
+  position: absolute;
+  /* The frame occupies the middle two thirds of the viewfinder. */
+  inset: 0 .5rem calc(100% * 5 / 6);
+  display: grid;
+  place-items: center;
+  color: #f5fdf8;
   text-align: center;
-  color: #46625a;
-  font-size: .875rem;
+  font-size: .75rem;
+  font-size: clamp(.75rem, 4cqi, .875rem);
+  line-height: 1.2;
+  text-shadow: 0 1px 3px #142b21, 0 1px 6px #142b21;
+  pointer-events: none;
 }
 
-#camera-status { min-height: 1.5em; }
-#camera-torch-status { color: #7c3e10; }
+.camera-notice p {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+#camera-torch-status:not([hidden]) + #camera-status { visibility: hidden; }
 
 .scanner-icon { display: inline-block; flex: none; width: 1em; height: 1em; }
 .scanner-icon-torch {
@@ -233,14 +238,14 @@
   .camera-dialog { width: min(36rem, calc(100% - 1rem)); }
   .camera-body {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto 1fr;
     align-items: start;
   }
   .camera-preview {
     grid-column: 1;
-    grid-row: 1 / span 4;
-    width: min(100%, calc(100vh - 10rem));
-    width: min(100%, calc(100dvh - 10rem));
+    grid-row: 1 / span 2;
+    width: min(100%, max(11.25rem, 100vh - 13rem));
+    width: min(100%, max(11.25rem, 100dvh - 13rem));
   }
-  .camera-modes, .camera-actions, #camera-status, #camera-torch-status { grid-column: 2; }
+  .camera-modes, .camera-actions { grid-column: 2; }
 }

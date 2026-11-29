@@ -41,6 +41,10 @@
         <div class="camera-viewfinder">
           <video muted playsinline disablepictureinpicture></video>
           <div class="camera-frame" aria-hidden="true" hidden></div>
+          <div class="camera-notice">
+            <p id="camera-torch-status" role="status" hidden></p>
+            <p id="camera-status" role="status"></p>
+          </div>
         </div>
         <div class="camera-tools">
           <button type="button" id="camera-torch" aria-pressed="false" disabled>
@@ -51,11 +55,9 @@
             <select id="camera-device" aria-label="Выбрать камеру" disabled></select>
           </label>
         </div>
-      </div>
-      <p id="camera-status" role="status"></p>
-      <p id="camera-torch-status" role="status" hidden></p>
-      <div class="camera-actions">
         <button type="button" id="capture-photo" disabled hidden>Сделать снимок</button>
+      </div>
+      <div class="camera-actions">
         <button type="button" id="choose-camera-file" class="camera-file">
           <span class="scanner-icon scanner-icon-image" aria-hidden="true"></span> Выбрать файл
         </button>
