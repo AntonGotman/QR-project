@@ -32,14 +32,12 @@ services:
     configs:
       - source: phone_settings
         target: /srv/qrtrail/app/config/phone.py
-      - source: phone_seed
-        target: /srv/qrtrail/phone_seed.py
     command:
       - sh
       - -ec
       - |
         python app/manage.py migrate --noinput --settings=config.phone
-        python app/manage.py shell --settings=config.phone -c 'exec(open("/srv/qrtrail/phone_seed.py").read())'
+        python app/manage.py seed_demo --settings=config.phone
         exec python app/manage.py runserver 0.0.0.0:8021 --noreload --insecure --settings=config.phone
   tunnel:
     image: cloudflare/cloudflared:latest
@@ -52,20 +50,6 @@ configs:
       SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
       SESSION_COOKIE_SECURE = True
       CSRF_COOKIE_SECURE = True
-  phone_seed:
-    content: |
-      import os
-      from django.contrib.auth import get_user_model
-      from django.core.management import call_command
-      users = get_user_model().objects
-      username = "demo-employee"
-      if not users.filter(username=username).exists():
-          call_command("seed_demo")
-      employee = users.get(username=username)
-      password = os.environ["QR_PHONE_PASSWORD"]
-      if not employee.check_password(password):
-          employee.set_password(password)
-          employee.save(update_fields=["password"])
 """
 
 

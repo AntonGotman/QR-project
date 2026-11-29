@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import qrcode
@@ -9,7 +10,7 @@ from django.contrib.auth.models import Permission
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from accounts.access import VIEW_INSTANCE
+from accounts.access import TAKE_INSTANCE, VIEW_INSTANCE
 from catalog.labels import ITEM, PLACE, label_value
 from catalog.models import Instance, Place
 
@@ -38,29 +39,37 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("Demo data ready: demo-employee, two drills, two places."))
 
     def create_demo_employee(self):
+        phone_password = os.getenv("QR_PHONE_PASSWORD")
+        password = phone_password or DEMO_PASSWORD
         employee, created = get_user_model().objects.get_or_create(
-            username=DEMO_USERNAME, defaults={"password": make_password(DEMO_PASSWORD)}
+            username=DEMO_USERNAME, defaults={"password": make_password(password)}
         )
         if created:
-            app_label, codename = VIEW_INSTANCE.split(".")
-            employee.user_permissions.add(
-                Permission.objects.get(content_type__app_label=app_label, codename=codename)
-            )
+            employee.user_permissions.add(self.permission(VIEW_INSTANCE))
         if not (
             employee.is_active
             and not employee.is_superuser
             and not employee.is_staff
             and employee.has_perm(VIEW_INSTANCE)
-            and employee.check_password(DEMO_PASSWORD)
         ):
             raise CommandError("The existing demo-employee differs from the demo account.")
+        if not employee.check_password(password):
+            if not phone_password or not employee.check_password(DEMO_PASSWORD):
+                raise CommandError("The existing demo-employee differs from the demo account.")
+            employee.set_password(password)
+            employee.save(update_fields=["password"])
+        employee.user_permissions.add(self.permission(TAKE_INSTANCE))
+
+    def permission(self, name):
+        app_label, codename = name.split(".")
+        return Permission.objects.get(content_type__app_label=app_label, codename=codename)
 
     def create_drill_at_place(self, number, place_name):
         place, _ = Place.objects.get_or_create(number=number, defaults={"name": place_name})
         drill, _ = Instance.objects.get_or_create(
             number=number, defaults={"name": DRILL_NAME, "place": place}
         )
-        if place.name != place_name or drill.name != DRILL_NAME or drill.place_id != place.pk:
+        if place.name != place_name or drill.name != DRILL_NAME:
             raise CommandError(f"Existing demo data differs at number {number}.")
         return place
 

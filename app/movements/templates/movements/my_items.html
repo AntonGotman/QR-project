@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Мои предметы · QRTrail{% endblock %}
+{% block content %}
+  <h1>Мои предметы</h1>
+  {% include "catalog/instance_list.html" with empty_message="У вас пока нет предметов." %}
+  <a class="button" href="{% url 'scanner' %}">Сканировать предмет</a>
+{% endblock %}

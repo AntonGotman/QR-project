@@ -11,7 +11,7 @@ mkdir -p .demo-labels
 docker compose cp web:/tmp/qrtrail-labels/. .demo-labels
 ```
 
-Откройте `http://127.0.0.1:8021/`. Для входа используйте `demo-employee` и `qrtrail-demo-only`. Команда добавляет вымышленного сотрудника с правом просмотра и повторно выдаёт те же образцы. Это локальные реквизиты стенда. `docker compose down` останавливает стенд и сохраняет том с данными.
+Откройте `http://127.0.0.1:8021/`. Для входа используйте `demo-employee` и `qrtrail-demo-only`. Команда добавляет вымышленного сотрудника с правами просмотра и выдачи и повторно выдаёт те же образцы. На старом стенде повторите `seed_demo` после миграции, чтобы добавить право выдачи демонстрационному сотруднику. Повторное заполнение сохраняет выданные дрели у держателя. `docker compose down` останавливает стенд и сохраняет том с данными.
 
 | Файл из `.demo-labels/` | Ожидаемый результат в сканере предмета |
 | --- | --- |
@@ -43,10 +43,10 @@ py .\ops\deploy\qrtrail_phone.py --stop
 docker compose config -q
 docker compose exec -T web python app/manage.py check
 docker compose exec -T web python app/manage.py makemigrations --check --dry-run
-docker compose exec -T web python app/manage.py test scanning --noinput
+docker compose exec -T web python app/manage.py test scanning movements --noinput
 ```
 
-Django создаёт отдельную MySQL-базу `qrtrailtest` и удаляет её после прогона. Права на неё выдаются при создании тома стенда. [Права тестовой БД](../ops/deploy/mysql-init.sql) · [Серверные проверки](../app/scanning/tests.py)
+Django создаёт отдельную MySQL-базу `qrtrailtest` и удаляет её после прогона. Права на неё выдаются при создании тома стенда. [Права тестовой БД](../ops/deploy/mysql-init.sql) · [Проверки сканера](../app/scanning/tests.py) · [Проверки выдачи](../app/movements/tests.py)
 
 Для браузерной проверки нужны Python, FFmpeg и Chromium. Подготовьте метки и запустите проверку.
 
@@ -56,6 +56,12 @@ python -m venv .venv
 .venv/bin/python -m playwright install chromium
 .venv/bin/python tests/scenarios/identify_drill.py
 .venv/bin/python tests/scenarios/aimed_scanner.py
+```
+
+Проверка выдачи требует отдельной демонстрационной базы или копии стенда с Д1 на М1. Сценарий оставляет выданную Д1 в базе. Запустите его после проверок сканирования. [Выдача в T03](acceptance.md#t03-take)
+
+```sh
+.venv/bin/python tests/scenarios/take_drill.py
 ```
 
 Для установленного Chromium можно передать `--chromium /usr/bin/chromium` и пропустить загрузку браузера. Скрипт входит через форму, использует кнопки сканера, проверяет выбор PNG и подаёт синтетический видеопоток в API камеры Chromium. Системный диалог телефона и физическая камера проверяются отдельно через HTTPS. [Браузерный сценарий](../tests/scenarios/identify_drill.py) · [Протоколы](testing/)

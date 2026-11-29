@@ -12,10 +12,13 @@
   <header class="site-header">
     <span class="brand">QRTrail</span>
     {% if request.user.is_authenticated %}
-      <form action="{% url 'logout' %}" method="post">
-        {% csrf_token %}
-        <button class="link-button" type="submit">Выйти</button>
-      </form>
+      <nav class="account-actions" aria-label="Действия сотрудника">
+        <a href="{% url 'my_items' %}">Мои предметы</a>
+        <form action="{% url 'logout' %}" method="post">
+          {% csrf_token %}
+          <button class="link-button" type="submit">Выйти</button>
+        </form>
+      </nav>
     {% endif %}
   </header>
   <main>
