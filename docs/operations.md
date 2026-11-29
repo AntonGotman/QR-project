@@ -23,6 +23,20 @@ docker compose cp web:/tmp/qrtrail-labels/. .demo-labels
 
 `QRTRAIL_QR_ORIGIN` задаёт идентичность установки для меток. Для стенда это `https://qrtrail-a.example`. Параметр отделён от адреса браузера. `QRTRAIL_DEMO=1` включает локальный режим и разрешает `seed_demo`. Django читает секрет сессии из `DJANGO_SECRET_KEY`, имена веб-хостов из `DJANGO_ALLOWED_HOSTS`, а подключение к базе из `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER` и `MYSQL_PASSWORD`. [Настройки](../app/config/settings.py) · [Формат метки](architecture.md#формат-метки-э1-и-граница-установки)
 
+## Временный HTTPS-стенд на телефоне
+
+Из корня QRTrail при запущенном Docker Desktop выполни в PowerShell. На ПК нужны Python 3 и актуальный Docker Compose.
+
+```powershell
+py .\ops\deploy\qrtrail_phone.py
+```
+
+Открой напечатанную HTTPS-ссылку на телефоне и войди с выданными логином и паролем. Стенд использует Cloudflare Quick Tunnel и отдельный том MySQL с демонстрационными данными. Настройки и пароль хранятся локально в `.git/qrtrail-phone/settings.env`. Команда остановки сохраняет данные.
+
+```powershell
+py .\ops\deploy\qrtrail_phone.py --stop
+```
+
 ## Проверки
 
 ```sh
