@@ -1,19 +1,12 @@
-export function aimBounds(width, height) {
-    const side = Math.min(width, height) * 2 / 3;
-    return {
-        left: (width - side) / 2,
-        right: (width + side) / 2,
-        top: (height - side) / 2,
-        bottom: (height + side) / 2,
-    };
-}
+export const aimFrameRatio = 2 / 3;
 
-export function scaleBounds(bounds, scaleX, scaleY) {
+export function aimBounds(imageSide) {
+    const inset = imageSide * (1 - aimFrameRatio) / 2;
     return {
-        left: bounds.left * scaleX,
-        right: bounds.right * scaleX,
-        top: bounds.top * scaleY,
-        bottom: bounds.bottom * scaleY,
+        left: inset,
+        right: imageSide - inset,
+        top: inset,
+        bottom: imageSide - inset,
     };
 }
 
@@ -35,30 +28,12 @@ function containsAim(corners, bounds) {
     return sides.every(side => side > 0) || sides.every(side => side < 0);
 }
 
-function intersectsFrame(corners, bounds) {
-    const frame = [
-        { x: bounds.left, y: bounds.top },
-        { x: bounds.right, y: bounds.top },
-        { x: bounds.right, y: bounds.bottom },
-        { x: bounds.left, y: bounds.bottom },
-    ];
-    // Two convex polygons are disjoint only if an edge normal separates their projections.
-    const normals = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, ...edges(corners)];
-    return normals.every(({ dx, dy }) => {
-        const project = point => -dy * point.x + dx * point.y;
-        const code = corners.map(project);
-        const square = frame.map(project);
-        return Math.max(...code) >= Math.min(...square) && Math.max(...square) >= Math.min(...code);
-    });
-}
-
 export function selectAimedCode(codes, bounds) {
-    const visible = codes.filter(({ corners }) => intersectsFrame(corners, bounds));
-    if (visible.length > 1) return { ambiguous: true };
+    const wholeCodes = codes.filter(({ corners }) => corners.every(point => containsPoint(bounds, point)));
+    if (wholeCodes.length > 1) return { ambiguous: true };
 
-    const [code] = visible;
-    if (code && code.corners.every(point => containsPoint(bounds, point)) &&
-        containsAim(code.corners, bounds)) {
+    const [code] = wholeCodes;
+    if (code && containsAim(code.corners, bounds)) {
         return { text: code.text };
     }
     return {};

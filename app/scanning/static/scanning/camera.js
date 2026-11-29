@@ -1,10 +1,11 @@
-import { aimBounds, scaleBounds, selectAimedCode } from "./aim.js";
+import { aimBounds, aimFrameRatio, selectAimedCode } from "./aim.js";
 import { readQrCodes } from "./qr-decoder.js";
 
 const preferredCameraKey = "qrtrail-preferred-camera";
 const maxCameraSide = 1920;
 const aimHint = "Поместите QR-код целиком в рамку и наведите прицел на метку.";
 const ambiguousHint = "Несколько QR-кодов в рамке. Приблизьтесь к нужной метке";
+const unavailableCameraErrors = ["NotFoundError", "OverconstrainedError", "NotReadableError"];
 
 function preferredCamera() {
     try {
@@ -23,28 +24,43 @@ function rememberCamera(deviceId) {
 }
 
 function requestCamera(deviceId) {
-    return navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-            ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" } }),
-            width: { ideal: 1920 },
-            height: { ideal: 1440 },
-        },
-    });
+    const video = {
+        ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: "environment" } }),
+        width: { ideal: maxCameraSide },
+        height: { ideal: maxCameraSide },
+        aspectRatio: { ideal: 1 },
+    };
+    if (navigator.mediaDevices.getSupportedConstraints?.().resizeMode) {
+        video.resizeMode = { ideal: "none" };
+    }
+    return navigator.mediaDevices.getUserMedia({ audio: false, video });
 }
 
-async function openPreferredCamera() {
-    const savedDeviceId = preferredCamera();
-    if (savedDeviceId) {
-        try {
-            return await requestCamera(savedDeviceId);
-        } catch (error) {
-            if (!["NotFoundError", "OverconstrainedError", "NotReadableError"].includes(error.name)) {
-                throw error;
-            }
-        }
-    }
-    return requestCamera();
+async function videoInputs() {
+    return (await navigator.mediaDevices.enumerateDevices())
+        .filter(input => input.kind === "videoinput" && input.deviceId);
+}
+
+// Keep the develop branch's label-based priority. Camera numbering is device-specific.
+function defaultLens(inputs) {
+    const rear = inputs.map(input => ({
+        input,
+        name: input.label.toLowerCase(),
+        facing: input.getCapabilities?.()?.facingMode ?? [],
+    })).filter(({ name, facing }) =>
+        (!facing.length || facing.includes("environment")) &&
+        !/front|user-facing|selfie|ultra|tele|macro|depth|фронт|передн|селфи|сверх|теле|макро|\b0[.,][5-9]/.test(name)
+    );
+    const zero = rear.filter(({ name }) =>
+        /(?:^|[^\p{L}\p{N}])(?:camera2?|камера)\s*[:#-]?\s*0(?![\p{L}\p{N}])/u.test(name)
+    );
+    if (zero.length === 1) return zero[0].input;
+
+    const main = rear.filter(({ name, facing }) =>
+        (facing.includes("environment") || /back|rear|environment|задн|тылов/.test(name)) &&
+        /main|primary|standard|\b1(?:[.,]0)?\s*[x×]|основн|главн|wide/.test(name)
+    );
+    return main.length === 1 ? main[0].input : null;
 }
 
 function takeFrame(video, canvas) {
@@ -53,31 +69,32 @@ function takeFrame(video, canvas) {
         return null;
     }
 
-    const scale = Math.min(1, maxCameraSide / Math.max(videoWidth, videoHeight));
-    const width = Math.round(videoWidth * scale);
-    const height = Math.round(videoHeight * scale);
-    if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
+    // Match the centered object-fit: cover crop in the square viewfinder.
+    const cropSide = Math.min(videoWidth, videoHeight);
+    const side = Math.min(cropSide, maxCameraSide);
+    if (canvas.width !== side || canvas.height !== side) {
+        canvas.width = side;
+        canvas.height = side;
     }
     const context = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
-    context.drawImage(video, 0, 0, width, height);
+    const left = (videoWidth - cropSide) / 2;
+    const top = (videoHeight - cropSide) / 2;
+    context.drawImage(video, left, top, cropSide, cropSide, 0, 0, side, side);
     return {
-        image: context.getImageData(0, 0, width, height),
-        bounds: scaleBounds(aimBounds(videoWidth, videoHeight), width / videoWidth, height / videoHeight),
+        image: context.getImageData(0, 0, side, side),
+        bounds: aimBounds(side),
     };
 }
 
 async function readTarget({ image, bounds }) {
-    // An entire video frame lets the decoder report a second QR that crosses the visible square.
     return selectAimedCode(await readQrCodes(image), bounds);
 }
 
 export function setupCamera(startButton, submitCode, showFeedback) {
     const dialog = document.querySelector("#camera-dialog");
     const video = dialog.querySelector("video");
-    const viewfinder = dialog.querySelector(".camera-viewfinder");
     const frame = dialog.querySelector(".camera-frame");
+    frame.style.width = `${aimFrameRatio * 100}%`;
     const status = dialog.querySelector("#camera-status");
     const cameraChoice = dialog.querySelector("#camera-choice");
     const device = dialog.querySelector("#camera-device");
@@ -86,15 +103,8 @@ export function setupCamera(startButton, submitCode, showFeedback) {
     let camera = null;
     let mode = "auto";
 
-    function positionFrame() {
-        const { videoWidth, videoHeight } = video;
-        const { width, height } = viewfinder.getBoundingClientRect();
-        frame.hidden = !video.srcObject || !videoWidth || !videoHeight || !width || !height;
-        if (frame.hidden) return;
-
-        const bounds = aimBounds(videoWidth, videoHeight);
-        const scale = Math.min(width / videoWidth, height / videoHeight);
-        frame.style.width = `${(bounds.right - bounds.left) * scale}px`;
+    function syncFrameVisibility() {
+        frame.hidden = !video.srcObject || !video.videoWidth || !video.videoHeight;
     }
 
     function showStatus(message) {
@@ -134,7 +144,7 @@ export function setupCamera(startButton, submitCode, showFeedback) {
         if (previous?.frameCallback != null) video.cancelVideoFrameCallback(previous.frameCallback);
         stopStream(previous?.stream);
         video.srcObject = null;
-        positionFrame();
+        syncFrameVisibility();
     }
 
     function closeCamera() {
@@ -146,8 +156,7 @@ export function setupCamera(startButton, submitCode, showFeedback) {
 
     async function listCameras(session, activeId) {
         try {
-            const inputs = (await navigator.mediaDevices.enumerateDevices())
-                .filter(input => input.kind === "videoinput" && input.deviceId);
+            const inputs = await videoInputs();
             if (camera !== session) return;
             cameraChoice.hidden = inputs.length < 2;
             device.replaceChildren(...inputs.map((input, index) =>
@@ -156,6 +165,42 @@ export function setupCamera(startButton, submitCode, showFeedback) {
             device.value = activeId;
         } catch {
             // The current stream can still be used if a device list is unavailable.
+        }
+    }
+
+    async function openPreferredCamera(session) {
+        const savedDeviceId = preferredCamera();
+        if (savedDeviceId) {
+            try {
+                return await requestCamera(savedDeviceId);
+            } catch (error) {
+                if (!unavailableCameraErrors.includes(error.name)) throw error;
+                if (camera !== session) return null;
+            }
+        }
+
+        // The first request gives browsers permission to expose camera labels.
+        const stream = await requestCamera();
+        if (camera !== session) {
+            stopStream(stream);
+            return null;
+        }
+        session.stream = stream;
+        const inputs = await videoInputs().catch(() => []);
+        if (camera !== session) return null;
+
+        const [track] = stream.getVideoTracks();
+        const lens = defaultLens(inputs);
+        if (!lens || lens.deviceId === track.getSettings().deviceId) return stream;
+
+        // Mobile browsers may only support one open camera at a time.
+        stopStream(stream);
+        session.stream = null;
+        try {
+            return await requestCamera(lens.deviceId);
+        } catch (error) {
+            if (!unavailableCameraErrors.includes(error.name)) throw error;
+            return camera === session ? requestCamera() : null;
         }
     }
 
@@ -213,7 +258,7 @@ export function setupCamera(startButton, submitCode, showFeedback) {
         status.textContent = "Подключаем камеру…";
 
         try {
-            const stream = deviceId ? await requestCamera(deviceId) : await openPreferredCamera();
+            const stream = deviceId ? await requestCamera(deviceId) : await openPreferredCamera(session);
             if (camera !== session) {
                 stopStream(stream);
                 return;
@@ -232,7 +277,7 @@ export function setupCamera(startButton, submitCode, showFeedback) {
                 showFeedback("Камера отключилась. Включите её снова или выберите файл.");
             });
             session.ready = true;
-            positionFrame();
+            syncFrameVisibility();
             setMode(mode);
             followVideoFrames(session);
             void listCameras(session, activeId);
@@ -305,9 +350,8 @@ export function setupCamera(startButton, submitCode, showFeedback) {
         }
     });
 
-    new ResizeObserver(positionFrame).observe(viewfinder);
     video.addEventListener("resize", () => {
-        positionFrame();
+        syncFrameVisibility();
         if (camera) resetTarget(camera);
     });
     dialog.querySelector("#stop-camera").addEventListener("click", closeCamera);
