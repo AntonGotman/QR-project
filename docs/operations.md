@@ -34,7 +34,7 @@ docker compose exec -T web python app/manage.py test scanning --noinput
 
 Django создаёт отдельную MySQL-базу `qrtrailtest` и удаляет её после прогона. Права на неё выдаются при создании тома стенда. [Права тестовой БД](../ops/deploy/mysql-init.sql) · [Серверные проверки](../app/scanning/tests.py)
 
-Для браузерной проверки нужны Python, FFmpeg и Chromium. После подготовки меток выполните:
+Для браузерной проверки нужны Python, FFmpeg и Chromium. Подготовьте метки и запустите проверку.
 
 ```sh
 python -m venv .venv
