@@ -49,6 +49,12 @@ docker compose exec -T web python app/manage.py test scanning movements --noinpu
 
 Django создаёт отдельную MySQL-базу `qrtrailtest` и удаляет её после прогона. Права на неё выдаются при создании тома стенда. [Права тестовой БД](../ops/deploy/mysql-init.sql) · [Проверки сканера](../app/scanning/tests.py) · [Проверки выдачи](../app/movements/tests.py)
 
+Отдельный прогон T05 в тестовой базе MySQL показывает номера соединений и результат каждого случая. [Методика T05](acceptance.md#t05-mysql)
+
+```sh
+docker compose exec -T web python app/manage.py test movements.test_t05 --noinput --verbosity 2
+```
+
 Для браузерной проверки нужны Python, FFmpeg и Chromium. Подготовьте метки и запустите проверку.
 
 ```sh
