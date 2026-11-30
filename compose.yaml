@@ -25,6 +25,7 @@ services:
     environment:
       QRTRAIL_DEMO: "1"
       QRTRAIL_PUBLIC_ORIGIN: ${QRTRAIL_PUBLIC_ORIGIN:-http://127.0.0.1:8030}
+      QRTRAIL_QR_ORIGIN: https://qrtrail-a.example
       DJANGO_SECRET_KEY: qrtrail-e2-local-demo-only
       MYSQL_HOST: db
       MYSQL_DATABASE: qrtrail

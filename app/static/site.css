@@ -19,6 +19,8 @@ body { margin: 0; }
 
 .brand { font-size: 1.15rem; font-weight: 750; }
 .account-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: .5rem; }
+.movement-form { margin-bottom: 1.5rem; }
+.inline-action { display: inline-block; margin: .25rem .5rem; }
 
 main {
   width: min(34rem, calc(100% - 2rem));
@@ -47,6 +49,26 @@ button, .button {
 .link-button { border-color: transparent; }
 button:disabled { cursor: wait; opacity: .65; }
 :focus-visible { outline: 3px solid #8d4e02; outline-offset: 3px; }
+
+.notice, #feedback:not(:empty) {
+  margin-top: 1rem;
+  padding: .75rem 1rem;
+  background: #fff;
+  border-left: .25rem solid #255f55;
+}
+
+dialog {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 2rem));
+  border: 1px solid #c6d7d3;
+  border-radius: .6rem;
+  color: inherit;
+}
+
+.details { margin: 0 0 1.5rem; }
+dt { color: #37564f; }
+dd { margin: 0 0 .75rem; }
+.public-number { font: 700 1.35rem ui-monospace, monospace; }
 
 .stack { max-width: 24rem; }
 .stack label { display: block; }

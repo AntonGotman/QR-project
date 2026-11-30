@@ -1,0 +1,17 @@
+{% if instances %}
+  <ul>
+    {% for instance in instances %}
+      <li>
+        <a href="{% url 'instance_card' number=instance.number %}">{{ instance.name }} · {{ instance.number }}</a>
+        {% if with_return %}
+          <form class="inline-action" method="post" action="{% url 'start_return' number=instance.number %}">
+            {% csrf_token %}
+            <button type="submit" class="secondary" aria-label="Вернуть {{ instance.name }} {{ instance.number }}">Вернуть</button>
+          </form>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>{{ empty_message }}</p>
+{% endif %}

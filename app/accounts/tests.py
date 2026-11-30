@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core import mail, signing
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -85,6 +86,9 @@ class AccessTests(TestCase):
 
     def test_old_user_without_verified_profile_has_no_work_access(self):
         old = get_user_model().objects.create_user(username="legacy-worker")
+        old.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="catalog", codename__in=["view_instance", "take_instance"],
+        ))
         self.client.force_login(old)
         self.assertEqual(self.client.get(reverse("work")).status_code, 403)
         self.assertFalse(old.has_perm(VIEW_INSTANCE))

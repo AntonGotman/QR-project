@@ -1,6 +1,6 @@
 # Карта проекта QRTrail
 
-Начните со строки своего сценария. Для реализованного доступа указаны вход, правило и проверка.
+Начните со строки своего сценария. Для реализованных шагов указаны вход, правило и проверка.
 
 ## Что лежит в ветке
 
@@ -8,18 +8,24 @@
 README.md                       вход для нового участника
 AGENTS.md                       правила Astra и критерии ревью
 PROJECT_MAP.md                  поиск по сценарию и правила размещения
-compose.yaml                    пустая MySQL, Django и тестовая почта
-app/accounts/                   регистрация, проверка почты, роли и одобрение
-app/config/                     настройки Django и маршруты
-ops/deploy/                     образ и подключение тестовой базы
-tests/scenarios/                браузерная проверка доступа
+compose.yaml                    стенд Django и MySQL
+app/
+  accounts/                     регистрация, проверка почты, роли и одобрение
+  accounts/                     контроль доступа сотрудника
+  catalog/                      номера, метки, модели и карточки
+  config/                       настройки Django и маршруты
+  movements/                    выдача, возврат, личный список и события
+  scanning/                     камера, файл и проверка шага сканирования
+ops/deploy/                     сборка стенда и настройка тестовой БД
+tests/scenarios/                браузерная проверка Э1
 docs/
   QRTrail_Development_Plan.md   этапы, зависимости и граница выпуска
   requirements.md               права, переходы, требования R01–R12
   glossary.md                   термины предметной области и разработки
   architecture.md               запись движения, данные и установка
+  data-model.md                 словарь фактических данных
   acceptance.md                 методика T01–T13 и форма протокола
-  operations.md                 запуск и проверка доступа
+  operations.md                 команды запуска и проверок
   testing/                      протоколы прогонов
   documents.md                  реестр документов и нормативных источников
   sources/
@@ -31,20 +37,21 @@ docs/
 
 ## Поиск по сценарию
 
-Для запланированных сценариев указан будущий каталог.
+Для запланированных шагов указан будущий каталог. Общий вход рабочего сценария — [страница входа](app/templates/registration/login.html), проверка разрешения сотрудника применяется в [accounts/access.py](app/accounts/access.py).
 
 | Действие и пользовательский вход | Правило | Реализация или будущая область | Проверка |
 | --- | --- | --- | --- |
-| Создать первого администратора, зарегистрироваться, подтвердить почту и получить одобрение | [R02](docs/requirements.md#r02), [роль и допуск](app/accounts/access.py) | [Команда первого администратора](app/accounts/management/commands/bootstrap_admin.py), [регистрация и статус](app/accounts/views.py), [подтверждение почты](app/accounts/registration.py), [одобрение](app/accounts/approval.py) | [T06](docs/acceptance.md#t06), [Django](app/accounts/tests.py), [Chromium и Mailpit](tests/scenarios/employee_access.py) |
-| Создать места и экземпляры, разместить впервые, найти карточку по номеру, напечатать метку | [R01, R08, R10](docs/requirements.md#r01) | `app/catalog/` | [T01, T07, T08, T10](docs/acceptance.md#t01) |
-| Открыть сканер, включить камеру или выбрать файл | [R01, R03](docs/requirements.md#r01) | `app/scanning/` | [T01, T02, T04](docs/acceptance.md#t01) |
-| Взять дрель из карточки или вернуть через «Мои предметы», затем открыть историю | [R04–R06, R12](docs/requirements.md#r04) | `app/movements/` | [T03–T05](docs/acceptance.md#t03) |
+| Создать первого администратора, зарегистрировать сотрудника и подтвердить его доступ | [R02](docs/requirements.md#r02), [роль и допуск](app/accounts/access.py) | [Первый администратор](app/accounts/management/commands/bootstrap_admin.py), [регистрация и статус](app/accounts/views.py), [проверка почты](app/accounts/registration.py), [одобрение](app/accounts/approval.py) | [T06](docs/acceptance.md#t06), [Django](app/accounts/tests.py), [Chromium и Mailpit](tests/scenarios/employee_access.py) |
+| Узнать дрель. [Открыть сканер](app/scanning/templates/scanning/scanner.html) по адресу `/scanner/`, включить камеру или выбрать файл | [R01, R03](docs/requirements.md#r01), [выбор единственного целого QR под прицелом](app/scanning/static/scanning/aim.js), [формат и установка](app/catalog/labels.py), [тип и поиск на шаге предмета](app/scanning/views.py) | [Объектив, фонарик и кадр](app/scanning/static/scanning/camera.js), [видоискатель 1:1, подсказка поверх кадра и кнопки](app/scanning/static/scanning/scanner.css) → [общая отправка QR из камеры и файла](app/scanning/static/scanning/scanner.js) → [маршрут карточки](app/catalog/urls.py) → [чтение экземпляра](app/catalog/views.py) и [карточка](app/catalog/templates/catalog/instance_card.html) | [T01, T02](docs/acceptance.md#t01), [Django](app/scanning/tests.py), [браузер](tests/scenarios/identify_drill.py), [прицел и управление камерой](tests/scenarios/aimed_scanner.py), [прогоны](docs/testing/) |
+| Создать места и экземпляры, разместить впервые, найти карточку по номеру, напечатать метку | [R01, R08, R10](docs/requirements.md#r01) | [Модели Э1](app/catalog/models.py) и [демонстрационные записи и QR](app/catalog/management/commands/seed_demo.py). Формы каталога запланированы в `app/catalog/` | [T07, T08, T10](docs/acceptance.md#t07) |
+| Взять дрель из карточки после скана, сверить место, личный список и историю | [R04, R06, R12](docs/requirements.md#r04), [привязка к скану](app/movements/scan.py), [транзакция выдачи](app/movements/take.py), [общая запись движения и повтор](app/movements/commands.py) | [Карточка и подтверждение](app/catalog/templates/catalog/instance_card.html) → [POST выдачи и «Мои предметы»](app/movements/views.py), [ведомость и история карточки](app/catalog/views.py) | [Выдача в T03 и T05](docs/acceptance.md#t03-take), [Django/MySQL](app/movements/tests.py), [браузер](tests/scenarios/take_drill.py) |
+| Вернуть дрель через «Мои предметы», затем открыть историю | [R05, R06, R12](docs/requirements.md#r05), [проверка двух сканов, держателя и транзакция возврата](app/movements/returns.py), [общая запись движения и повтор](app/movements/commands.py) | [Личный список](app/movements/templates/movements/my_items.html) → [старт и оба скана](app/movements/return_views.py) → [явное подтверждение](app/movements/templates/movements/return_confirm.html), [ведомость и история](app/catalog/views.py) | [T03, T04](docs/acceptance.md#t03-return), [Django/MySQL](app/movements/test_returns.py), [браузер](tests/scenarios/return_drill.py) |
+| Повторить и оспорить движение при конкуренции, потере ответа и ошибке записи | [R06](docs/requirements.md#r06), [блокировки, поиск сохранённого итога и запись](app/movements/commands.py) | [Подтверждение выдачи](app/movements/views.py), [подтверждение возврата](app/movements/return_views.py) | [T05](docs/acceptance.md#t05-mysql), [прогон на MySQL](app/movements/test_t05.py) |
 | Сообщить об утере, принять предмет на стол и завершить проверку | [R07, R09, R10, R12](docs/requirements.md#r07) | `app/inspection/`, смену положения записывает `app/movements/` | [T08–T10](docs/acceptance.md#t08) |
-| Начать с пустой MySQL, запустить тестовую почту и применить миграцию доступа | [R11](docs/requirements.md#r11) | [Compose](compose.yaml), [настройки](app/config/settings.py), [миграция профиля](app/accounts/migrations/0001_initial.py), [инструкция](docs/operations.md) | [T06](docs/acceptance.md#t06) |
-| Восстановить установку | [R11 и схема поставки](docs/architecture.md#чистый-запуск-обновление-и-восстановление) | `ops/` | [T11, T12](docs/acceptance.md#t11) |
+| Развернуть стенд, начать с пустой БД, обновить каталог, восстановить установку | [R11 и схема поставки](docs/architecture.md#чистый-запуск-обновление-и-восстановление) | [Compose](compose.yaml), [настройки](app/config/settings.py), миграции [доступа](app/accounts/migrations/), [каталога](app/catalog/migrations/) и [движений](app/movements/migrations/), [команды стенда](docs/operations.md), [HTTPS для телефона](ops/deploy/qrtrail_phone.py). Поставка и восстановление запланированы в `ops/` | [T06, T07, T11, T12](docs/acceptance.md#t06) |
 | Принять выпуск на устройстве владельца | [План Э4](docs/QRTrail_Development_Plan.md#этапы-и-условия-перехода) | `docs/testing/` | [T13](docs/acceptance.md#t13) |
 
-**Пример связи для ревью.** R05 → обычный возврат из «Моих предметов» → экран сканирования Д1 и М2 → серверная команда возврата проверяет оба QR, держателя и права → T03 подтверждает перемещение, T04 проверяет отказ, T05 проверяет повтор после потери ответа. Транзакция описана в [архитектуре](docs/architecture.md#одна-запись-движения). При появлении кода добавить к строке сценария пути к обработчику, команде и тесту.
+Для возврата T03 подтверждает перемещение, T04 проверяет причины отказа, T05 проверяет повтор после потери ответа. [Транзакция движения](docs/architecture.md#одна-запись-движения)
 
 ## Куда добавлять файлы при разработке
 

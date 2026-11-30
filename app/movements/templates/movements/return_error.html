@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Возврат предмета · QRTrail{% endblock %}
+{% block content %}
+  <h1>Возврат предмета</h1>
+  <p class="notice" role="alert">{{ error }}</p>
+  <a href="{% url 'my_items' %}">К моим предметам</a>
+{% endblock %}

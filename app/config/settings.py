@@ -4,11 +4,17 @@ from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
+from catalog.labels import HTTPS_ORIGIN, MAX_ORIGIN_LENGTH
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEMO_MODE = os.getenv("QRTRAIL_DEMO") == "1"
 DEBUG = DEMO_MODE
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+QR_ORIGIN = os.environ["QRTRAIL_QR_ORIGIN"]
+if len(QR_ORIGIN) > MAX_ORIGIN_LENGTH or not HTTPS_ORIGIN.fullmatch(QR_ORIGIN):
+    raise ImproperlyConfigured("QRTRAIL_QR_ORIGIN must be a canonical HTTPS origin.")
+
 PUBLIC_ORIGIN = os.environ["QRTRAIL_PUBLIC_ORIGIN"].rstrip("/")
 origin = urlsplit(PUBLIC_ORIGIN)
 local_http = DEMO_MODE and origin.scheme == "http" and origin.hostname in {"localhost", "127.0.0.1"}
@@ -25,6 +31,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.staticfiles",
     "accounts",
+    "catalog",
+    "movements",
+    "scanning",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

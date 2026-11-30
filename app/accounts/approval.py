@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.utils import timezone
 
+from .access import grant_employee_permissions
 from .models import AccessProfile
 
 
@@ -19,3 +20,4 @@ def approve_employee(profile_id, administrator):
         profile.approved_at = timezone.now()
         profile.approved_by = administrator
         profile.save(update_fields=["approved_at", "approved_by"])
+        grant_employee_permissions(profile.user)

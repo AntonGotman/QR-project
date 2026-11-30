@@ -1,35 +1,111 @@
-# Запуск стенда доступа Э2
+# Стенд QRTrail и проверки
 
-Compose создаёт отдельный проект `qrtrail-e2-access` со своим томом MySQL 8.4.13. Django применяет миграции при старте. Стенд запускается с пустым каталогом и без учётных записей. Mailpit принимает тестовые письма по SMTP внутри сети Compose. Его интерфейс и Django доступны с компьютера, на котором запущен стенд.
+Стенд использует Python 3.12.12, Django 5.2.19, MySQL 8.4.13 и тестовую почту Mailpit. Нужны Docker и Docker Compose v2 с поддержкой `up --wait`. По умолчанию QRTrail доступен на `http://127.0.0.1:8030`, Mailpit — на `http://127.0.0.1:8034`. Compose хранит MySQL в отдельном именованном томе. Django применяет миграции при запуске.
+
+## Запуск из корня проекта
 
 ```sh
-docker compose up -d --build --wait
+docker compose up --build -d --wait
+docker compose exec -T web python app/manage.py seed_demo --labels-dir /tmp/qrtrail-labels
+mkdir -p .demo-labels
+docker compose cp web:/tmp/qrtrail-labels/. .demo-labels
+```
+
+Откройте `http://127.0.0.1:8030/`. Для входа используйте `demo-employee` и `qrtrail-demo-only`. Команда добавляет вымышленного сотрудника с подтверждённым профилем и правами просмотра и выдачи. На копии старого демонстрационного стенда повторите `seed_demo` после миграции, чтобы обновить доступ этого сотрудника и получить те же тестовые метки. Повторное заполнение сохраняет выданные дрели у держателя. `docker compose down` останавливает стенд и сохраняет том с данными.
+
+| Файл из `.demo-labels/` | Ожидаемая проверка |
+| --- | --- |
+| `drill-1.png`, `drill-1-copy.png` | «Дрель», `00000001`, «Стеллаж А» |
+| `drill-2.png` | «Дрель», `00000002`, «Стеллаж Б» |
+| `place-1.png`, `place-2.png` | Подсказка отсканировать предмет |
+| `foreign-drill-1.png` | Подсказка о другой установке при совпадающем номере |
+| `foreign-place-2.png` | Подсказка о другой установке на шаге места возврата |
+| `no-qr.png` | Подсказка выбрать другой снимок или запустить серверное распознавание. Сервер сообщает, что QR-код не найден |
+
+`QRTRAIL_QR_ORIGIN` задаёт идентичность установки для меток. Для стенда это `https://qrtrail-a.example`. Параметр отделён от адреса браузера. `QRTRAIL_DEMO=1` включает локальный режим и разрешает `seed_demo`. Django читает секрет сессии из `DJANGO_SECRET_KEY`, имена веб-хостов из `DJANGO_ALLOWED_HOSTS`, а подключение к базе из `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER` и `MYSQL_PASSWORD`. [Настройки](../app/config/settings.py) · [Формат метки](architecture.md#формат-метки-э1-и-граница-установки)
+
+## Временный HTTPS-стенд на телефоне
+
+Из корня QRTrail при запущенном Docker Desktop выполни в PowerShell. На ПК нужны Python 3 и актуальный Docker Compose.
+
+```powershell
+py .\ops\deploy\qrtrail_phone.py
+```
+
+Открой напечатанную HTTPS-ссылку на телефоне и войди с выданными логином и паролем. Стенд использует Cloudflare Quick Tunnel и отдельный том MySQL с демонстрационными данными. Настройки и пароль хранятся локально в `.git/qrtrail-phone/settings.env`. Команда остановки сохраняет данные.
+
+```powershell
+py .\ops\deploy\qrtrail_phone.py --stop
+```
+
+## Первый администратор и T06
+
+На отдельном стенде создайте первого администратора. Команда интерактивно запрашивает пароль. Для автоматизации передайте `QRTRAIL_FIRST_ADMIN_PASSWORD` в окружение команды. Повтор с тем же логином и адресом сохраняет созданного администратора.
+
+```sh
 docker compose exec web python app/manage.py bootstrap_admin --username t06-admin --email admin@example.test
 ```
 
-Введите пароль в интерактивном запросе. Для автоматизированного запуска передайте `QRTRAIL_FIRST_ADMIN_PASSWORD` в окружение команды. Повтор с тем же логином и адресом сохраняет созданного администратора. [Команда создания](../app/accounts/management/commands/bootstrap_admin.py)
+Зарегистрируйте сотрудника, откройте письмо в Mailpit и подтвердите адрес. В отдельном сеансе войдите как администратор и одобрите заявку. Страница «Мой доступ» меняется после каждого подтверждения. Для автоматизированного прогона задайте `QRTRAIL_T06_ADMIN_PASSWORD` и `QRTRAIL_T06_EMPLOYEE_PASSWORD`. Параметр `--with-e1` проверяет сканер и прямой POST выдачи. В этой копии стенда нужна свободная Д1 с номером `00000001`. Сценарий оставляет её выданной.
 
-Откройте QRTrail по адресу `http://127.0.0.1:8030/`, а тестовый ящик — по `http://127.0.0.1:8034/`. Зарегистрируйте сотрудника с тестовым адресом, откройте письмо в Mailpit и нажмите «Подтвердить почту» на открывшейся странице. В отдельном браузерном сеансе войдите как администратор и одобрите заявку. Возвращайтесь к странице «Мой доступ» сотрудника для проверки каждого состояния.
+```sh
+python tests/scenarios/employee_access.py --with-e1 --chromium /usr/bin/chromium
+```
 
-Параметры `QRTRAIL_HTTP_PORT` и `QRTRAIL_MAIL_PORT` меняют локальные порты. При смене порта Django укажите соответствующий адрес в `QRTRAIL_PUBLIC_ORIGIN`. Адрес в письме берётся из этой настройки. Для установки с настоящими письмами нужны её HTTPS-адрес, отдельный `DJANGO_SECRET_KEY` и настройки SMTP `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` или `EMAIL_USE_SSL` и `DEFAULT_FROM_EMAIL`. Mailpit служит для проверки стенда. [Настройки](../app/config/settings.py)
+Параметры `QRTRAIL_HTTP_PORT` и `QRTRAIL_MAIL_PORT` меняют порты. При смене порта Django задайте соответствующий `QRTRAIL_PUBLIC_ORIGIN`. Для реальной доставки нужны HTTPS-адрес установки, отдельный `DJANGO_SECRET_KEY`, параметры SMTP `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` или `EMAIL_USE_SSL` и `DEFAULT_FROM_EMAIL`. [Настройки](../app/config/settings.py)
 
 ## Проверки
 
 ```sh
+docker compose config -q
 docker compose exec -T web python app/manage.py check
 docker compose exec -T web python app/manage.py makemigrations --check --dry-run
-docker compose exec -T web python app/manage.py test accounts --noinput
+docker compose exec -T web python app/manage.py test accounts scanning movements --noinput
 ```
 
-Для браузерного прогона используйте свежий стенд, созданного выше администратора и его пароль в `QRTRAIL_T06_ADMIN_PASSWORD`. Задайте временный пароль тестового сотрудника в `QRTRAIL_T06_EMPLOYEE_PASSWORD`. Прогон создаёт сотрудника `employee-t06` и проводит его до одобрения.
+Django создаёт отдельную MySQL-базу `qrtrailtest` и удаляет её после прогона. Права на неё выдаются при создании тома стенда. [Права тестовой БД](../ops/deploy/mysql-init.sql) · [Проверки сканера](../app/scanning/tests.py) · [Проверки выдачи](../app/movements/tests.py)
+
+Отдельный прогон T05 в тестовой базе MySQL показывает номера соединений и результат каждого случая. [Методика T05](acceptance.md#t05-mysql)
+
+```sh
+docker compose exec -T web python app/manage.py test movements.test_t05 --noinput --verbosity 2
+```
+
+Для браузерной проверки нужны Python, FFmpeg и Chromium. Подготовьте метки и запустите проверку.
 
 ```sh
 python -m venv .venv
 .venv/bin/python -m pip install -r tests/scenarios/requirements.txt
 .venv/bin/python -m playwright install chromium
-.venv/bin/python tests/scenarios/employee_access.py
+.venv/bin/python tests/scenarios/identify_drill.py
+.venv/bin/python tests/scenarios/aimed_scanner.py
 ```
 
-Для уже установленного Chromium добавьте `--chromium /usr/bin/chromium`. Параметр `--with-e1` проверяет также реальные маршруты сканера и выдачи на отдельной проверочной сборке с модулями Э1 и размещённой Д1. [Методика T06](acceptance.md#t06)
+Проверка выдачи требует отдельной демонстрационной базы или копии стенда с Д1 на М1. Сценарий оставляет выданную Д1 в базе. Запустите его после проверок сканирования. [Выдача в T03](acceptance.md#t03-take)
 
-`docker compose down` останавливает стенд с сохранением тома MySQL.
+```sh
+.venv/bin/python tests/scenarios/take_drill.py
+```
+
+Для сквозного T03 с проверками T04 возьмите отдельную копию стенда, где обе дрели на исходных местах и история пуста. Подготовьте метки через `seed_demo --labels-dir` и добавьте второго тестового сотрудника с правом чтения. Команды ниже рассчитаны на первый запуск в этой копии. Сценарий оставляет Д1 на М2 с двумя событиями.
+
+```sh
+export QRTRAIL_T04_OTHER_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(18))')"
+docker compose exec -T -e QRTRAIL_T04_OTHER_PASSWORD web python app/manage.py shell -c 'import os; from django.contrib.auth import get_user_model; from django.contrib.auth.models import Permission; from accounts.testing import create_approved_profile; user = get_user_model().objects.create_user(username="t04-employee", password=os.environ["QRTRAIL_T04_OTHER_PASSWORD"]); create_approved_profile(user); user.user_permissions.add(Permission.objects.get(content_type__app_label="catalog", codename="view_instance"))'
+.venv/bin/python tests/scenarios/return_drill.py
+unset QRTRAIL_T04_OTHER_PASSWORD
+```
+
+Для установленного Chromium можно передать `--chromium /usr/bin/chromium` и пропустить загрузку браузера. Скрипт входит через форму, использует кнопки сканера, проверяет выбор PNG и подаёт синтетический видеопоток в API камеры Chromium. Системный диалог телефона и физическая камера проверяются отдельно через HTTPS. [Браузерный сценарий](../tests/scenarios/identify_drill.py) · [Протоколы](testing/)
+
+Окно камеры открывается в режиме «Авто». Поместите весь QR внутрь рамки и наведите прицел на метку. «Авто» подтверждает метку на двух последовательных кадрах. В режиме «Фото» нажмите «Сделать снимок» и при необходимости повторите. Список объективов появляется, когда браузер сообщает о нескольких видеоустройствах. Последний явно выбранный и успешно открытый объектив запоминается в браузере. До ручного выбора сканер предпочитает однозначно определённую заднюю Camera 0, затем явно определённую основную заднюю камеру. В остальных случаях заднюю камеру выбирает браузер. [Окно камеры](../app/scanning/static/scanning/camera.js)
+
+«Авто» и «Фото» находятся вверху. Подсказка появляется поверх изображения над рамкой прицела, кнопки при этом остаются на месте. Под видоискателем находятся фонарик и список объективов. В режиме «Фото» сразу под ними появляется кнопка «Сделать снимок». Фонарик активен, когда браузер сообщает о его поддержке текущим объективом. При выборе файла из открытой камеры видеопоток останавливается. [Разметка и кнопки](../app/scanning/templates/scanning/scanner.html)
+
+Видоискатель показывает центральную квадратную часть видеопотока. Декодер получает ту же обрезку 1:1, а рамка занимает две трети стороны квадрата. Из распознанных QR учитываются только метки, все углы которых внутри рамки. Для открытия карточки нужна одна целая метка под прицелом. Браузерный сценарий проверяет оба режима, выбор объектива, смену ориентации, разные размеры видеопотоков и файл с двумя QR. [Правило выбора метки](../app/scanning/static/scanning/aim.js) · [Проверка прицельного чтения](../tests/scenarios/aimed_scanner.py)
+
+## Зависимости и лицензии
+
+- Камера и выбор файла используют локальный браузерный модуль чтения ZXing WASM 3.1.8. Worker загружает WASM с того же стенда. В каталоге модуля лежат MIT для обвязки и Apache 2.0 для ZXing-C++ и его привязок. [Файлы и лицензии](../app/scanning/static/scanning/vendor/zxing-wasm/) · [Пакет ZXing WASM](https://www.npmjs.com/package/zxing-wasm/v/3.1.8)
+- Для явного серверного распознавания файла используются Pillow (MIT-CMU), pillow-heif (BSD-3-Clause) и ZXing-C++ (Apache-2.0). Снимок обрабатывается в запросе. При локальном распознавании браузер передаёт строку QR.
+- Django распространяется под BSD-3-Clause, mysqlclient — GPL-2.0-or-later, qrcode — BSD. Версии зависимостей зафиксированы в списке для сборки. [Зависимости](../requirements.txt)
