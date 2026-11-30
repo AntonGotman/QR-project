@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Вход · QRTrail{% endblock %}
+{% block content %}
+  <h1>Вход</h1>
+  <form class="stack" method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Войти</button>
+  </form>
+{% endblock %}

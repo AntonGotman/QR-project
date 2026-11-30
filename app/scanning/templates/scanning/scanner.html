@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Сканировать предмет · QRTrail{% endblock %}
+{% block scripts %}
+  <link rel="stylesheet" href="{% static 'scanning/scanner.css' %}">
+  <script type="module" src="{% static 'scanning/scanner.js' %}"></script>
+{% endblock %}
+{% block content %}
+  <div class="scanner-entry">
+    <h1>Сканировать предмет</h1>
+    <div class="scanner-entry-actions">
+      <button type="button" id="start-camera" aria-haspopup="dialog" aria-controls="camera-dialog" disabled>
+        Включить камеру
+      </button>
+      <button type="button" id="choose-file" class="camera-file" disabled>
+        <span class="scanner-icon scanner-icon-image" aria-hidden="true"></span> Выбрать файл
+      </button>
+    </div>
+    {% if scan_error %}<p class="notice" role="alert">{{ scan_error }}</p>{% endif %}
+    <p id="feedback" role="status" aria-live="polite"></p>
+    <button type="submit" id="server-photo" class="secondary" form="scan-form" hidden>
+      Распознать фото на сервере
+    </button>
+  </div>
+  <dialog id="camera-dialog" class="camera-dialog" aria-label="Камера">
+    <header class="camera-header">
+      <div>
+        <span class="camera-brand">QRTrail</span>
+        <h2>Сканировать предмет</h2>
+      </div>
+      <button type="button" id="stop-camera" class="secondary camera-close" aria-label="Закрыть камеру" autofocus>
+        <span aria-hidden="true">×</span>
+      </button>
+    </header>
+    <div class="camera-body">
+      <div class="camera-modes" role="group" aria-label="Режим съёмки">
+        <button type="button" data-camera-mode="auto" aria-pressed="true">Авто</button>
+        <button type="button" data-camera-mode="photo" aria-pressed="false">Фото</button>
+      </div>
+      <div class="camera-preview">
+        <div class="camera-viewfinder">
+          <video muted playsinline disablepictureinpicture></video>
+          <div class="camera-frame" aria-hidden="true" hidden></div>
+          <div class="camera-notice">
+            <p id="camera-torch-status" role="status" hidden></p>
+            <p id="camera-status" role="status"></p>
+          </div>
+        </div>
+        <div class="camera-tools">
+          <button type="button" id="camera-torch" aria-pressed="false" disabled>
+            <span class="scanner-icon scanner-icon-torch" aria-hidden="true"></span> Фонарик
+          </button>
+          <label class="camera-choice" id="camera-choice" hidden>
+            <span class="scanner-icon scanner-icon-camera" aria-hidden="true"></span>
+            <select id="camera-device" aria-label="Выбрать камеру" disabled></select>
+          </label>
+        </div>
+        <button type="button" id="capture-photo" disabled hidden>Сделать снимок</button>
+      </div>
+      <div class="camera-actions">
+        <button type="button" id="choose-camera-file" class="camera-file">
+          <span class="scanner-icon scanner-icon-image" aria-hidden="true"></span> Выбрать файл
+        </button>
+      </div>
+    </div>
+  </dialog>
+  <form id="scan-form" method="post" action="{% url 'scanner' %}" enctype="multipart/form-data" hidden>
+    {% csrf_token %}
+    <input type="hidden" name="code">
+    <input type="file" id="photo-file" name="photo" accept="image/*">
+  </form>
+{% endblock %}
