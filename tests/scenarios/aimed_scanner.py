@@ -451,7 +451,7 @@ def check_multiple_file(browser, url, labels):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--url", default="http://127.0.0.1:8021")
+    parser.add_argument("--url", default="http://127.0.0.1:8030")
     parser.add_argument("--labels", type=Path, default=Path(".demo-labels"))
     parser.add_argument("--chromium", help="Use an installed Chromium executable.")
     args = parser.parse_args()

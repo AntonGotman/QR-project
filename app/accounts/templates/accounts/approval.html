@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Заявки сотрудников · QRTrail{% endblock %}
+{% block content %}
+  <h1>Заявки сотрудников</h1>
+  {% if unverified %}
+    <p role="alert">Сотруднику ещё нужно подтвердить почту.</p>
+    <a href="{% url 'approval_queue' %}">К заявкам</a>
+  {% elif pending %}
+    <ul class="approval-list">
+      {% for profile in pending %}
+        <li>
+          <strong>{{ profile.user.get_username }}</strong>
+          <p>{{ profile.email }}</p>
+          <form method="post" action="{% url 'approve_employee' profile_id=profile.pk %}">
+            {% csrf_token %}
+            <button type="submit" aria-label="Одобрить {{ profile.user.get_username }}">Одобрить</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Нет заявок с подтверждённой почтой.</p>
+  {% endif %}
+{% endblock %}

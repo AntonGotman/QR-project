@@ -106,7 +106,7 @@ def check_return(browser, url, labels, other_username, other_password):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--url", default="http://127.0.0.1:8021")
+    parser.add_argument("--url", default="http://127.0.0.1:8030")
     parser.add_argument("--labels", type=Path, default=Path(".demo-labels"))
     parser.add_argument("--chromium", help="Use an installed Chromium executable.")
     parser.add_argument("--other-username", default="t04-employee")

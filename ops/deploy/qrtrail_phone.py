@@ -28,6 +28,7 @@ services:
       MYSQL_PASSWORD: ${QR_PHONE_DB:?}
       DJANGO_SECRET_KEY: ${QR_PHONE_SECRET:?}
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,${QR_PHONE_HOST:-field.invalid}
+      QRTRAIL_PUBLIC_ORIGIN: https://${QR_PHONE_HOST:-field.invalid}
       QR_PHONE_PASSWORD: ${QR_PHONE_PASSWORD:?}
     configs:
       - source: phone_settings
@@ -39,6 +40,8 @@ services:
         python app/manage.py migrate --noinput --settings=config.phone
         python app/manage.py seed_demo --settings=config.phone
         exec python app/manage.py runserver 0.0.0.0:8021 --noreload --insecure --settings=config.phone
+  mail:
+    ports: !reset []
   tunnel:
     image: cloudflare/cloudflared:latest
     command: ["tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://web:8021"]
@@ -59,7 +62,7 @@ def main():
     args = parser.parse_args()
 
     if not (ROOT / "app/catalog/management/commands/seed_demo.py").is_file():
-        parser.exit(1, "Открой PowerShell в папке QRTrail из PR №1 и запусти файл снова.\n")
+        parser.exit(1, "Открой PowerShell в корне проекта QRTrail и запусти файл снова.\n")
 
     STATE.mkdir(exist_ok=True)
     if args.stop and not CREDENTIALS.exists():

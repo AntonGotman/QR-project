@@ -6,15 +6,17 @@ from PIL import Image
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
-from django.contrib.auth.models import Permission
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
-from accounts.access import TAKE_INSTANCE, VIEW_INSTANCE
+from accounts.access import grant_employee_permissions
+from accounts.models import AccessProfile
 from catalog.labels import ITEM, PLACE, label_value
 from catalog.models import Instance, Place
 
 DEMO_USERNAME = "demo-employee"
+DEMO_EMAIL = "demo-employee@example.test"
 DEMO_PASSWORD = "qrtrail-demo-only"
 DRILL_NAME = "Дрель"
 
@@ -44,25 +46,28 @@ class Command(BaseCommand):
         employee, created = get_user_model().objects.get_or_create(
             username=DEMO_USERNAME, defaults={"password": make_password(password)}
         )
-        if created:
-            employee.user_permissions.add(self.permission(VIEW_INSTANCE))
         if not (
             employee.is_active
             and not employee.is_superuser
             and not employee.is_staff
-            and employee.has_perm(VIEW_INSTANCE)
         ):
             raise CommandError("The existing demo-employee differs from the demo account.")
+        if not created and not employee.user_permissions.filter(
+            content_type__app_label="catalog", codename="view_instance",
+        ).exists():
+            raise CommandError("The existing demo-employee lacks the demo permission.")
         if not employee.check_password(password):
             if not phone_password or not employee.check_password(DEMO_PASSWORD):
                 raise CommandError("The existing demo-employee differs from the demo account.")
             employee.set_password(password)
             employee.save(update_fields=["password"])
-        employee.user_permissions.add(self.permission(TAKE_INSTANCE))
-
-    def permission(self, name):
-        app_label, codename = name.split(".")
-        return Permission.objects.get(content_type__app_label=app_label, codename=codename)
+        now = timezone.now()
+        profile, _ = AccessProfile.objects.get_or_create(user=employee, defaults={
+            "email": DEMO_EMAIL, "email_verified_at": now, "approved_at": now, "approved_by": employee,
+        })
+        if profile.email != DEMO_EMAIL or profile.role != AccessProfile.Role.EMPLOYEE or not profile.is_approved:
+            raise CommandError("The existing demo-employee profile differs from the demo profile.")
+        grant_employee_permissions(employee)
 
     def create_drill_at_place(self, number, place_name):
         place, _ = Place.objects.get_or_create(number=number, defaults={"name": place_name})

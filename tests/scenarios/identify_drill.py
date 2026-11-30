@@ -18,7 +18,7 @@ CAMERA_TRACK = 'document.querySelector("#camera-dialog video").srcObject?.getVid
 
 
 def log_in(page, url, *, username="demo-employee", password="qrtrail-demo-only"):
-    page.goto(url)
+    page.goto(f"{url}/scanner/")
     page.locator("[name=username]").fill(username)
     page.locator("[name=password]").fill(password)
     page.get_by_role("button", name="Войти").click()
@@ -231,7 +231,7 @@ def check_lens_selection(chromium, executable, url):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--url", default="http://127.0.0.1:8021")
+    parser.add_argument("--url", default="http://127.0.0.1:8030")
     parser.add_argument("--labels", type=Path, default=Path(".demo-labels"))
     parser.add_argument("--chromium", help="Use an installed Chromium executable.")
     args = parser.parse_args()

@@ -80,3 +80,6 @@ dd { margin: 0 0 .75rem; }
   border-radius: .35rem;
   font: inherit;
 }
+
+.approval-list { list-style: none; padding: 0; }
+.approval-list li { padding: 1rem; margin-bottom: .75rem; border: 1px solid #c6d7d3; background: #fff; }

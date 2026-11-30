@@ -8,6 +8,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
+from accounts.testing import create_approved_profile
 from catalog.models import Instance, Place
 
 
@@ -16,6 +17,7 @@ class IdentifyDrillTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.employee = get_user_model().objects.create_user(username="approved-employee")
+        create_approved_profile(cls.employee)
         cls.employee.user_permissions.add(
             Permission.objects.get(content_type__app_label="catalog", codename="view_instance")
         )

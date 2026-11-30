@@ -13,6 +13,7 @@ from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from accounts.access import TAKE_INSTANCE, VIEW_INSTANCE, can_take_instance
+from accounts.testing import create_approved_profile
 from catalog.labels import ITEM, PLACE, label_value
 from catalog.management.commands.seed_demo import DEMO_PASSWORD, DEMO_USERNAME
 from catalog.models import Instance, Place
@@ -21,8 +22,10 @@ from .models import MovementEvent, MovementOperation
 from .take import take_instance
 
 
-def employee(username, *, may_take=True):
+def employee(username, *, may_take=True, has_profile=True):
     user = get_user_model().objects.create_user(username=username)
+    if has_profile:
+        create_approved_profile(user)
     permissions = (VIEW_INSTANCE, TAKE_INSTANCE) if may_take else (VIEW_INSTANCE,)
     for permission in permissions:
         app_label, codename = permission.split(".")
@@ -231,7 +234,7 @@ class ConcurrentTakeTests(TransactionTestCase):
 class DemoSeedTests(TestCase):
     @patch.dict("os.environ", {"QR_PHONE_PASSWORD": "phone-demo-password"})
     def test_seed_upgrades_old_demo_employee_and_preserves_issued_drill(self):
-        actor = employee(DEMO_USERNAME, may_take=False)
+        actor = employee(DEMO_USERNAME, may_take=False, has_profile=False)
         actor.set_password(DEMO_PASSWORD)
         actor.save(update_fields=["password"])
 
