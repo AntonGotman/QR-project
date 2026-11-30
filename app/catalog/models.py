@@ -27,6 +27,7 @@ class Instance(models.Model):
     holder = models.ForeignKey(settings.AUTH_USER_MODEL, blank=True, null=True, on_delete=models.PROTECT)
     position = models.CharField(max_length=16, choices=Position.choices, default=Position.AT_PLACE)
     position_version = models.PositiveBigIntegerField(default=0)
+    is_lost = models.BooleanField(default=False)
 
     class Meta:
         permissions = [("take_instance", "Can take instance")]
@@ -38,6 +39,10 @@ class Instance(models.Model):
                     | models.Q(position="with_holder", place__isnull=True, holder__isnull=False)
                 ),
                 name="instance_position_matches_location",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(is_lost=False) | models.Q(position="with_holder"),
+                name="lost_instance_requires_holder",
             ),
         ]
 

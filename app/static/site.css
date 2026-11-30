@@ -69,6 +69,16 @@ dialog {
 dt { color: #37564f; }
 dd { margin: 0 0 .75rem; }
 .public-number { font: 700 1.35rem ui-monospace, monospace; }
+.loss-badge {
+  display: inline-block;
+  margin-inline-start: .35rem;
+  padding: .1rem .45rem;
+  border: 1px solid #555;
+  border-radius: .3rem;
+  background: #252525;
+  color: #eee;
+  font-weight: 650;
+}
 
 .stack { max-width: 24rem; }
 .stack label { display: block; }

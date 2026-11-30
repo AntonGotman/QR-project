@@ -10,7 +10,10 @@
       <dd><a href="{% url place_route number=instance.place.number %}">{{ instance.place.name }}</a></dd>
     {% elif instance.holder_id %}
       <dt>Держатель</dt>
-      <dd>{{ instance.holder.get_username }}</dd>
+      <dd>
+        {{ instance.holder.get_username }}
+        {% if instance.is_lost %}{% include "catalog/loss_badge.html" %}{% endif %}
+      </dd>
     {% else %}
       <dt>Положение</dt>
       <dd>{{ instance.get_position_display }}</dd>
@@ -19,7 +22,7 @@
   {% if error %}
     <p class="notice" role="alert">{{ error }}</p>
   {% elif instance.holder_id == request.user.pk %}
-    <p class="notice">Предмет у вас.</p>
+    <p class="notice">{% if instance.is_lost %}Предмет числится за вами.{% else %}Предмет у вас.{% endif %}</p>
   {% elif instance.holder_id %}
     <p class="notice">Этот предмет уже выдан.</p>
   {% endif %}

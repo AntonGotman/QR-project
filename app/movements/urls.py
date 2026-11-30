@@ -2,7 +2,7 @@ from django.urls import path, re_path, register_converter
 
 from catalog.labels import PUBLIC_NUMBER
 
-from . import return_views, views
+from . import loss_views, return_views, views
 
 
 class PublicNumberConverter:
@@ -20,6 +20,8 @@ register_converter(PublicNumberConverter, "public_number")
 urlpatterns = [
     re_path(rf"^items/(?P<number>{PUBLIC_NUMBER})/take/$", views.take, name="take_instance"),
     path("my-items/", views.my_items, name="my_items"),
+    path("my-items/<public_number:number>/loss/", loss_views.loss_confirmation, name="loss_confirmation"),
+    path("my-items/<public_number:number>/loss/confirm/", loss_views.confirm_loss, name="confirm_loss"),
     path("my-items/<public_number:number>/return/", return_views.start_return, name="start_return"),
     path("my-items/<public_number:number>/return/<uuid:key>/", return_views.return_scan, name="return_scan"),
     path(

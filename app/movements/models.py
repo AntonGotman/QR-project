@@ -9,12 +9,14 @@ class MovementOperation(models.Model):
         INITIAL_PLACEMENT = "initial_place", "Первичное размещение"
         TAKE = "take", "Выдача"
         RETURN = "return", "Возврат"
+        REPORT_LOSS = "report_loss", "Сообщение об утере"
 
     class Outcome(models.TextChoices):
         PLACED = "placed", "Предмет размещён"
         TAKEN = "taken", "Предмет выдан"
         ALREADY_HELD = "already_held", "Предмет уже выдан"
         RETURNED = "returned", "Предмет возвращён"
+        LOSS_REPORTED = "loss_reported", "Утеря отмечена"
 
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     key = models.UUIDField()
