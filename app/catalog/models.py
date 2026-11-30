@@ -22,6 +22,7 @@ class Instance(models.Model):
     place = models.ForeignKey(Place, null=True, on_delete=models.PROTECT)
     holder = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
     position = models.CharField(max_length=16, choices=Position.choices, default=Position.AT_PLACE)
+    position_version = models.PositiveBigIntegerField(default=0)
 
     class Meta:
         permissions = [("take_instance", "Can take instance")]

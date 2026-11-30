@@ -19,7 +19,8 @@ body { margin: 0; }
 
 .brand { font-size: 1.15rem; font-weight: 750; }
 .account-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: .5rem; }
-.take-form { margin-bottom: 1.5rem; }
+.movement-form { margin-bottom: 1.5rem; }
+.inline-action { display: inline-block; margin: .25rem .5rem; }
 
 main {
   width: min(34rem, calc(100% - 2rem));

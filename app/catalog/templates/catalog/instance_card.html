@@ -21,7 +21,7 @@
     <p class="notice">Этот предмет уже выдан.</p>
   {% endif %}
   {% if take_key %}
-    <form class="take-form" method="post" action="{% url 'take_instance' number=instance.number %}">
+    <form class="movement-form" method="post" action="{% url 'take_instance' number=instance.number %}">
       {% csrf_token %}
       <input type="hidden" name="key" value="{{ take_key }}">
       <button type="submit">Взять</button>
@@ -37,7 +37,11 @@
           <li>
             <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d.m.Y H:i" }} UTC</time>
             · {{ event.operation.get_action_display }} · {{ event.operation.actor.get_username }}
-            · <a href="{% url 'place_register' number=event.from_place.number %}">{{ event.from_place.name }}</a>
+            {% if event.operation.to_place %}
+              · <a href="{% url 'place_register' number=event.operation.to_place.number %}">{{ event.operation.to_place.name }}</a>
+            {% elif event.from_place %}
+              · <a href="{% url 'place_register' number=event.from_place.number %}">{{ event.from_place.name }}</a>
+            {% endif %}
           </li>
         {% endfor %}
       </ul>

@@ -85,6 +85,7 @@ class Command(BaseCommand):
             "place-1": label_value(PLACE, first_number),
             "place-2": label_value(PLACE, second_number),
             "foreign-drill-1": label_value(ITEM, first_number, origin=foreign_origin),
+            "foreign-place-2": label_value(PLACE, second_number, origin=foreign_origin),
         }
         directory.mkdir(parents=True, exist_ok=True)
         for name, value in labels.items():

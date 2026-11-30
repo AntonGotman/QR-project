@@ -8,9 +8,10 @@ from accounts.access import TAKE_INSTANCE, employee_required
 from catalog.models import Instance
 from catalog.views import render_instance_card
 
+from .commands import MovementConflict
 from .models import MovementOperation
 from .scan import SCAN_REQUIRED, TAKE_SCAN
-from .take import TakeConflict, take_instance
+from .take import take_instance
 
 
 @employee_required
@@ -26,7 +27,7 @@ def take(request, number):
         outcome = take_instance(
             actor_id=request.user.pk, number=number, key=key, scan=request.session.get(TAKE_SCAN)
         )
-    except TakeConflict as error:
+    except MovementConflict as error:
         return render_instance_card(request, number, error=str(error), status=409)
 
     if outcome == MovementOperation.Outcome.ALREADY_HELD:

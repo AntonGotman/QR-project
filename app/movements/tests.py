@@ -170,7 +170,7 @@ class TakeDrillTests(TestCase):
 
     def test_event_write_failure_rolls_back_position_and_operation(self):
         key = self.scan(self.client, self.first_drill)
-        with patch("movements.take.MovementEvent.objects.create", side_effect=RuntimeError("write failed")):
+        with patch("movements.commands.MovementEvent.objects.create", side_effect=RuntimeError("write failed")):
             with self.assertRaisesRegex(RuntimeError, "write failed"):
                 self.client.post(self.take, {"key": key})
 

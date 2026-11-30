@@ -17,10 +17,10 @@ DRILLS = (
 CAMERA_TRACK = 'document.querySelector("#camera-dialog video").srcObject?.getVideoTracks()[0]'
 
 
-def log_in(page, url):
+def log_in(page, url, *, username="demo-employee", password="qrtrail-demo-only"):
     page.goto(url)
-    page.locator("[name=username]").fill("demo-employee")
-    page.locator("[name=password]").fill("qrtrail-demo-only")
+    page.locator("[name=username]").fill(username)
+    page.locator("[name=password]").fill(password)
     page.get_by_role("button", name="Войти").click()
     expect(page).to_have_url(SCANNER)
     expect(page.get_by_role("button", name="Включить камеру")).to_be_visible()
@@ -37,7 +37,7 @@ def check_card(page, number, place):
     expect(page).to_have_url(re.compile(rf"/items/{number}/$"), timeout=12_000)
     expect(page.get_by_role("heading", name="Дрель")).to_be_visible()
     expect(page.get_by_text(number, exact=True)).to_be_visible()
-    expect(page.get_by_text(place, exact=True)).to_be_visible()
+    expect(page.locator("dl").get_by_text(place, exact=True)).to_be_visible()
 
 
 def check_files(browser, url, labels):

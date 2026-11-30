@@ -1,51 +1,35 @@
-from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 
-from accounts.access import can_take_instance
-from catalog.models import Instance
+from accounts.access import TAKE_INSTANCE
 
-from .models import MovementEvent, MovementOperation
+from .commands import MovementConflict, lock_employee, lock_instance, previous_outcome, record_movement
+from .models import MovementOperation
 from .scan import SCAN_REQUIRED
-
-
-class TakeConflict(Exception):
-    pass
 
 
 @transaction.atomic
 def take_instance(*, actor_id, number, key, scan):
-    # Always lock the actor first to serialize commands with the same actor and key.
-    actor = get_user_model().objects.select_for_update().filter(pk=actor_id).first()
-    if actor is None or not can_take_instance(actor):
+    actor = lock_employee(actor_id)
+    if not actor.has_perm(TAKE_INSTANCE):
         raise PermissionDenied
 
-    previous = MovementOperation.objects.select_related("instance").filter(actor=actor, key=key).first()
-    if previous:
-        if previous.action != MovementOperation.Action.TAKE or previous.instance.number != number:
-            raise TakeConflict("Этот ключ операции уже использован с другими параметрами.")
-        return previous.outcome
+    action = MovementOperation.Action.TAKE
+    previous = previous_outcome(actor, key, action, number)
+    if previous is not None:
+        return previous
 
     if not scan or scan["key"] != str(key):
-        raise TakeConflict(SCAN_REQUIRED)
+        raise MovementConflict(SCAN_REQUIRED)
 
-    instance = Instance.objects.select_for_update().filter(pk=scan["instance_id"], number=number).first()
-    if instance is None:
-        raise TakeConflict(SCAN_REQUIRED)
+    instance = lock_instance(scan["instance_id"], number, error=SCAN_REQUIRED)
+    outcome = MovementOperation.Outcome.ALREADY_HELD
+    if instance.is_available:
+        if instance.position_version != scan.get("position_version", 0):
+            raise MovementConflict("Положение предмета изменилось. Отсканируйте его заново.")
+        outcome = MovementOperation.Outcome.TAKEN
 
-    outcome = (
-        MovementOperation.Outcome.TAKEN if instance.is_available
-        else MovementOperation.Outcome.ALREADY_HELD
+    return record_movement(
+        actor=actor, key=key, action=action, instance=instance, outcome=outcome,
+        holder=actor if outcome == MovementOperation.Outcome.TAKEN else None,
     )
-    operation = MovementOperation.objects.create(
-        actor=actor, key=key, action=MovementOperation.Action.TAKE,
-        instance=instance, outcome=outcome,
-    )
-    if outcome == MovementOperation.Outcome.TAKEN:
-        source_id = instance.place_id
-        instance.place = None
-        instance.holder = actor
-        instance.position = Instance.Position.WITH_HOLDER
-        instance.save(update_fields=["place", "holder", "position"])
-        MovementEvent.objects.create(operation=operation, from_place_id=source_id)
-    return outcome
