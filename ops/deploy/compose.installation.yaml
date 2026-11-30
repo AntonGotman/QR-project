@@ -1,0 +1,50 @@
+services:
+  db:
+    image: mysql:8.4.13
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -u"$$MYSQL_USER" "$$MYSQL_DATABASE" -e 'SELECT 1' >/dev/null 2>&1
+      interval: 2s
+      timeout: 5s
+      retries: 40
+  web:
+    image: ${QRTRAIL_IMAGE:?Set QRTRAIL_IMAGE}
+    environment:
+      QRTRAIL_DEMO: "1"
+      QRTRAIL_PUBLIC_ORIGIN: ${QRTRAIL_PUBLIC_ORIGIN:?Set QRTRAIL_PUBLIC_ORIGIN}
+      QRTRAIL_QR_ORIGIN: ${QRTRAIL_QR_ORIGIN:?Set QRTRAIL_QR_ORIGIN}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?Set DJANGO_ALLOWED_HOSTS}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
+      MYSQL_HOST: db
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
+      EMAIL_HOST: mail
+      EMAIL_PORT: "1025"
+      DEFAULT_FROM_EMAIL: registration@qrtrail.test
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${QRTRAIL_HTTP_PORT:?Set QRTRAIL_HTTP_PORT}:8021"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8021/login/', timeout=3).close()"]
+      interval: 2s
+      timeout: 5s
+      retries: 40
+  mail:
+    image: axllent/mailpit:v1.27.8
+    ports:
+      - "127.0.0.1:${QRTRAIL_MAIL_PORT:?Set QRTRAIL_MAIL_PORT}:8025"
+volumes:
+  mysql-data:
