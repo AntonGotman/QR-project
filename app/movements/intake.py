@@ -30,7 +30,7 @@ def require_intake_scan(session, number, key):
 def check_intake_position(instance, scan=None):
     if scan is not None and instance.position_version != scan["position_version"]:
         raise MovementConflict(STALE_SCAN)
-    if instance.position == Instance.Position.UNDER_INSPECTION:
+    if instance.is_on_inspection_desk:
         raise MovementConflict("Предмет уже на столе администратора.")
     if instance.position == Instance.Position.AWAITING_PLACEMENT:
         raise MovementConflict("Предмет ожидает первичного размещения.")

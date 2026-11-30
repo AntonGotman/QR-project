@@ -31,6 +31,8 @@ class Instance(models.Model):
         AT_PLACE = "at_place", "На месте"
         WITH_HOLDER = "with_holder", "У держателя"
         UNDER_INSPECTION = "under_inspection", "Проверяется"
+        RELEASED = "released", "Освобождён после проверки"
+        CHECK_FAILED = "check_failed", "Проверка не пройдена"
 
     number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
@@ -49,8 +51,10 @@ class Instance(models.Model):
                     | models.Q(position="at_place", place__isnull=False, holder__isnull=True)
                     | models.Q(position="with_holder", place__isnull=True, holder__isnull=False)
                     | models.Q(position="under_inspection", place__isnull=False, holder__isnull=True)
+                    | models.Q(position="released", place__isnull=True, holder__isnull=True)
+                    | models.Q(position="check_failed", place__isnull=False, holder__isnull=True)
                 ),
-                name="instance_position_matches_place_and_holder",
+                name="instance_inspection_position_consistent",
             ),
             models.CheckConstraint(
                 condition=models.Q(is_lost=False) | models.Q(position="with_holder"),
@@ -60,4 +64,8 @@ class Instance(models.Model):
 
     @property
     def is_available(self):
-        return self.position == self.Position.AT_PLACE
+        return self.position in (self.Position.AT_PLACE, self.Position.RELEASED)
+
+    @property
+    def is_on_inspection_desk(self):
+        return self.position in (self.Position.UNDER_INSPECTION, self.Position.CHECK_FAILED)

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Завершить проверку · QRTrail{% endblock %}
+{% block content %}
+  <h1>Завершить проверку</h1>
+  <p>{{ instance.name }} · {{ instance.number }}</p>
+  <form method="post" class="stack movement-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Сохранить результат</button>
+    <a href="{% url 'catalog_instance' number=instance.number %}">К карточке</a>
+  </form>
+{% endblock %}
