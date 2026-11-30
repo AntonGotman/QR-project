@@ -8,4 +8,5 @@ urlpatterns = [
     path("logout/", LogoutView.as_view(), name="logout"),
     path("", include("scanning.urls")),
     path("", include("catalog.urls")),
+    path("", include("movements.urls")),
 ]

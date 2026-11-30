@@ -1,0 +1,11 @@
+{% if instances %}
+  <ul>
+    {% for instance in instances %}
+      <li>
+        <a href="{% url 'instance_card' number=instance.number %}">{{ instance.name }} · {{ instance.number }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>{{ empty_message }}</p>
+{% endif %}

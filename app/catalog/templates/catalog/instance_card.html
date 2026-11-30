@@ -5,8 +5,45 @@
   <dl class="details">
     <dt>Полный номер</dt>
     <dd class="public-number">{{ instance.number }}</dd>
-    <dt>Место</dt>
-    <dd>{{ instance.place.name }}</dd>
+    {% if instance.place %}
+      <dt>Место</dt>
+      <dd><a href="{% url 'place_register' number=instance.place.number %}">{{ instance.place.name }}</a></dd>
+    {% else %}
+      <dt>Держатель</dt>
+      <dd>{{ instance.holder.get_username }}</dd>
+    {% endif %}
   </dl>
+  {% if error %}
+    <p class="notice" role="alert">{{ error }}</p>
+  {% elif instance.holder_id == request.user.pk %}
+    <p class="notice">Предмет у вас.</p>
+  {% elif instance.holder_id %}
+    <p class="notice">Этот предмет уже выдан.</p>
+  {% endif %}
+  {% if take_key %}
+    <form class="take-form" method="post" action="{% url 'take_instance' number=instance.number %}">
+      {% csrf_token %}
+      <input type="hidden" name="key" value="{{ take_key }}">
+      <button type="submit">Взять</button>
+    </form>
+  {% elif may_take and not error %}
+    <p>Чтобы взять предмет, отсканируйте его метку.</p>
+  {% endif %}
+  <section aria-labelledby="movement-history">
+    <h2 id="movement-history">История</h2>
+    {% if history %}
+      <ul>
+        {% for event in history %}
+          <li>
+            <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d.m.Y H:i" }} UTC</time>
+            · {{ event.operation.get_action_display }} · {{ event.operation.actor.get_username }}
+            · <a href="{% url 'place_register' number=event.from_place.number %}">{{ event.from_place.name }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Пока нет событий.</p>
+    {% endif %}
+  </section>
   <a class="button" href="{% url 'scanner' %}">Сканировать предмет</a>
 {% endblock %}
