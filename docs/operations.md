@@ -2,16 +2,28 @@
 
 Стенд использует Python 3.12.12, Django 5.2.19, MySQL 8.4.13 и тестовую почту Mailpit. Нужны Docker и Docker Compose v2 с поддержкой `up --wait`. По умолчанию QRTrail доступен на `http://127.0.0.1:8030`, Mailpit — на `http://127.0.0.1:8034`. Compose хранит MySQL в отдельном именованном томе. Django применяет миграции при запуске.
 
-## Запуск из корня проекта
+## Обновление в прежней папке
+
+После обновления кода запустите Compose из той же папки, в которой поднимали стенд Э1. Если при первом запуске использовали `-p` или `COMPOSE_PROJECT_NAME`, сохраните прежнее значение. Compose подключит существующий том MySQL, а Django применит недостающие миграции. Та же команда подходит для повторного запуска.
 
 ```sh
 docker compose up --build -d --wait
-docker compose exec -T web python app/manage.py seed_demo --labels-dir /tmp/qrtrail-labels
-mkdir -p .demo-labels
-docker compose cp web:/tmp/qrtrail-labels/. .demo-labels
 ```
 
-Откройте `http://127.0.0.1:8030/`. Для входа используйте `demo-employee` и `qrtrail-demo-only`. Команда добавляет вымышленного сотрудника с подтверждённым профилем и правами просмотра и выдачи. На копии старого демонстрационного стенда повторите `seed_demo` после миграции, чтобы обновить доступ этого сотрудника и получить те же тестовые метки. Повторное заполнение сохраняет выданные дрели у держателя. `docker compose down` останавливает стенд и сохраняет том с данными.
+Если том уже создан предыдущей версией Э2 с именем проекта `qrtrail-e2-access`, запустите его командой `docker compose -p qrtrail-e2-access up --build -d --wait`.
+
+## Запуск чистого демонстрационного стенда
+
+Выберите новое имя проекта через `-p` для отдельной MySQL. Далее команды используют имя `qrtrail-demo`.
+
+```sh
+docker compose -p qrtrail-demo up --build -d --wait
+docker compose -p qrtrail-demo exec -T web python app/manage.py seed_demo --labels-dir /tmp/qrtrail-labels
+mkdir -p .demo-labels
+docker compose -p qrtrail-demo cp web:/tmp/qrtrail-labels/. .demo-labels
+```
+
+Откройте `http://127.0.0.1:8030/`. Для входа используйте `demo-employee` и `qrtrail-demo-only`. Команда добавляет вымышленного сотрудника с подтверждённым профилем и правами просмотра и выдачи. На копии старого демонстрационного стенда повторите `seed_demo` после миграции, чтобы обновить доступ этого сотрудника и получить те же тестовые метки. Повторное заполнение сохраняет выданные дрели у держателя. `docker compose -p qrtrail-demo down` останавливает стенд и сохраняет том с данными.
 
 | Файл из `.demo-labels/` | Ожидаемая проверка |
 | --- | --- |
@@ -40,15 +52,17 @@ py .\ops\deploy\qrtrail_phone.py --stop
 
 ## Первый администратор и T06
 
-На отдельном стенде создайте первого администратора. Команда интерактивно запрашивает пароль. Для автоматизации передайте `QRTRAIL_FIRST_ADMIN_PASSWORD` в окружение команды. Повтор с тем же логином и адресом сохраняет созданного администратора.
+На отдельном стенде создайте первого администратора. Для чистого прогона используйте новое имя проекта. Команда интерактивно запрашивает пароль. Для автоматизации передайте `QRTRAIL_FIRST_ADMIN_PASSWORD` в окружение команды. Повтор с тем же логином и адресом сохраняет созданного администратора.
 
 ```sh
-docker compose exec web python app/manage.py bootstrap_admin --username t06-admin --email admin@example.test
+docker compose -p qrtrail-t06 up --build -d --wait
+docker compose -p qrtrail-t06 exec web python app/manage.py bootstrap_admin --username t06-admin --email admin@example.test
 ```
 
 Зарегистрируйте сотрудника, откройте письмо в Mailpit и подтвердите адрес. В отдельном сеансе войдите как администратор и одобрите заявку. Страница «Мой доступ» меняется после каждого подтверждения. Для автоматизированного прогона задайте `QRTRAIL_T06_ADMIN_PASSWORD` и `QRTRAIL_T06_EMPLOYEE_PASSWORD`. Параметр `--with-e1` проверяет сканер и прямой POST выдачи. В этой копии стенда нужна свободная Д1 с номером `00000001`. Сценарий оставляет её выданной.
 
 ```sh
+docker compose -p qrtrail-t06 exec -T web python app/manage.py seed_demo
 python tests/scenarios/employee_access.py --with-e1 --chromium /usr/bin/chromium
 ```
 
@@ -57,10 +71,10 @@ python tests/scenarios/employee_access.py --with-e1 --chromium /usr/bin/chromium
 ## Проверки
 
 ```sh
-docker compose config -q
-docker compose exec -T web python app/manage.py check
-docker compose exec -T web python app/manage.py makemigrations --check --dry-run
-docker compose exec -T web python app/manage.py test accounts scanning movements --noinput
+docker compose -p qrtrail-demo config -q
+docker compose -p qrtrail-demo exec -T web python app/manage.py check
+docker compose -p qrtrail-demo exec -T web python app/manage.py makemigrations --check --dry-run
+docker compose -p qrtrail-demo exec -T web python app/manage.py test accounts scanning movements --noinput
 ```
 
 Django создаёт отдельную MySQL-базу `qrtrailtest` и удаляет её после прогона. Права на неё выдаются при создании тома стенда. [Права тестовой БД](../ops/deploy/mysql-init.sql) · [Проверки сканера](../app/scanning/tests.py) · [Проверки выдачи](../app/movements/tests.py)
@@ -68,7 +82,7 @@ Django создаёт отдельную MySQL-базу `qrtrailtest` и уда�
 Отдельный прогон T05 в тестовой базе MySQL показывает номера соединений и результат каждого случая. [Методика T05](acceptance.md#t05-mysql)
 
 ```sh
-docker compose exec -T web python app/manage.py test movements.test_t05 --noinput --verbosity 2
+docker compose -p qrtrail-demo exec -T web python app/manage.py test movements.test_t05 --noinput --verbosity 2
 ```
 
 Для браузерной проверки нужны Python, FFmpeg и Chromium. Подготовьте метки и запустите проверку.
@@ -91,7 +105,7 @@ python -m venv .venv
 
 ```sh
 export QRTRAIL_T04_OTHER_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(18))')"
-docker compose exec -T -e QRTRAIL_T04_OTHER_PASSWORD web python app/manage.py shell -c 'import os; from django.contrib.auth import get_user_model; from django.contrib.auth.models import Permission; from accounts.testing import create_approved_profile; user = get_user_model().objects.create_user(username="t04-employee", password=os.environ["QRTRAIL_T04_OTHER_PASSWORD"]); create_approved_profile(user); user.user_permissions.add(Permission.objects.get(content_type__app_label="catalog", codename="view_instance"))'
+docker compose -p qrtrail-demo exec -T -e QRTRAIL_T04_OTHER_PASSWORD web python app/manage.py shell -c 'import os; from django.contrib.auth import get_user_model; from django.contrib.auth.models import Permission; from accounts.testing import create_approved_profile; user = get_user_model().objects.create_user(username="t04-employee", password=os.environ["QRTRAIL_T04_OTHER_PASSWORD"]); create_approved_profile(user); user.user_permissions.add(Permission.objects.get(content_type__app_label="catalog", codename="view_instance"))'
 .venv/bin/python tests/scenarios/return_drill.py
 unset QRTRAIL_T04_OTHER_PASSWORD
 ```

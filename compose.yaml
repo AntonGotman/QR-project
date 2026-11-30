@@ -1,4 +1,3 @@
-name: qrtrail-e2-access
 services:
   db:
     build:
