@@ -1,0 +1,22 @@
+.qr-label {
+  margin: 0 0 1rem;
+  padding: .5rem;
+  width: fit-content;
+  text-align: center;
+  color: #000;
+  background: #fff;
+}
+
+.qr-label img {
+  display: block;
+  width: min(12rem, 75vw);
+  height: auto;
+  margin: auto;
+}
+
+@media print {
+  :root { background: #fff; }
+  .site-header, .print-controls { display: none; }
+  main { width: auto; margin: 0; }
+  .qr-label { break-inside: avoid; }
+}

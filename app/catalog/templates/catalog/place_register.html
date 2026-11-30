@@ -4,5 +4,10 @@
   <h1>{{ place.name }}</h1>
   <p>Ведомость места · {{ place.number }}</p>
   {% include "catalog/instance_list.html" with empty_message="На этом месте нет предметов." %}
-  <a class="button" href="{% url 'scanner' %}">Сканировать предмет</a>
+  {% if administrator %}
+    <p><a href="{% url 'print_label' kind='place' number=place.number %}">Этикетка места</a></p>
+    <a href="{% url 'catalog' %}">Каталог</a>
+  {% else %}
+    <a class="button" href="{% url 'scanner' %}">Сканировать предмет</a>
+  {% endif %}
 {% endblock %}

@@ -2,7 +2,7 @@
   <ul>
     {% for instance in instances %}
       <li>
-        <a href="{% url 'instance_card' number=instance.number %}">{{ instance.name }} · {{ instance.number }}</a>
+        <a href="{% url instance_route|default:'instance_card' number=instance.number %}">{{ instance.name }} · {{ instance.number }}</a>
         {% if with_return %}
           <form class="inline-action" method="post" action="{% url 'start_return' number=instance.number %}">
             {% csrf_token %}

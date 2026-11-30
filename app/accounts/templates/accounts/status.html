@@ -21,6 +21,7 @@
   {% elif profile.role == 'administrator' %}
     <p role="status">Доступ администратора открыт</p>
     <a class="button" href="{% url 'approval_queue' %}">Заявки сотрудников</a>
+    <a class="button" href="{% url 'catalog' %}">Каталог</a>
   {% else %}
     <p role="status">Доступ сотрудника открыт</p>
     <a class="button" href="{% url 'work' %}">Открыть рабочую зону</a>

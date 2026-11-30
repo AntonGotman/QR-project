@@ -68,13 +68,36 @@ python tests/scenarios/employee_access.py --with-e1 --chromium /usr/bin/chromium
 
 Параметры `QRTRAIL_HTTP_PORT` и `QRTRAIL_MAIL_PORT` меняют порты. При смене порта Django задайте соответствующий `QRTRAIL_PUBLIC_ORIGIN`. Для реальной доставки нужны HTTPS-адрес установки, отдельный `DJANGO_SECRET_KEY`, параметры SMTP `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` или `EMAIL_USE_SSL` и `DEFAULT_FROM_EMAIL`. [Настройки](../app/config/settings.py)
 
+## Чистый каталог и T07
+
+Возьмите новое имя проекта Compose. Запустите стенд и создайте первого администратора. Для этого сценария используйте пустую MySQL.
+
+```sh
+docker compose -p qrtrail-t07 up --build -d --wait
+docker compose -p qrtrail-t07 exec web python app/manage.py bootstrap_admin --username t07-admin --email admin@example.test
+```
+
+1. Войдите как администратор и откройте «Мой доступ» → «Каталог». Через «Новое место» заведите «Стеллаж А» и «Стеллаж Б» с номерами `00000001` и `00000002`.
+2. Через «Новый предмет» заведите две карточки «Дрель» с теми же номерами в разделе предметов. В каждой карточке выберите «Первичное размещение» и укажите один из стеллажей. Д1 разместите на М1, Д2 на М2.
+3. Откройте «Этикетка предмета» или «Этикетка места» и нажмите «Печать». По кнопке «Скачать PNG» можно сохранить QR, например для сканирования через «Выбрать файл». Для повторной печати найдите запись по полному номеру в каталоге и откройте её этикетку.
+4. Зарегистрируйтесь как сотрудник в отдельном сеансе, подтвердите адрес через Mailpit и одобрите сотрудника из аккаунта администратора. Сотрудник сканирует QR Д1 и нажимает «Взять». В «Моих предметах» начинает возврат и сканирует метки Д1 и М2.
+
+Для автоматизированного прогона подготовьте администратора и не добавляйте места, предметы или сотрудника вручную. Задайте `QRTRAIL_T07_ADMIN_PASSWORD` и `QRTRAIL_T07_EMPLOYEE_PASSWORD`. Сценарий создаёт каталог через формы, перезапускает Django и MySQL в указанном проекте, затем оставляет Д1 и Д2 на М2.
+
+```sh
+python tests/scenarios/catalog_startup.py --compose-project qrtrail-t07 --chromium /usr/bin/chromium
+docker compose -p qrtrail-t07 exec -T web python app/manage.py test accounts catalog scanning movements --noinput
+```
+
+[Методика T07](acceptance.md#t07)
+
 ## Проверки
 
 ```sh
 docker compose -p qrtrail-demo config -q
 docker compose -p qrtrail-demo exec -T web python app/manage.py check
 docker compose -p qrtrail-demo exec -T web python app/manage.py makemigrations --check --dry-run
-docker compose -p qrtrail-demo exec -T web python app/manage.py test accounts scanning movements --noinput
+docker compose -p qrtrail-demo exec -T web python app/manage.py test accounts catalog scanning movements --noinput
 ```
 
 Django создаёт отдельную MySQL-базу `qrtrailtest` и удаляет её после прогона. Права на неё выдаются при создании тома стенда. [Права тестовой БД](../ops/deploy/mysql-init.sql) · [Проверки сканера](../app/scanning/tests.py) · [Проверки выдачи](../app/movements/tests.py)

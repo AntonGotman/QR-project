@@ -11,16 +11,20 @@ class Place(models.Model):
     number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
 
+    def __str__(self):
+        return f"{self.name} · {self.number}"
+
 
 class Instance(models.Model):
     class Position(models.TextChoices):
+        AWAITING_PLACEMENT = "awaiting_place", "Ожидает первичного размещения"
         AT_PLACE = "at_place", "На месте"
         WITH_HOLDER = "with_holder", "У держателя"
 
     number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
-    place = models.ForeignKey(Place, null=True, on_delete=models.PROTECT)
-    holder = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
+    place = models.ForeignKey(Place, blank=True, null=True, on_delete=models.PROTECT)
+    holder = models.ForeignKey(settings.AUTH_USER_MODEL, blank=True, null=True, on_delete=models.PROTECT)
     position = models.CharField(max_length=16, choices=Position.choices, default=Position.AT_PLACE)
     position_version = models.PositiveBigIntegerField(default=0)
 
@@ -29,10 +33,11 @@ class Instance(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=(
-                    models.Q(position="at_place", place__isnull=False, holder__isnull=True)
+                    models.Q(position="awaiting_place", place__isnull=True, holder__isnull=True)
+                    | models.Q(position="at_place", place__isnull=False, holder__isnull=True)
                     | models.Q(position="with_holder", place__isnull=True, holder__isnull=False)
                 ),
-                name="instance_position_matches_place_or_holder",
+                name="instance_position_matches_location",
             ),
         ]
 
