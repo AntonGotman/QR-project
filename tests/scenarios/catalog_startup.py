@@ -34,22 +34,24 @@ def checked_catalog_rows(compose):
     )
 
 
-def register_and_approve(administrator, employee, url, mail_url, password):
+def register_and_approve(
+    administrator, employee, url, mail_url, password, *, username=EMPLOYEE, email=EMPLOYEE_EMAIL,
+):
     employee.goto(f"{url}/login/")
     employee.get_by_role("link", name="Зарегистрироваться").click()
     for field, value in (
-        ("username", EMPLOYEE), ("email", EMPLOYEE_EMAIL),
+        ("username", username), ("email", email),
         ("password1", password), ("password2", password),
     ):
         employee.locator(f"[name={field}]").fill(value)
     employee.get_by_role("button", name="Зарегистрироваться").click()
-    employee.goto(verification_link(mail_url, url, EMPLOYEE_EMAIL))
+    employee.goto(verification_link(mail_url, url, email))
     employee.get_by_role("button", name="Подтвердить почту").click()
     employee.get_by_role("link", name="Проверить доступ").click()
     expect(employee.get_by_role("status")).to_have_text("Ожидается одобрение администратора")
 
     administrator.get_by_role("link", name="Заявки сотрудников").click()
-    administrator.get_by_role("button", name=f"Одобрить {EMPLOYEE}").click()
+    administrator.get_by_role("button", name=f"Одобрить {username}").click()
     employee.reload()
     expect(employee.get_by_role("status")).to_have_text("Доступ сотрудника открыт")
     assert employee.request.get(f"{url}/catalog/").status == 403

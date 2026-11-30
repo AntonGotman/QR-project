@@ -14,6 +14,7 @@ SCAN_ITEM = "Сначала отсканируйте метку возвраща
 SCAN_PLACE = "Отсканируйте метку места, куда возвращаете предмет."
 NOT_HOLDER = "Возврат доступен только текущему держателю предмета."
 STALE_RETURN = "Положение предмета изменилось. Начните возврат заново."
+LOST_RETURN = "Обычный возврат утерянного предмета недоступен."
 
 
 def new_return(instance):
@@ -38,6 +39,8 @@ def get_return(session, number, key):
 def check_holder(instance, actor_id, scan=None):
     if instance.holder_id != actor_id:
         raise MovementConflict(NOT_HOLDER)
+    if instance.is_lost:
+        raise MovementConflict(LOST_RETURN)
     if scan and instance.position_version != scan["position_version"]:
         raise MovementConflict(STALE_RETURN)
 

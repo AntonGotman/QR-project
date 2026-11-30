@@ -3,11 +3,15 @@
     {% for instance in instances %}
       <li>
         <a href="{% url instance_route|default:'instance_card' number=instance.number %}">{{ instance.name }} · {{ instance.number }}</a>
-        {% if with_return %}
+        {% if instance.is_lost %}
+          {% include "catalog/loss_badge.html" %}
+        {% elif with_holder_actions %}
           <form class="inline-action" method="post" action="{% url 'start_return' number=instance.number %}">
             {% csrf_token %}
             <button type="submit" class="secondary" aria-label="Вернуть {{ instance.name }} {{ instance.number }}">Вернуть</button>
           </form>
+          <a href="{% url 'loss_confirmation' number=instance.number %}"
+             aria-label="Сообщить об утере {{ instance.name }} {{ instance.number }}">Сообщить об утере</a>
         {% endif %}
       </li>
     {% endfor %}

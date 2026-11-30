@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Сообщить об утере · QRTrail{% endblock %}
+{% block content %}
+  <h1>Сообщить об утере</h1>
+  <p>{{ instance.name }} · {{ instance.number }}</p>
+  <p>Предмет останется за вами. Сообщение появится в истории.</p>
+  <form method="post" action="{% url 'confirm_loss' number=instance.number %}" class="movement-form">
+    {% csrf_token %}
+    <input type="hidden" name="key" value="{{ key }}">
+    <input type="hidden" name="position_version" value="{{ instance.position_version|stringformat:'d' }}">
+    <button type="submit">Подтвердить утерю</button>
+    <a href="{% url 'my_items' %}">Отмена</a>
+  </form>
+{% endblock %}

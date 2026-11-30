@@ -48,14 +48,18 @@ def record_movement(*, actor, key, action, instance, outcome, place=None, holder
     operation = MovementOperation.objects.create(
         actor=actor, key=key, action=action, instance=instance, outcome=outcome, to_place=place,
     )
-    if place is None and holder is None:
+    from_place_id = instance.place_id
+    if action == MovementOperation.Action.REPORT_LOSS:
+        instance.is_lost = True
+        instance.save(update_fields=["is_lost"])
+    elif place is not None or holder is not None:
+        instance.place = place
+        instance.holder = holder
+        instance.position = Instance.Position.WITH_HOLDER if holder else Instance.Position.AT_PLACE
+        instance.position_version += 1
+        instance.save(update_fields=["place", "holder", "position", "position_version"])
+    else:
         return operation.outcome
 
-    from_place_id = instance.place_id
-    instance.place = place
-    instance.holder = holder
-    instance.position = Instance.Position.WITH_HOLDER if holder else Instance.Position.AT_PLACE
-    instance.position_version += 1
-    instance.save(update_fields=["place", "holder", "position", "position_version"])
     MovementEvent.objects.create(operation=operation, from_place_id=from_place_id)
     return operation.outcome
