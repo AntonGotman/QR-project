@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}QRTrail{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'site.css' %}">
+  {% block scripts %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <span class="brand">QRTrail</span>
+    {% if request.user.is_authenticated %}
+      <nav class="account-actions" aria-label="Учётная запись">
+        <a href="{% url 'access_status' %}">Мой доступ</a>
+        {% url 'my_items' as my_items_url %}
+        {% if my_items_url and request.user.access_profile.is_approved and request.user.access_profile.role == 'employee' %}
+          <a href="{{ my_items_url }}">Мои предметы</a>
+        {% endif %}
+        <form action="{% url 'logout' %}" method="post">
+          {% csrf_token %}
+          <button class="link-button" type="submit">Выйти</button>
+        </form>
+      </nav>
+    {% endif %}
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

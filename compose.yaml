@@ -1,0 +1,53 @@
+name: qrtrail-e2-access
+services:
+  db:
+    build:
+      context: .
+      dockerfile: ops/deploy/Dockerfile
+      target: database
+    environment:
+      MYSQL_DATABASE: qrtrail
+      MYSQL_USER: qrtrail
+      MYSQL_PASSWORD: qrtrail-local-db
+      MYSQL_ROOT_PASSWORD: qrtrail-local-root
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --protocol=TCP -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 2s
+      timeout: 5s
+      retries: 40
+  web:
+    build:
+      context: .
+      dockerfile: ops/deploy/Dockerfile
+      target: web
+    environment:
+      QRTRAIL_DEMO: "1"
+      QRTRAIL_PUBLIC_ORIGIN: ${QRTRAIL_PUBLIC_ORIGIN:-http://127.0.0.1:8030}
+      DJANGO_SECRET_KEY: qrtrail-e2-local-demo-only
+      MYSQL_HOST: db
+      MYSQL_DATABASE: qrtrail
+      MYSQL_USER: qrtrail
+      MYSQL_PASSWORD: qrtrail-local-db
+      EMAIL_HOST: mail
+      EMAIL_PORT: "1025"
+      DEFAULT_FROM_EMAIL: registration@qrtrail.test
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${QRTRAIL_HTTP_PORT:-8030}:8021"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8021/login/', timeout=3).close()"]
+      interval: 2s
+      timeout: 5s
+      retries: 40
+  mail:
+    image: axllent/mailpit:v1.27.8
+    ports:
+      - "127.0.0.1:${QRTRAIL_MAIL_PORT:-8034}:8025"
+volumes:
+  mysql-data:

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Подтверждение почты · QRTrail{% endblock %}
+{% block content %}
+  <h1>Подтверждение почты</h1>
+  {% if invalid %}
+    <p role="alert">Ссылка недействительна или устарела. Войдите и запросите новое письмо.</p>
+    <a href="{% url 'access_status' %}">Мой доступ</a>
+  {% else %}
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit">Подтвердить почту</button>
+    </form>
+  {% endif %}
+{% endblock %}

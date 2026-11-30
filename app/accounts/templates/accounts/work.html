@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Рабочая зона · QRTrail{% endblock %}
+{% block content %}
+  <h1>Рабочая зона</h1>
+  {% url 'scanner' as scanner_url %}
+  {% if scanner_url %}
+    <a class="button" href="{{ scanner_url }}">Сканировать предмет</a>
+  {% endif %}
+  <p>Роль — сотрудник.</p>
+{% endblock %}

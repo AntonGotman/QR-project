@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Мой доступ · QRTrail{% endblock %}
+{% block content %}
+  <h1>Мой доступ</h1>
+  {% if not profile %}
+    <p role="status">Для этой учётной записи рабочий доступ не настроен.</p>
+  {% elif not profile.email_verified_at %}
+    <p role="status">Подтвердите электронную почту</p>
+    {% if mail_failed %}
+      <p role="alert">Письмо не отправлено. Попробуйте отправить его ещё раз.</p>
+    {% else %}
+      <p>Проверьте входящие письма для {{ profile.email }}.</p>
+    {% endif %}
+    <form method="post" action="{% url 'resend_email' %}">
+      {% csrf_token %}
+      <button type="submit" class="secondary">Отправить письмо снова</button>
+    </form>
+  {% elif not profile.is_approved %}
+    <p role="status">Ожидается одобрение администратора</p>
+    <p>Электронная почта подтверждена.</p>
+  {% elif profile.role == 'administrator' %}
+    <p role="status">Доступ администратора открыт</p>
+    <a class="button" href="{% url 'approval_queue' %}">Заявки сотрудников</a>
+  {% else %}
+    <p role="status">Доступ сотрудника открыт</p>
+    <a class="button" href="{% url 'work' %}">Открыть рабочую зону</a>
+  {% endif %}
+{% endblock %}
