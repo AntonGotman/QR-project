@@ -27,7 +27,7 @@ def lock_administrator(actor_id):
     return administrator
 
 
-def previous_outcome(actor, key, action, number, place_number=None, *, reason=""):
+def previous_outcome(actor, key, action, number, place_number=None, *, reason="", outcome=None):
     operation = (
         MovementOperation.objects.select_related("instance", "to_place")
         .filter(actor=actor, key=key).first()
@@ -38,7 +38,7 @@ def previous_outcome(actor, key, action, number, place_number=None, *, reason=""
     saved_place_number = operation.to_place.number if operation.to_place else None
     if (operation.action, operation.instance.number, saved_place_number, operation.reason) != (
         action, number, place_number, reason,
-    ):
+    ) or (outcome is not None and operation.outcome != outcome):
         raise MovementConflict("Этот ключ операции уже использован с другими параметрами.")
     return operation.outcome
 
@@ -53,7 +53,9 @@ def lock_instance(number, *, error, instance_id=None):
     return instance
 
 
-def record_movement(*, actor, key, action, instance, outcome, place=None, holder=None, reason=""):
+def record_movement(
+    *, actor, key, action, instance, outcome, place=None, holder=None, reason="", position=None,
+):
     # The caller already holds the instance lock inside its transaction.
     operation = MovementOperation.objects.create(
         actor=actor, key=key, action=action, instance=instance, outcome=outcome, to_place=place, reason=reason,
@@ -63,13 +65,14 @@ def record_movement(*, actor, key, action, instance, outcome, place=None, holder
     if action == MovementOperation.Action.REPORT_LOSS:
         instance.is_lost = True
         instance.save(update_fields=["is_lost"])
-    elif place is not None or holder is not None:
+    elif position is not None or place is not None or holder is not None:
         if action == MovementOperation.Action.INTAKE:
             previous_holder_id = instance.holder_id
-            instance.position = Instance.Position.UNDER_INSPECTION
+            position = Instance.Position.UNDER_INSPECTION
             instance.is_lost = False
-        else:
-            instance.position = Instance.Position.WITH_HOLDER if holder else Instance.Position.AT_PLACE
+        if position == Instance.Position.CHECK_FAILED:
+            place = instance.place
+        instance.position = position or (Instance.Position.WITH_HOLDER if holder else Instance.Position.AT_PLACE)
         instance.place = place
         instance.holder = holder
         instance.position_version += 1

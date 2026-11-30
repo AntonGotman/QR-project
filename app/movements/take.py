@@ -28,6 +28,8 @@ def take_instance(*, actor_id, number, key, scan):
         raise MovementConflict("Предмет ожидает первичного размещения.")
     if instance.position == Instance.Position.UNDER_INSPECTION:
         raise MovementConflict("Предмет проверяется. Выдача недоступна.")
+    if instance.position == Instance.Position.CHECK_FAILED:
+        raise MovementConflict("Предмет не прошёл проверку. Выдача недоступна.")
     outcome = MovementOperation.Outcome.ALREADY_HELD
     if instance.is_available:
         if instance.position_version != scan.get("position_version", 0):

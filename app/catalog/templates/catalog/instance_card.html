@@ -5,7 +5,7 @@
   <dl class="details">
     <dt>Полный номер</dt>
     <dd class="public-number">{{ instance.number }}</dd>
-    {% if instance.position == 'under_inspection' %}
+    {% if instance.is_on_inspection_desk %}
       <dt>Положение</dt>
       <dd>{{ instance.get_position_display }}</dd>
     {% endif %}
@@ -42,6 +42,8 @@
   {% if administrator %}
     {% if instance.position == 'awaiting_place' %}
       <a class="button" href="{% url 'initial_placement' number=instance.number %}">Первичное размещение</a>
+    {% elif instance.position == 'under_inspection' %}
+      <a class="button" href="{% url 'inspection_result' number=instance.number %}">Завершить проверку</a>
     {% endif %}
     <p><a href="{% url 'print_label' kind='item' number=instance.number %}">Этикетка предмета</a></p>
   {% endif %}
@@ -58,12 +60,19 @@
             {% elif event.from_place %}
               · <a href="{% url place_route number=event.from_place.number %}">{{ event.from_place.name }}</a>
             {% endif %}
-            {% if event.operation.reason %}
+            {% if event.operation.reason or event.operation.action == 'finish_check' %}
               <dl>
-                <dt>Прежний держатель</dt>
-                <dd>{{ event.previous_holder.get_username|default:"Без держателя" }}</dd>
-                <dt>Причина</dt>
-                <dd>{{ event.operation.reason }}</dd>
+                {% if event.operation.action == 'intake' %}
+                  <dt>Прежний держатель</dt>
+                  <dd>{{ event.previous_holder.get_username|default:"Без держателя" }}</dd>
+                {% elif event.operation.action == 'finish_check' %}
+                  <dt>Результат</dt>
+                  <dd>{{ event.operation.get_outcome_display }}</dd>
+                {% endif %}
+                {% if event.operation.reason %}
+                  <dt>Причина</dt>
+                  <dd>{{ event.operation.reason }}</dd>
+                {% endif %}
               </dl>
             {% endif %}
           </li>

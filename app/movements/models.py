@@ -11,6 +11,7 @@ class MovementOperation(models.Model):
         RETURN = "return", "Возврат"
         REPORT_LOSS = "report_loss", "Сообщение об утере"
         INTAKE = "intake", "Приём на стол"
+        FINISH_CHECK = "finish_check", "Завершение проверки"
 
     class Outcome(models.TextChoices):
         PLACED = "placed", "Предмет размещён"
@@ -19,6 +20,9 @@ class MovementOperation(models.Model):
         RETURNED = "returned", "Предмет возвращён"
         LOSS_REPORTED = "loss_reported", "Утеря отмечена"
         ACCEPTED = "accepted", "Предмет принят на стол"
+        PASSED_PLACED = "passed_placed", "Успешно с назначением места"
+        PASSED_RELEASED = "passed_released", "Успешно без назначения места"
+        CHECK_FAILED = "check_failed", "Неудовлетворительно"
 
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     key = models.UUIDField()

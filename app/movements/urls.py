@@ -2,7 +2,7 @@ from django.urls import path, re_path, register_converter
 
 from catalog.labels import PUBLIC_NUMBER
 
-from . import intake_views, loss_views, return_views, views
+from . import inspection_views, intake_views, loss_views, return_views, views
 
 
 class PublicNumberConverter:
@@ -22,6 +22,7 @@ urlpatterns = [
     path("my-items/", views.my_items, name="my_items"),
     path("intake/", intake_views.intake_scan, name="intake_scan"),
     path("intake/<public_number:number>/<uuid:key>/", intake_views.intake_confirmation, name="intake_confirmation"),
+    path("inspection/<public_number:number>/finish/", inspection_views.inspection_result, name="inspection_result"),
     path("my-items/<public_number:number>/loss/", loss_views.loss_confirmation, name="loss_confirmation"),
     path("my-items/<public_number:number>/loss/confirm/", loss_views.confirm_loss, name="confirm_loss"),
     path("my-items/<public_number:number>/return/", return_views.start_return, name="start_return"),
