@@ -1,9 +1,26 @@
-from django.urls import re_path
+from django.urls import path, re_path
 
-from . import views
-from .labels import PUBLIC_NUMBER
+from . import administration, views
+from .labels import ITEM, PLACE, PUBLIC_NUMBER
 
 urlpatterns = [
     re_path(rf"^items/(?P<number>{PUBLIC_NUMBER})/$", views.instance_card, name="instance_card"),
     re_path(rf"^places/(?P<number>{PUBLIC_NUMBER})/$", views.place_register, name="place_register"),
+    path("catalog/", administration.catalog, name="catalog"),
+    path("catalog/places/new/", administration.create_place, name="create_place"),
+    path("catalog/items/new/", administration.create_instance, name="create_instance"),
+    re_path(rf"^catalog/places/(?P<number>{PUBLIC_NUMBER})/$", administration.catalog_place, name="catalog_place"),
+    re_path(rf"^catalog/items/(?P<number>{PUBLIC_NUMBER})/$", administration.catalog_instance, name="catalog_instance"),
+    re_path(
+        rf"^catalog/items/(?P<number>{PUBLIC_NUMBER})/place/$",
+        administration.initial_placement, name="initial_placement",
+    ),
+    re_path(
+        rf"^catalog/labels/(?P<kind>{ITEM}|{PLACE})/(?P<number>{PUBLIC_NUMBER})/$",
+        administration.print_label, name="print_label",
+    ),
+    re_path(
+        rf"^catalog/labels/(?P<kind>{ITEM}|{PLACE})/(?P<number>{PUBLIC_NUMBER})/qr\.png$",
+        administration.label_png, name="label_png",
+    ),
 ]

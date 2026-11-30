@@ -33,15 +33,18 @@ def previous_outcome(employee, key, action, number, place_number=None):
     return operation.outcome
 
 
-def lock_instance(instance_id, number, *, error):
-    instance = Instance.objects.select_for_update().filter(pk=instance_id, number=number).first()
+def lock_instance(number, *, error, instance_id=None):
+    instances = Instance.objects.select_for_update().filter(number=number)
+    if instance_id is not None:
+        instances = instances.filter(pk=instance_id)
+    instance = instances.first()
     if instance is None:
         raise MovementConflict(error)
     return instance
 
 
 def record_movement(*, actor, key, action, instance, outcome, place=None, holder=None):
-    # Both callers already hold the instance lock inside their transaction.
+    # The caller already holds the instance lock inside its transaction.
     operation = MovementOperation.objects.create(
         actor=actor, key=key, action=action, instance=instance, outcome=outcome, to_place=place,
     )

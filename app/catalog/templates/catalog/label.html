@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Этикетка {{ record.number }} · QRTrail{% endblock %}
+{% block scripts %}
+  <link rel="stylesheet" href="{% static 'catalog/label.css' %}">
+{% endblock %}
+{% block content %}
+  <h1 class="print-controls">Этикетка {% if kind == 'item' %}предмета{% else %}места{% endif %}</h1>
+  {% url 'label_png' kind=kind number=record.number as image_url %}
+  <figure class="qr-label">
+    <img src="{{ image_url }}" alt="QR-код {{ record.number }}">
+    <figcaption>{{ record.name }} · <span class="public-number">{{ record.number }}</span></figcaption>
+  </figure>
+  <nav class="print-controls" aria-label="Действия с этикеткой">
+    <button type="button" onclick="window.print()">Печать</button>
+    <a class="button secondary" href="{{ image_url }}" download="{{ kind }}-{{ record.number }}.png">Скачать PNG</a>
+    {% if kind == 'item' %}
+      <a href="{% url 'catalog_instance' number=record.number %}">К карточке</a>
+    {% else %}
+      <a href="{% url 'catalog_place' number=record.number %}">К месту</a>
+    {% endif %}
+  </nav>
+{% endblock %}

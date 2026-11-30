@@ -6,10 +6,12 @@ from catalog.models import Instance, Place
 
 class MovementOperation(models.Model):
     class Action(models.TextChoices):
+        INITIAL_PLACEMENT = "initial_place", "Первичное размещение"
         TAKE = "take", "Выдача"
         RETURN = "return", "Возврат"
 
     class Outcome(models.TextChoices):
+        PLACED = "placed", "Предмет размещён"
         TAKEN = "taken", "Предмет выдан"
         ALREADY_HELD = "already_held", "Предмет уже выдан"
         RETURNED = "returned", "Предмет возвращён"

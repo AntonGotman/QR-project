@@ -68,7 +68,7 @@ def return_instance(*, actor_id, number, key, place_number, session):
         return previous
 
     scan = get_return(session, number, key)
-    instance = lock_instance(scan["instance_id"], number, error=START_RETURN)
+    instance = lock_instance(number, instance_id=scan["instance_id"], error=START_RETURN)
     check_holder(instance, actor.pk, scan)
     if not scan["item_scanned"]:
         raise MovementConflict(SCAN_ITEM)

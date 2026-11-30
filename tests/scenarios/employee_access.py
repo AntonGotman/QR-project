@@ -25,13 +25,13 @@ def login(page, url, username, password):
     expect(page.get_by_role("heading", name="Мой доступ")).to_be_visible()
 
 
-def verification_link(mail_url, public_url):
+def verification_link(mail_url, public_url, email=EMAIL):
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         with urlopen(f"{mail_url}/api/v1/messages", timeout=3) as response:
             messages = json.load(response)["messages"]
         for message in messages:
-            if not any(recipient["Address"] == EMAIL for recipient in message["To"]):
+            if not any(recipient["Address"] == email for recipient in message["To"]):
                 continue
             with urlopen(f"{mail_url}/api/v1/message/{message['ID']}", timeout=3) as response:
                 body = json.load(response)["Text"]

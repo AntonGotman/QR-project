@@ -2,6 +2,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 
 from accounts.access import TAKE_INSTANCE
+from catalog.models import Instance
 
 from .commands import MovementConflict, lock_employee, lock_instance, previous_outcome, record_movement
 from .models import MovementOperation
@@ -22,7 +23,9 @@ def take_instance(*, actor_id, number, key, scan):
     if not scan or scan["key"] != str(key):
         raise MovementConflict(SCAN_REQUIRED)
 
-    instance = lock_instance(scan["instance_id"], number, error=SCAN_REQUIRED)
+    instance = lock_instance(number, instance_id=scan["instance_id"], error=SCAN_REQUIRED)
+    if instance.position == Instance.Position.AWAITING_PLACEMENT:
+        raise MovementConflict("Предмет ожидает первичного размещения.")
     outcome = MovementOperation.Outcome.ALREADY_HELD
     if instance.is_available:
         if instance.position_version != scan.get("position_version", 0):
