@@ -91,6 +91,44 @@ docker compose -p qrtrail-t07 exec -T web python app/manage.py test accounts cat
 
 [Методика T07](acceptance.md#t07)
 
+## Независимые установки и T11
+
+Локальный стенд T11 использует loopback-адреса и два экземпляра Mailpit. Один образ Django запускается в двух проектах Compose. Для каждой установки создаются отдельные сеть, том MySQL, схема, пользователь и секреты.
+
+```sh
+image="qrtrail-t11:$(git rev-parse --short HEAD)"
+docker build --target web -t "$image" -f ops/deploy/Dockerfile .
+settings="$(mktemp -d)/installations"
+python ops/deploy/prepare_t11.py "$settings" --image "$image"
+
+docker compose -f ops/deploy/compose.installation.yaml --env-file "$settings/a.env" -p qrtrail-t11-a up -d --wait
+docker compose -f ops/deploy/compose.installation.yaml --env-file "$settings/b.env" -p qrtrail-t11-b up -d --wait
+```
+
+Файлы создаются вне рабочей копии с правами `0600`. Для перезапуска укажите те же файлы и имена проектов. MySQL создаёт схему и пользователя при первом запуске с пустым томом. Переменные, уже экспортированные в оболочке, имеют приоритет над `--env-file`. Для независимых параметров используйте чистую оболочку.
+
+| Установка | Приложение | QR | MySQL | Mailpit |
+| --- | --- | --- | --- | --- |
+| А | `http://localhost:8070` | `https://qrtrail-a.example` | `qrtrail_a`, `qrtrail_a_app`, `qrtrail-t11-a_mysql-data` | `http://127.0.0.1:8072` |
+| Б | `http://127.0.0.1:8071` | `https://qrtrail-b.example` | `qrtrail_b`, `qrtrail_b_app`, `qrtrail-t11-b_mysql-data` | `http://127.0.0.1:8073` |
+
+Укажите `--base-port` при подготовке файлов, если четыре локальных порта заняты. Для рабочих установок закрепите отдельные постоянные HTTPS-адреса приложения и QR, настройте рабочую доставку и сохраните секреты в хранилище установки. [Схема поставки](architecture.md#чистый-запуск-обновление-и-восстановление)
+
+Сценарий запускается на двух пустых каталогах. Он создаёт администраторов и сотрудников, подтверждает почту в Mailpit, выдаёт по одному предмету и проверяет три границы. В «Моих предметах» останутся выданные экземпляры. Для повторного прогона задайте новые имена проектов при запуске и передайте их через `--a-project` и `--b-project`.
+
+```sh
+python tests/scenarios/installation_isolation.py "$settings" --chromium /usr/bin/chromium
+```
+
+Остановка сохраняет оба тома.
+
+```sh
+docker compose -f ops/deploy/compose.installation.yaml --env-file "$settings/a.env" -p qrtrail-t11-a down
+docker compose -f ops/deploy/compose.installation.yaml --env-file "$settings/b.env" -p qrtrail-t11-b down
+```
+
+[Методика T11](acceptance.md#t11)
+
 ## Проверки
 
 ```sh
