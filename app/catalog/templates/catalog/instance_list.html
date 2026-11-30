@@ -5,6 +5,8 @@
         <a href="{% url instance_route|default:'instance_card' number=instance.number %}">{{ instance.name }} · {{ instance.number }}</a>
         {% if instance.is_lost %}
           {% include "catalog/loss_badge.html" %}
+        {% elif instance.position == 'under_inspection' %}
+          · <span>{{ instance.get_position_display }}</span>
         {% elif with_holder_actions %}
           <form class="inline-action" method="post" action="{% url 'start_return' number=instance.number %}">
             {% csrf_token %}

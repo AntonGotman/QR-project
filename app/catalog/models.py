@@ -5,11 +5,21 @@ from django.db import models
 from .labels import NUMBER_LENGTH, PUBLIC_NUMBER
 
 validate_public_number = RegexValidator(rf"\A{PUBLIC_NUMBER}\Z")
+INSPECTION_DESK_NAME = "Стол администратора"
 
 
 class Place(models.Model):
     number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
+    inspection_desk = models.BooleanField(null=True, unique=True, editable=False)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(inspection_desk__isnull=True) | models.Q(inspection_desk=True),
+                name="inspection_desk_marker",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.name} · {self.number}"
@@ -20,6 +30,7 @@ class Instance(models.Model):
         AWAITING_PLACEMENT = "awaiting_place", "Ожидает первичного размещения"
         AT_PLACE = "at_place", "На месте"
         WITH_HOLDER = "with_holder", "У держателя"
+        UNDER_INSPECTION = "under_inspection", "Проверяется"
 
     number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
@@ -37,8 +48,9 @@ class Instance(models.Model):
                     models.Q(position="awaiting_place", place__isnull=True, holder__isnull=True)
                     | models.Q(position="at_place", place__isnull=False, holder__isnull=True)
                     | models.Q(position="with_holder", place__isnull=True, holder__isnull=False)
+                    | models.Q(position="under_inspection", place__isnull=False, holder__isnull=True)
                 ),
-                name="instance_position_matches_location",
+                name="instance_position_matches_place_and_holder",
             ),
             models.CheckConstraint(
                 condition=models.Q(is_lost=False) | models.Q(position="with_holder"),

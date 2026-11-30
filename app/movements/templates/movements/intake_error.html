@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Приём на стол · QRTrail{% endblock %}
+{% block content %}
+  <h1>Приём на стол</h1>
+  <p class="notice" role="alert">{{ error }}</p>
+  {% if register_desk %}
+    <a href="{% url 'register_inspection_desk' %}">Зарегистрировать стол администратора</a>
+  {% else %}
+    <a href="{% url 'intake_scan' %}">Сканировать предмет для приёма</a>
+  {% endif %}
+{% endblock %}

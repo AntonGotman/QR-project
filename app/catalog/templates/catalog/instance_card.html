@@ -5,6 +5,10 @@
   <dl class="details">
     <dt>Полный номер</dt>
     <dd class="public-number">{{ instance.number }}</dd>
+    {% if instance.position == 'under_inspection' %}
+      <dt>Положение</dt>
+      <dd>{{ instance.get_position_display }}</dd>
+    {% endif %}
     {% if instance.place %}
       <dt>Место</dt>
       <dd><a href="{% url place_route number=instance.place.number %}">{{ instance.place.name }}</a></dd>
@@ -53,6 +57,14 @@
               · <a href="{% url place_route number=event.operation.to_place.number %}">{{ event.operation.to_place.name }}</a>
             {% elif event.from_place %}
               · <a href="{% url place_route number=event.from_place.number %}">{{ event.from_place.name }}</a>
+            {% endif %}
+            {% if event.operation.reason %}
+              <dl>
+                <dt>Прежний держатель</dt>
+                <dd>{{ event.previous_holder.get_username|default:"Без держателя" }}</dd>
+                <dt>Причина</dt>
+                <dd>{{ event.operation.reason }}</dd>
+              </dl>
             {% endif %}
           </li>
         {% endfor %}

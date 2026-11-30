@@ -10,6 +10,7 @@ class MovementOperation(models.Model):
         TAKE = "take", "Выдача"
         RETURN = "return", "Возврат"
         REPORT_LOSS = "report_loss", "Сообщение об утере"
+        INTAKE = "intake", "Приём на стол"
 
     class Outcome(models.TextChoices):
         PLACED = "placed", "Предмет размещён"
@@ -17,6 +18,7 @@ class MovementOperation(models.Model):
         ALREADY_HELD = "already_held", "Предмет уже выдан"
         RETURNED = "returned", "Предмет возвращён"
         LOSS_REPORTED = "loss_reported", "Утеря отмечена"
+        ACCEPTED = "accepted", "Предмет принят на стол"
 
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     key = models.UUIDField()
@@ -24,6 +26,7 @@ class MovementOperation(models.Model):
     instance = models.ForeignKey(Instance, on_delete=models.PROTECT)
     to_place = models.ForeignKey(Place, null=True, on_delete=models.PROTECT)
     outcome = models.CharField(max_length=16, choices=Outcome.choices)
+    reason = models.CharField(max_length=240, blank=True, default="")
 
     class Meta:
         constraints = [
@@ -36,6 +39,9 @@ class MovementEvent(models.Model):
         MovementOperation, on_delete=models.PROTECT, related_name="event"
     )
     from_place = models.ForeignKey(Place, null=True, on_delete=models.PROTECT)
+    previous_holder = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="+",
+    )
     occurred_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

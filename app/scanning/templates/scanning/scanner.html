@@ -10,8 +10,8 @@
     <h1>{{ scan_title|default:"Сканировать предмет" }}</h1>
     {% if return_instance %}
       <p>{{ return_instance.name }} · {{ return_instance.number }}</p>
-      <p>{{ scan_help }}</p>
     {% endif %}
+    {% if scan_help %}<p>{{ scan_help }}</p>{% endif %}
     <div class="scanner-entry-actions">
       <button type="button" id="start-camera" aria-haspopup="dialog" aria-controls="camera-dialog" disabled>
         Включить камеру

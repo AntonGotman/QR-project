@@ -1,7 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 
-from accounts.access import VIEW_INSTANCE
+from accounts.access import VIEW_INSTANCE, approved_for
+from accounts.models import AccessProfile
 from catalog.models import Instance
 
 from .models import MovementEvent, MovementOperation
@@ -19,16 +20,25 @@ def lock_employee(actor_id):
     return employee
 
 
-def previous_outcome(employee, key, action, number, place_number=None):
+def lock_administrator(actor_id):
+    administrator = get_user_model().objects.select_for_update().filter(pk=actor_id).first()
+    if administrator is None or not approved_for(administrator, AccessProfile.Role.ADMINISTRATOR):
+        raise PermissionDenied
+    return administrator
+
+
+def previous_outcome(actor, key, action, number, place_number=None, *, reason=""):
     operation = (
         MovementOperation.objects.select_related("instance", "to_place")
-        .filter(actor=employee, key=key).first()
+        .filter(actor=actor, key=key).first()
     )
     if operation is None:
         return None
 
     saved_place_number = operation.to_place.number if operation.to_place else None
-    if (operation.action, operation.instance.number, saved_place_number) != (action, number, place_number):
+    if (operation.action, operation.instance.number, saved_place_number, operation.reason) != (
+        action, number, place_number, reason,
+    ):
         raise MovementConflict("Этот ключ операции уже использован с другими параметрами.")
     return operation.outcome
 
@@ -43,23 +53,31 @@ def lock_instance(number, *, error, instance_id=None):
     return instance
 
 
-def record_movement(*, actor, key, action, instance, outcome, place=None, holder=None):
+def record_movement(*, actor, key, action, instance, outcome, place=None, holder=None, reason=""):
     # The caller already holds the instance lock inside its transaction.
     operation = MovementOperation.objects.create(
-        actor=actor, key=key, action=action, instance=instance, outcome=outcome, to_place=place,
+        actor=actor, key=key, action=action, instance=instance, outcome=outcome, to_place=place, reason=reason,
     )
     from_place_id = instance.place_id
+    previous_holder_id = None
     if action == MovementOperation.Action.REPORT_LOSS:
         instance.is_lost = True
         instance.save(update_fields=["is_lost"])
     elif place is not None or holder is not None:
+        if action == MovementOperation.Action.INTAKE:
+            previous_holder_id = instance.holder_id
+            instance.position = Instance.Position.UNDER_INSPECTION
+            instance.is_lost = False
+        else:
+            instance.position = Instance.Position.WITH_HOLDER if holder else Instance.Position.AT_PLACE
         instance.place = place
         instance.holder = holder
-        instance.position = Instance.Position.WITH_HOLDER if holder else Instance.Position.AT_PLACE
         instance.position_version += 1
-        instance.save(update_fields=["place", "holder", "position", "position_version"])
+        instance.save(update_fields=["place", "holder", "position", "position_version", "is_lost"])
     else:
         return operation.outcome
 
-    MovementEvent.objects.create(operation=operation, from_place_id=from_place_id)
+    MovementEvent.objects.create(
+        operation=operation, from_place_id=from_place_id, previous_holder_id=previous_holder_id,
+    )
     return operation.outcome

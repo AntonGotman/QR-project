@@ -17,6 +17,13 @@ class InstanceForm(forms.ModelForm):
         model = Instance
 
 
+class InspectionDeskForm(PlaceForm):
+    class Meta(PlaceForm.Meta):
+        fields = ("number",)
+
+
 class InitialPlacementForm(forms.Form):
-    place = forms.ModelChoiceField(queryset=Place.objects.order_by("name", "number"), label="Место")
+    place = forms.ModelChoiceField(
+        queryset=Place.objects.filter(inspection_desk__isnull=True).order_by("name", "number"), label="Место",
+    )
     key = forms.UUIDField(widget=forms.HiddenInput)

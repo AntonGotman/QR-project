@@ -82,7 +82,7 @@ dd { margin: 0 0 .75rem; }
 
 .stack { max-width: 24rem; }
 .stack label { display: block; }
-.stack input:not([type=hidden]), .stack select {
+.stack input:not([type=hidden]), .stack select, .stack textarea {
   box-sizing: border-box;
   width: 100%;
   padding: .55rem .65rem;
