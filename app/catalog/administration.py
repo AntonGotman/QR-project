@@ -11,9 +11,9 @@ from accounts.access import administrator_required
 from movements.commands import MovementConflict
 from movements.placement import place_instance_for_first_time
 
-from .forms import InitialPlacementForm, InstanceForm, PlaceForm
+from .forms import InitialPlacementForm, InspectionDeskForm, InstanceForm, PlaceForm
 from .labels import ITEM, PLACE, PUBLIC_NUMBER, label_value
-from .models import Instance, Place
+from .models import INSPECTION_DESK_NAME, Instance, Place
 from .views import render_instance_card, render_place_register
 
 LABEL_MODELS = {ITEM: Instance, PLACE: Place}
@@ -34,6 +34,7 @@ def catalog(request):
             instances = instances.none()
     return render(request, "catalog/catalog.html", {
         "places": places, "instances": instances, "number": number,
+        "desk_registered": Place.objects.filter(inspection_desk=True).exists(),
     })
 
 
@@ -49,8 +50,26 @@ def create_instance(request):
     return create_record(request, InstanceForm, "Новый предмет", "catalog_instance")
 
 
-def create_record(request, form_class, title, detail_route):
-    form = form_class(request.POST if request.method == "POST" else None)
+@administrator_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def register_inspection_desk(request):
+    desk = Place.objects.filter(inspection_desk=True).first()
+    if desk is not None:
+        return redirect("catalog_place", number=desk.number)
+    try:
+        return create_record(
+            request, InspectionDeskForm, INSPECTION_DESK_NAME, "catalog_place",
+            draft=Place(name=INSPECTION_DESK_NAME, inspection_desk=True),
+        )
+    except IntegrityError:
+        desk = Place.objects.filter(inspection_desk=True).first()
+        if desk is None:
+            raise
+        return redirect("catalog_place", number=desk.number)
+
+
+def create_record(request, form_class, title, detail_route, *, draft=None):
+    form = form_class(request.POST if request.method == "POST" else None, instance=draft)
     if request.method == "POST" and form.is_valid():
         record = form.save(commit=False)
         if isinstance(record, Instance):

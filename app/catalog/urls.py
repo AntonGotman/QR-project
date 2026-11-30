@@ -8,6 +8,7 @@ urlpatterns = [
     re_path(rf"^places/(?P<number>{PUBLIC_NUMBER})/$", views.place_register, name="place_register"),
     path("catalog/", administration.catalog, name="catalog"),
     path("catalog/places/new/", administration.create_place, name="create_place"),
+    path("catalog/inspection-desk/new/", administration.register_inspection_desk, name="register_inspection_desk"),
     path("catalog/items/new/", administration.create_instance, name="create_instance"),
     re_path(rf"^catalog/places/(?P<number>{PUBLIC_NUMBER})/$", administration.catalog_place, name="catalog_place"),
     re_path(rf"^catalog/items/(?P<number>{PUBLIC_NUMBER})/$", administration.catalog_instance, name="catalog_instance"),

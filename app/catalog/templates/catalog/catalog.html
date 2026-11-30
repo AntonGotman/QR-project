@@ -2,6 +2,7 @@
 {% block title %}Каталог · QRTrail{% endblock %}
 {% block content %}
   <h1>Каталог</h1>
+  <p><a class="button" href="{% url 'intake_scan' %}">Приём на стол</a></p>
   <form class="stack" method="get">
     <p><label for="catalog-number">Полный номер</label>
       <input id="catalog-number" name="number" inputmode="numeric" maxlength="8" value="{{ number }}"></p>
@@ -11,6 +12,9 @@
   <section aria-labelledby="catalog-places">
     <h2 id="catalog-places">Места</h2>
     <a class="button" href="{% url 'create_place' %}">Новое место</a>
+    {% if not desk_registered and not number %}
+      <a class="button secondary" href="{% url 'register_inspection_desk' %}">Зарегистрировать стол администратора</a>
+    {% endif %}
     {% if places %}
       <ul>
         {% for place in places %}

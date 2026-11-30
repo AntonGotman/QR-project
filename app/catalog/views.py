@@ -18,7 +18,7 @@ def render_instance_card(request, number, *, error=None, status=200, administrat
     instance = get_object_or_404(Instance.objects.select_related("place", "holder"), number=number)
     may_take = instance.is_available and can_take_instance(request.user)
     history = MovementEvent.objects.filter(operation__instance=instance).select_related(
-        "operation__actor", "from_place", "operation__to_place"
+        "operation__actor", "from_place", "operation__to_place", "previous_holder",
     )
     return render(
         request, "catalog/instance_card.html",

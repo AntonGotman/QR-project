@@ -59,6 +59,8 @@ def accept_place_label(scan, label):
     place = Place.objects.filter(number=label.number).first()
     if place is None:
         raise InvalidLabel("Место с таким номером не найдено. Проверьте метку места.")
+    if place.inspection_desk:
+        raise InvalidLabel("Стол администратора предназначен для приёма на проверку.")
     return {**scan, "place_id": place.pk, "place_number": place.number}
 
 
@@ -80,7 +82,9 @@ def return_instance(*, actor_id, number, key, place_number, session):
     if scan["place_number"] != place_number:
         raise MovementConflict("Место подтверждения не совпадает с отсканированной меткой.")
 
-    place = Place.objects.select_for_update().filter(pk=scan["place_id"], number=place_number).first()
+    place = Place.objects.select_for_update().filter(
+        pk=scan["place_id"], number=place_number, inspection_desk__isnull=True,
+    ).first()
     if place is None:
         raise MovementConflict("Место возврата недоступно. Начните возврат заново.")
 
