@@ -127,8 +127,6 @@ def prepare_installation(browser, installation, labels, employee_password):
     administrator.get_by_label("Место").select_option(label=f"{installation.place_name} · {NUMBER}")
     administrator.get_by_role("button", name="Разместить", exact=True).click()
     download_label(administrator, "Этикетка предмета", installation.label(labels, "item"))
-    administrator.close()
-
     employee.goto(f"{installation.url}/scanner/")
     choose_file(employee, installation.label(labels, "item"))
     expect(employee).to_have_url(f"{installation.url}/items/{NUMBER}/")
@@ -138,7 +136,7 @@ def prepare_installation(browser, installation, labels, employee_password):
     employee.get_by_role("button", name="Взять", exact=True).click()
     expect(employee.get_by_text("Предмет у вас.", exact=True)).to_be_visible()
     expect(employee.locator("dl").get_by_text(installation.employee, exact=True)).to_be_visible()
-    return employee
+    return administrator, employee
 
 
 def check_foreign_login_and_session(browser, a, b, employee_a, password_a):
@@ -221,8 +219,10 @@ def check_mysql_access(a, b):
 def check_t11(browser, a, b, labels):
     check_topology(a, b)
     password_a = secrets.token_urlsafe(27)
-    employee_a = prepare_installation(browser, a, labels, password_a)
-    employee_b = prepare_installation(browser, b, labels, secrets.token_urlsafe(27))
+    administrator_a, employee_a = prepare_installation(browser, a, labels, password_a)
+    administrator_b, employee_b = prepare_installation(browser, b, labels, secrets.token_urlsafe(27))
+    administrator_a.close()
+    administrator_b.close()
     assert a.label(labels, "place").read_bytes() != b.label(labels, "place").read_bytes()
     before_a = checked_catalog_rows(a.compose)
     before_b = checked_catalog_rows(b.compose)
