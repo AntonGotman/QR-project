@@ -25,7 +25,14 @@ docker compose -f ops/deploy/compose.installation.yaml --env-file "$next_env" -p
 
 На контрольной копии и после обновления проверьте вход, исходный QR, полные номера, положение и историю. Откройте ведомость места и личный список сотрудника. Запишите итог и версию образа.
 
-Если на копии подтверждена совместимость прежней версии со схемой после обновления, верните прежний образ с тем же именем проекта и томом, затем повторите контроль. Если схема несовместима, восстановите копию до обновления в новом проекте с прежним образом и QR-идентификатором. Согласуйте потерю записей, созданных после копии, до переключения рабочего адреса. Время остановки, целевое время восстановления и предел допустимой потери данных определяет оператор пилота. [Схема восстановления](architecture.md#чистый-запуск-обновление-и-восстановление)
+Если на копии подтверждена совместимость прежней версии со схемой после обновления, верните сохранённый файл `previous_env` с прежним `QRTRAIL_IMAGE`. Используйте то же имя проекта и том MySQL.
+
+```sh
+docker compose -f ops/deploy/compose.installation.yaml --env-file "$previous_env" -p "$project" config -q
+docker compose -f ops/deploy/compose.installation.yaml --env-file "$previous_env" -p "$project" up -d --wait
+```
+
+Сверьте версию запущенного образа и том, повторите вход, чтение QR и проверку учёта. Если схема несовместима или совместимость ещё предстоит проверить, восстановите копию до обновления в новом проекте с прежним образом и QR-идентификатором. Согласуйте судьбу записей, созданных после копии, до переключения рабочего адреса. Время остановки, целевое время восстановления и предел допустимой потери данных определяет оператор пилота. [Восстановление в новый том](#резервная-копия-и-восстановление-t12)
 
 ## Запуск чистого демонстрационного стенда
 
@@ -65,6 +72,30 @@ py .\ops\deploy\qrtrail_phone.py
 py .\ops\deploy\qrtrail_phone.py --stop
 ```
 
+### Запуск кандидата RC1 в отдельном проекте
+
+Откройте PowerShell в папке, где можно создать новый каталог `QRTrail-RC1`. При запущенном Docker Desktop выполните команды. Временная копия скрипта задаёт отдельное имя проекта Compose, чтобы тест получил свой том MySQL.
+
+```powershell
+git clone --branch QRTrail https://github.com/AntonGotman/QR-project.git QRTrail-RC1
+if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать репозиторий' }
+Set-Location -LiteralPath '.\QRTrail-RC1'
+git switch --detach 8db962533904441879d6181faf816eef90cb296d
+if ($LASTEXITCODE -ne 0) { throw 'Не удалось открыть RC1' }
+$launcher = Join-Path $env:TEMP 'qrtrail-rc1-phone.py'
+(Get-Content -Raw '.\ops\deploy\qrtrail_phone.py').Replace('"-p", "qrtrail-phone"', '"-p", "qrtrail-phone-rc1"') |
+    Set-Content -LiteralPath $launcher -Encoding UTF8
+py $launcher
+```
+
+Откройте адрес из строки «Открой на телефоне». Войдите как `demo-employee` с паролем из терминала. Для остановки из папки `QRTrail-RC1` выполните `py "$env:TEMP\qrtrail-rc1-phone.py" --stop`. [Чек-лист](testing/rc1-phone-check.md) · [Четыре этикетки](testing/rc1-labels.pdf)
+
+Для проверки маршрута администратора создайте тестового администратора в запущенном стенде. Команда запрашивает пароль дважды.
+
+```powershell
+docker compose -p qrtrail-phone-rc1 --env-file .git\qrtrail-phone\settings.env -f compose.yaml -f .git\qrtrail-phone\compose.yaml exec web python app/manage.py bootstrap_admin --username demo-admin --email demo-admin@example.test
+```
+
 ## Первый администратор и T06
 
 На отдельном стенде создайте первого администратора. Для чистого прогона используйте новое имя проекта. Команда интерактивно запрашивает пароль. Для автоматизации передайте `QRTRAIL_FIRST_ADMIN_PASSWORD` в окружение команды. Повтор с тем же логином и адресом сохраняет созданного администратора.
@@ -81,7 +112,7 @@ docker compose -p qrtrail-t06 exec -T web python app/manage.py seed_demo
 python tests/scenarios/employee_access.py --with-e1 --chromium /usr/bin/chromium
 ```
 
-Параметры `QRTRAIL_HTTP_PORT` и `QRTRAIL_MAIL_PORT` меняют порты. При смене порта Django задайте соответствующий `QRTRAIL_PUBLIC_ORIGIN`. Для реальной доставки нужны HTTPS-адрес установки, отдельный `DJANGO_SECRET_KEY`, параметры SMTP `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` или `EMAIL_USE_SSL` и `DEFAULT_FROM_EMAIL`. [Настройки](../app/config/settings.py)
+Параметры `QRTRAIL_HTTP_PORT` и `QRTRAIL_MAIL_PORT` меняют порты. При смене порта Django задайте соответствующий `QRTRAIL_PUBLIC_ORIGIN`. Для реальной доставки задайте HTTPS-адрес установки и отдельный `DJANGO_SECRET_KEY`. Передайте параметры согласованного провайдера в окружение сервиса `web` через дополнение к Compose. Это `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, настройка шифрования `EMAIL_USE_TLS` или `EMAIL_USE_SSL` и `DEFAULT_FROM_EMAIL`. Тестовые Compose-конфигурации используют Mailpit. [Настройки](../app/config/settings.py)
 
 ## Чистый каталог и T07
 

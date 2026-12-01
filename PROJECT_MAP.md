@@ -26,6 +26,7 @@ docs/
   data-model.md                 словарь фактических данных
   acceptance.md                 методика T01–T13 и форма протокола
   operations.md                 команды запуска и проверок
+  user-guide.md                 маршруты сотрудника и администратора
   testing/                      протоколы прогонов
   documents.md                  реестр документов и нормативных источников
   sources/
@@ -53,7 +54,7 @@ docs/
 | Развернуть стенд, начать с пустой БД и обновить каталог | [R11 и схема поставки](docs/architecture.md#чистый-запуск-обновление-и-восстановление) | [Compose](compose.yaml), [настройки](app/config/settings.py), миграции [доступа](app/accounts/migrations/), [каталога](app/catalog/migrations/) и [движений](app/movements/migrations/), [обновление в прежней папке](docs/operations.md#обновление-в-прежней-папке), [HTTPS для телефона](ops/deploy/qrtrail_phone.py) | [T06, T07](docs/acceptance.md#t06) |
 | Поднять А и Б из одного образа и проверить границы установок | [R02](docs/requirements.md#r02), [R11](docs/requirements.md#r11) | [Два проекта Compose](ops/deploy/compose.installation.yaml), [настройки А и Б](ops/deploy/prepare_t11.py), [инструкция оператора](docs/operations.md#независимые-установки-и-t11). [Проверка QR](app/catalog/labels.py), [шаг возврата](app/movements/return_views.py) | [T11](docs/acceptance.md#t11), [Chromium и MySQL](tests/scenarios/installation_isolation.py) |
 | Скопировать А, восстановить её в новый том и сверить Б | [R11](docs/requirements.md#r11), [R12](docs/requirements.md#r12) | [Копия и восстановление](ops/backup/installation.py), [Compose установки](ops/deploy/compose.installation.yaml), [инструкция оператора](docs/operations.md#резервная-копия-и-восстановление-t12) | [T12](docs/acceptance.md#t12), [Chromium и MySQL](tests/scenarios/installation_recovery.py) |
-| Принять выпуск на устройстве владельца | [План Э4](docs/QRTrail_Development_Plan.md#этапы-и-условия-перехода) | `docs/testing/` | [T13](docs/acceptance.md#t13) |
+| Принять выпуск на устройстве владельца | [План Э4](docs/QRTrail_Development_Plan.md#этапы-и-условия-перехода) | [Руководство по ролям](docs/user-guide.md), [чек-лист телефона](docs/testing/rc1-phone-check.md), [лист этикеток](docs/testing/rc1-labels.pdf) | [T02](docs/acceptance.md#t02), [T13](docs/acceptance.md#t13), [сводка RC1](docs/testing/rc1-acceptance-2026-12-01.md) |
 
 Для возврата T03 подтверждает перемещение, T04 проверяет причины отказа, T05 проверяет повтор после потери ответа. [Транзакция движения](docs/architecture.md#одна-запись-движения)
 
