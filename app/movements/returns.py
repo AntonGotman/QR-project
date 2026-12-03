@@ -8,10 +8,10 @@ from catalog.models import Place
 from .commands import MovementConflict, lock_employee, lock_instance, previous_outcome, record_movement
 from .models import MovementOperation
 
-RETURN_SCAN = "return_scan"
+RETURN_SCAN = "return_scan_v2"
 START_RETURN = "Начните возврат этого предмета из «Моих предметов»."
-SCAN_ITEM = "Сначала отсканируйте метку возвращаемого предмета."
-SCAN_PLACE = "Отсканируйте метку места, куда возвращаете предмет."
+SCAN_ITEM = "Теперь отсканируйте метку возвращаемого предмета."
+SCAN_PLACE = "Сначала отсканируйте метку места, куда возвращаете предмет."
 NOT_HOLDER = "Возврат доступен только текущему держателю предмета."
 STALE_RETURN = "Положение предмета изменилось. Начните возврат заново."
 LOST_RETURN = "Обычный возврат утерянного предмета недоступен."
@@ -75,10 +75,10 @@ def return_instance(*, actor_id, number, key, place_number, session):
     scan = get_return(session, number, key)
     instance = lock_instance(number, instance_id=scan["instance_id"], error=START_RETURN)
     check_holder(instance, actor.pk, scan)
-    if not scan["item_scanned"]:
-        raise MovementConflict(SCAN_ITEM)
     if not scan["place_id"]:
         raise MovementConflict(SCAN_PLACE)
+    if not scan["item_scanned"]:
+        raise MovementConflict(SCAN_ITEM)
     if scan["place_number"] != place_number:
         raise MovementConflict("Место подтверждения не совпадает с отсканированной меткой.")
 

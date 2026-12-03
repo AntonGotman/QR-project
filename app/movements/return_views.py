@@ -43,20 +43,20 @@ def return_scan(request, number, key):
     except MovementConflict as error:
         return return_error(request, error)
 
-    if scan["place_id"]:
+    scan_place = not scan["place_id"]
+    if not scan_place and scan["item_scanned"]:
         place = get_object_or_404(Place, pk=scan["place_id"], number=scan["place_number"])
         return render(
             request, "movements/return_confirm.html",
             {"instance": instance, "place": place, "key": key},
         )
 
-    scan_item = not scan["item_scanned"]
     scan_error = None
     if request.method == "POST":
         try:
             label = scan_label(request)
             request.session[RETURN_SCAN] = (
-                accept_item_label(scan, label) if scan_item else accept_place_label(scan, label)
+                accept_place_label(scan, label) if scan_place else accept_item_label(scan, label)
             )
         except (InvalidLabel, ScanPhotoError) as error:
             scan_error = str(error)
@@ -64,8 +64,8 @@ def return_scan(request, number, key):
             return redirect("return_scan", number=number, key=key)
 
     return render(request, "scanning/scanner.html", {
-        "scan_title": "Сканировать предмет для возврата" if scan_item else "Сканировать место возврата",
-        "scan_help": SCAN_ITEM if scan_item else SCAN_PLACE,
+        "scan_title": "Сканировать место возврата" if scan_place else "Сканировать предмет для возврата",
+        "scan_help": SCAN_PLACE if scan_place else SCAN_ITEM,
         "scan_url": reverse("return_scan", kwargs={"number": number, "key": key}),
         "scan_error": scan_error,
         "return_instance": instance,

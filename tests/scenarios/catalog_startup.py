@@ -132,10 +132,10 @@ def check_t03(employee, url, labels):
     employee.get_by_role("link", name="Мои предметы").click()
     expect(employee.get_by_role("link", name=f"Дрель · {FIRST}")).to_have_count(1)
     employee.get_by_role("button", name=f"Вернуть Дрель {FIRST}").click()
-    expect(employee.get_by_role("heading", name=ITEM_STEP)).to_be_visible()
-    choose_file(employee, labels / "drill-1.png")
     expect(employee.get_by_role("heading", name=PLACE_STEP)).to_be_visible()
     choose_file(employee, labels / "place-2.png")
+    expect(employee.get_by_role("heading", name=ITEM_STEP)).to_be_visible()
+    choose_file(employee, labels / "drill-1.png")
     expect(employee.get_by_text(f"{SECOND_PLACE} · {SECOND}")).to_be_visible()
     employee.get_by_role("button", name=CONFIRM).click()
 

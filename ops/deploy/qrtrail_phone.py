@@ -40,8 +40,6 @@ services:
         python app/manage.py migrate --noinput --settings=config.phone
         python app/manage.py seed_demo --settings=config.phone
         exec python app/manage.py runserver 0.0.0.0:8021 --noreload --insecure --settings=config.phone
-  mail:
-    ports: !reset []
   tunnel:
     image: cloudflare/cloudflared:latest
     command: ["tunnel", "--no-autoupdate", "--protocol", "http2", "--url", "http://web:8021"]
@@ -76,6 +74,8 @@ def main():
 
     CONFIG.write_text(OVERRIDE, encoding="utf-8")
     env = {key: value for key, value in os.environ.items() if key not in (*KEYS, "QR_PHONE_HOST")}
+    mail_port = env.get("QRTRAIL_MAIL_PORT") or "8035"
+    env["QRTRAIL_MAIL_PORT"] = mail_port
     command = [
         "docker", "compose", "-p", "qrtrail-phone", "--env-file", str(CREDENTIALS),
         "-f", str(ROOT / "compose.yaml"), "-f", str(CONFIG),
@@ -113,6 +113,7 @@ def main():
         print(f"Открой на телефоне: {origin}/login/")
         print("Логин: demo-employee")
         print("Пароль: " + settings["QR_PHONE_PASSWORD"])
+        print(f"Тестовая почта на этом ПК: http://127.0.0.1:{mail_port}")
     except subprocess.CalledProcessError as error:
         if error.output:
             print(error.output)

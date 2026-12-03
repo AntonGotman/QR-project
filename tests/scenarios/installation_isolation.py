@@ -157,20 +157,20 @@ def check_foreign_login_and_session(browser, a, b, employee_a, password_a):
     print("T11: B refused A credentials and redirected a request carrying A’s valid session to login.")
 
 
-def start_return(employee, installation, labels):
+def start_return(employee, installation):
     employee.get_by_role("link", name="Мои предметы").click()
     employee.get_by_role("button", name=f"Вернуть {installation.item_name} {NUMBER}").click()
-    expect(employee.get_by_role("heading", name=ITEM_STEP)).to_be_visible()
-    choose_file(employee, installation.label(labels, "item"))
     expect(employee.get_by_role("heading", name=PLACE_STEP)).to_be_visible()
 
 
 def check_place_labels(a, b, employee_a, employee_b, labels):
-    start_return(employee_b, b, labels)
+    start_return(employee_b, b)
     choose_file(employee_b, b.label(labels, "place"))
+    expect(employee_b.get_by_role("heading", name=ITEM_STEP)).to_be_visible()
+    choose_file(employee_b, b.label(labels, "item"))
     expect(employee_b.get_by_role("button", name=CONFIRM)).to_be_visible()
 
-    start_return(employee_a, a, labels)
+    start_return(employee_a, a)
     confirm_url = employee_a.url + "confirm/"
     choose_file(employee_a, b.label(labels, "place"))
     expect(employee_a.get_by_role("alert")).to_contain_text("Метка другой установки")
@@ -178,6 +178,8 @@ def check_place_labels(a, b, employee_a, employee_b, labels):
     expect(employee_a.get_by_role("button", name=CONFIRM)).to_have_count(0)
     assert post_from_browser(employee_a, confirm_url, {"place": NUMBER}).status == 409
     choose_file(employee_a, a.label(labels, "place"))
+    expect(employee_a.get_by_role("heading", name=ITEM_STEP)).to_be_visible()
+    choose_file(employee_a, a.label(labels, "item"))
     expect(employee_a.get_by_role("button", name=CONFIRM)).to_be_visible()
     print("T11: A refused B’s place QR with the same number; each own place QR opened confirmation.")
 

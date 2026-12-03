@@ -51,20 +51,20 @@ def check_return(browser, url, labels, other_username, other_password):
     expect(page.get_by_role("button", name=CONFIRM)).to_have_count(0)
     page.get_by_role("link", name="Мои предметы").click()
     page.get_by_role("button", name=f"Вернуть Дрель {FIRST}").click()
-    expect(page.get_by_role("heading", name=ITEM_STEP)).to_be_visible()
+    expect(page.get_by_role("heading", name=PLACE_STEP)).to_be_visible()
     expect(page.get_by_text(f"Дрель · {FIRST}")).to_be_visible()
     confirmation_url = page.url + "confirm/"
 
-    reject_direct_confirmation(page, confirmation_url, SECOND, "Сначала отсканируйте метку")
+    reject_direct_confirmation(page, confirmation_url, SECOND, "Сначала отсканируйте метку места")
+    reject_label(page, labels / "drill-1.png", "Это метка предмета.", PLACE_STEP)
+    reject_label(page, labels / "foreign-place-2.png", "Метка другой установки.", PLACE_STEP)
+
+    choose_file(page, labels / "place-2.png")
+    expect(page.get_by_role("heading", name=ITEM_STEP)).to_be_visible()
+    reject_direct_confirmation(page, confirmation_url, SECOND, "Теперь отсканируйте метку возвращаемого предмета")
     reject_label(page, labels / "place-2.png", "Это метка места.", ITEM_STEP)
     reject_label(page, labels / "drill-2.png", "Это другой предмет.", ITEM_STEP)
     reject_label(page, labels / "foreign-drill-1.png", "Метка другой установки.", ITEM_STEP)
-
-    choose_file(page, labels / "drill-1.png")
-    expect(page.get_by_role("heading", name=PLACE_STEP)).to_be_visible()
-    reject_direct_confirmation(page, confirmation_url, SECOND, "Отсканируйте метку места")
-    reject_label(page, labels / "drill-1.png", "Это метка предмета.", PLACE_STEP)
-    reject_label(page, labels / "foreign-place-2.png", "Метка другой установки.", PLACE_STEP)
 
     other.get_by_role("link", name="Мои предметы").click()
     expect(other.get_by_text("У вас пока нет предметов.")).to_be_visible()
@@ -79,7 +79,7 @@ def check_return(browser, url, labels, other_username, other_password):
     check.close()
     print("T04: both missing scans, wrong item, wrong types, foreign installation on either step, and another employee refused without movement.")
 
-    choose_file(page, labels / "place-2.png")
+    choose_file(page, labels / "drill-1.png")
     expect(page.get_by_role("heading", name=CONFIRM)).to_be_visible()
     expect(page.get_by_text(f"Стеллаж Б · {SECOND}")).to_be_visible()
     reject_direct_confirmation(page, confirmation_url, FIRST, "не совпадает с отсканированной меткой")

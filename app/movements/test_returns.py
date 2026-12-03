@@ -59,8 +59,8 @@ class ReturnDrillTests(TestCase):
 
     def scan_both(self, client):
         scan_url, confirm = self.start(client)
-        self.assertRedirects(self.scan_code(client, scan_url, ITEM, self.first.number), scan_url)
         self.assertRedirects(self.scan_code(client, scan_url, PLACE, self.destination.number), scan_url)
+        self.assertRedirects(self.scan_code(client, scan_url, ITEM, self.first.number), scan_url)
         return confirm
 
     def assert_held_with_one_issue(self):
@@ -103,21 +103,7 @@ class ReturnDrillTests(TestCase):
         scan_url, confirm = self.start(self.client)
         claimed_place = {"place": self.destination.number}
 
-        self.assertContains(self.client.post(confirm, claimed_place), SCAN_ITEM, status_code=409)
-        self.assert_held_with_one_issue()
-        for kind, number, origin, message in (
-            (PLACE, self.first_place.number, None, "Это метка места."),
-            (ITEM, self.second.number, None, "Это другой предмет."),
-            (ITEM, self.first.number, FOREIGN_ORIGIN, "Метка другой установки."),
-        ):
-            with self.subTest(step="item", kind=kind, number=number, origin=origin):
-                reject = self.scan_code(self.client, scan_url, kind, number, origin=origin)
-                self.assertContains(reject, message)
-                self.assertContains(reject, "Сканировать предмет для возврата")
-                self.assertFalse(self.client.session[RETURN_SCAN]["item_scanned"])
-                self.assert_held_with_one_issue()
-
-        self.assertRedirects(self.scan_code(self.client, scan_url, ITEM, self.first.number), scan_url)
+        self.assertContains(self.client.get(scan_url), SCAN_PLACE)
         self.assertContains(self.client.post(confirm, claimed_place), SCAN_PLACE, status_code=409)
         self.assert_held_with_one_issue()
         for kind, number, origin, message in (
@@ -131,6 +117,33 @@ class ReturnDrillTests(TestCase):
                 self.assertContains(reject, "Сканировать место возврата")
                 self.assertIsNone(self.client.session[RETURN_SCAN]["place_id"])
                 self.assert_held_with_one_issue()
+
+        self.assertRedirects(self.scan_code(self.client, scan_url, PLACE, self.destination.number), scan_url)
+        self.assertContains(self.client.post(confirm, claimed_place), SCAN_ITEM, status_code=409)
+        self.assert_held_with_one_issue()
+        for kind, number, origin, message in (
+            (PLACE, self.first_place.number, None, "Это метка места."),
+            (ITEM, self.second.number, None, "Это другой предмет."),
+            (ITEM, self.first.number, FOREIGN_ORIGIN, "Метка другой установки."),
+        ):
+            with self.subTest(step="item", kind=kind, number=number, origin=origin):
+                reject = self.scan_code(self.client, scan_url, kind, number, origin=origin)
+                self.assertContains(reject, message)
+                self.assertContains(reject, "Сканировать предмет для возврата")
+                self.assertFalse(self.client.session[RETURN_SCAN]["item_scanned"])
+                self.assertEqual(self.client.session[RETURN_SCAN]["place_id"], self.destination.pk)
+                self.assert_held_with_one_issue()
+
+    def test_return_started_before_order_change_requires_a_fresh_scan(self):
+        confirm = self.scan_both(self.client)
+        session = self.client.session
+        session["return_scan"] = session.pop(RETURN_SCAN)
+        session.save()
+
+        self.assertContains(
+            self.client.post(confirm, {"place": self.destination.number}), START_RETURN, status_code=409,
+        )
+        self.assert_held_with_one_issue()
 
     def test_another_employee_cannot_start_or_confirm_holders_return(self):
         confirm = self.scan_both(self.client)
@@ -185,7 +198,7 @@ class ReturnDrillTests(TestCase):
 
     def test_server_photo_uses_same_return_step_checks(self):
         scan_url, _ = self.start(self.client)
-        for kind, number in ((ITEM, self.first.number), (PLACE, self.destination.number)):
+        for kind, number in ((PLACE, self.destination.number), (ITEM, self.first.number)):
             content = BytesIO()
             qrcode.make(label_value(kind, number)).save(content, format="PNG")
             photo = SimpleUploadedFile("return.png", content.getvalue(), content_type="image/png")
