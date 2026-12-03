@@ -51,7 +51,7 @@ class T05MovementTests(LiveServerTestCase):
         self.assertRedirects(client.post(self.take_url, {"key": key}), self.card_url)
         start = client.post(reverse("start_return", args=[self.drill.number]))
         self.assertEqual(start.status_code, 302)
-        for kind, number in ((ITEM, self.drill.number), (PLACE, self.destination.number)):
+        for kind, number in ((PLACE, self.destination.number), (ITEM, self.drill.number)):
             response = client.post(start.url, {"code": label_value(kind, number)})
             self.assertRedirects(response, start.url)
         confirmation = client.get(start.url)

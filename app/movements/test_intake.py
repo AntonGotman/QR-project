@@ -159,9 +159,8 @@ class IntakeTests(TestCase):
         self.drill.is_lost = False
         self.drill.save(update_fields=["is_lost"])
         url = self.employee.post(reverse("start_return", args=[self.drill.number])).url
-        scanned_item = self.employee.post(url, {"code": label_value(ITEM, self.drill.number)})
         self.assertContains(
-            self.employee.post(scanned_item.url, {"code": label_value(PLACE, self.desk.number)}),
+            self.employee.post(url, {"code": label_value(PLACE, self.desk.number)}),
             "Стол администратора предназначен для приёма",
         )
         awaiting = Instance.objects.create(
