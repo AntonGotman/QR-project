@@ -1,0 +1,1346 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Интерактивный макет QRTrail">
+  <meta name="theme-color" content="#f5f4fa">
+  <title>Вход · QRTrail</title>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #f5f4fa;
+  --surface: #fff;
+  --ink: #242139;
+  --muted: #6b687d;
+  --line: #e1dfeb;
+  --field-line: #aaa7bb;
+  --indigo: #5548c8;
+  --indigo-dark: #4537ad;
+  --indigo-soft: #eeebfc;
+  --focus: #887ae6;
+  --radius: 14px;
+  font-family: Inter, Roboto, "Segoe UI", Arial, sans-serif;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--bg);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+a { color: var(--indigo); }
+svg { width: 21px; height: 21px; flex: none; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+a, button { -webkit-tap-highlight-color: #674ae326; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(1.625rem, 3vw, 2rem); letter-spacing: -.025em; line-height: 1.25; }
+h2 { font-size: 1.1875rem; letter-spacing: -.025em; line-height: 1.28; }
+.sr-only, .skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; position: absolute; white-space: nowrap; }
+.skip:focus { position: fixed; z-index: 5; inset: 12px auto auto 12px; border-radius: 8px; padding: .65rem 1rem; background: white; }
+.sidebar { width: 240px; position: fixed; top: 0; bottom: 0; left: 0; background: var(--surface); color: var(--ink); border-right: 1px solid var(--line); }
+.sidebar-content, .drawer-content { height: 100%; display: flex; flex-direction: column; padding: 21px 16px 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--indigo); text-decoration: none; font-size: 1.125rem; font-weight: 750; letter-spacing: -.025em; width: fit-content; padding-left: 7px; }
+.brand-mark { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 9px; background: var(--indigo-soft); color: var(--indigo); }
+.brand-mark svg { width: 21px; height: 21px; }
+.nav-list { margin: 27px 0 0; display: grid; gap: 4px; }
+.nav-list a { display: flex; align-items: center; gap: 10px; color: var(--ink); padding: 10px 12px; min-height: 44px; text-decoration: none; border-radius: 8px; font-size: .9375rem; font-weight: 600; }
+.nav-list a svg { color: var(--muted); }
+.nav-list a[aria-current], .nav-list a:hover { background: var(--indigo-soft); color: var(--indigo-dark); }
+.nav-list a[aria-current] svg, .nav-list a:hover svg { color: var(--indigo); }
+.side-account { margin-top: auto; padding: 14px 8px 0; display: flex; align-items: center; column-gap: 11px; border-top: 1px solid var(--line); }
+.side-account strong { display: block; font-size: .875rem; }
+.side-account small { display: block; color: var(--muted); font-size: .8125rem; }
+.avatar { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: var(--indigo-soft); color: var(--indigo); font-weight: 700; font-size: .8125rem; }
+.page { margin-left: 240px; min-width: 0; }
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-inner, .main-inner { max-width: 1216px; margin: 0 auto; padding-inline: clamp(20px, 4vw, 56px); }
+.top-inner { height: 70px; display: flex; align-items: center; gap: 10px; }
+.breadcrumbs { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; color: var(--muted); font-size: .875rem; }
+.breadcrumbs a { color: var(--indigo); text-decoration: none; }
+.breadcrumbs a:hover { text-decoration: underline; }
+.breadcrumbs .divider { color: #7c8093; }
+.top-user { margin-left: auto; display: flex; gap: 10px; align-items: center; flex: none; font-weight: 650; font-size: .875rem; }
+.menu-button, .mobile-brand { display: none !important; }
+.main-inner { padding-top: clamp(20px, 3vw, 32px); padding-bottom: 48px; }
+.primary, .control { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 10px 15px; min-height: 44px; border: 1px solid transparent; border-radius: 10px; text-decoration: none; font-weight: 660; font-size: .9375rem; line-height: 1.3; }
+.primary { background: var(--indigo); color: white; }
+.primary:hover { background: var(--indigo-dark); }
+.control { background: var(--indigo-soft); color: var(--indigo-dark); border-color: var(--line); }
+.control:hover { border-color: #b6afe9; background: #e6e1fb; }
+.link-button { display: inline-block; padding: 10px 8px; margin: 0; border: 0; background: transparent; color: var(--indigo); font-size: .9375rem; font-weight: 680; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+.page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; }
+.page-head p, .empty p { color: var(--muted); }
+.page-head p { margin-top: 12px; }
+.item-row:hover, .location-link:hover { background: var(--indigo-soft); border-color: #b6afe9; }
+.tile { width: 47px; height: 47px; flex: none; color: var(--indigo); background: var(--indigo-soft); border-radius: 12px; display: grid; place-items: center; }
+.tile svg { width: 23px; height: 23px; }
+.page-head { margin-bottom: 24px; }
+.search-panel { background: white; border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(16px, 3vw, 24px); }
+.field-label { font-size: .875rem; font-weight: 700; display: block; margin-bottom: 7px; }
+.search-field { position: relative; min-width: 0; display: flex; align-items: center; }
+.search-field > span { position: absolute; left: 14px; display: flex; pointer-events: none; color: var(--muted); }
+.search-field input { display: block; width: 100%; min-width: 0; padding: 11px 15px 11px 44px; color: var(--ink); background: var(--bg); border: 1px solid var(--field-line); border-radius: 10px; min-height: 46px; font-size: 1rem; }
+.search-field input::placeholder { color: #62667b; }
+.filters { display: grid; grid-template-columns: minmax(155px, .73fr) minmax(220px, 1fr) auto; align-items: end; gap: 12px; margin-top: 16px; }
+.filter-field { min-width: 0; }
+.choice-trigger { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px; padding: 9px 12px; background: var(--bg); color: var(--ink); border: 1px solid var(--field-line); border-radius: 10px; text-align: left; font-weight: 500; }
+.choice-value { min-width: 0; overflow-wrap: anywhere; }
+.choice-chevron { flex: 0 0 9px; width: 9px; height: 9px; border-right: 2px solid var(--indigo); border-bottom: 2px solid var(--indigo); transform: translateY(-2px) rotate(45deg); margin-right: 3px; }
+.choice-trigger[aria-expanded="true"] { border-color: var(--indigo); background: var(--indigo-soft); }
+.choice-trigger[aria-expanded="true"] .choice-chevron { transform: translateY(2px) rotate(225deg); }
+.reset { white-space: nowrap; }
+.results-heading { margin: 25px 0 10px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+.result-count { font-size: .875rem; color: var(--muted); }
+.item-list { margin: 0; padding: 0; display: grid; gap: 9px; list-style: none; }
+.item-row { display: grid; grid-template-columns: minmax(185px, 1.12fr) minmax(115px, .65fr) minmax(160px, .95fr); align-items: center; gap: 12px; min-height: 80px; padding: 12px 17px; border: 1px solid var(--line); background: white; color: var(--ink); border-radius: 12px; text-decoration: none; }
+.item-identity { display: flex; align-items: center; min-width: 0; gap: 12px; }
+.item-identity .tile { width: 43px; height: 43px; border-radius: 8px; background: var(--bg); color: var(--muted); }
+.item-identity > span:last-child { min-width: 0; }
+.item-name { font-weight: 720; line-height: 1.3; display: block; overflow-wrap: anywhere; }
+.serial { display: inline-block; font-family: ui-monospace, Consolas, monospace; font-size: .9375rem; font-variant-numeric: tabular-nums; color: #55586b; letter-spacing: .025em; white-space: nowrap; }
+.serial strong {
+  display: inline-block;
+  margin-left: .13em;
+  padding: 0 .23em;
+  border: 1px solid #c6bdf1;
+  border-radius: 6px;
+  background: var(--indigo-soft);
+  color: var(--indigo-dark);
+  font-size: 1.14em;
+  font-weight: 780;
+  line-height: 1.33;
+}
+.status { width: fit-content; display: inline-flex; align-items: center; gap: 6px; border-radius: 7px; padding: 5px 8px; font-size: .875rem; line-height: 1.35; font-weight: 670; }
+.status svg { width: 15px; height: 15px; }
+.available { background: #e4f5e9; color: #21683d; }
+.issued { background: #fff0d9; color: #754500; }
+.inspecting { background: #eae5fd; color: #433178; }
+.unplaced { background: #e9edf4; color: #384257; }
+.lost { background: #343642; color: white; }
+.position { color: var(--muted); font-size: .875rem; display: inline-flex; align-items: flex-start; gap: 7px; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.position svg { width: 16px; height: 16px; margin-top: 2px; }
+.empty { background: white; border: 1px solid var(--line); border-radius: var(--radius); padding: 32px 18px; text-align: center; }
+.empty .tile { margin: 0 auto 12px; }
+.empty p { margin: 8px auto 17px; max-width: 48ch; }
+.detail-grid { display: grid; grid-template-columns: minmax(0, .99fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+.detail-panel { background: white; border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(17px, 3vw, 25px); }
+.detail-title { display: flex; align-items: flex-start; gap: 13px; }
+.detail-title .serial { font-size: 1.07rem; margin-top: 8px; }
+.detail-title .status { margin-top: 13px; }
+.detail-panel dt { color: var(--muted); font-size: .875rem; margin-top: 15px; }
+.detail-panel dd { margin: 5px 0 0; font-size: 1rem; }
+.location-link { display: flex; align-items: center; gap: 11px; border: 1px solid var(--line); border-radius: 11px; padding: 13px; text-decoration: none; font-weight: 680; }
+.location-link span { min-width: 0; overflow-wrap: anywhere; }
+.location-link small { display: block; font-weight: 450; color: var(--muted); }
+.history { list-style: none; padding: 0; margin: 12px 0 0; }
+.history li { border-top: 1px solid var(--line); padding-block: 13px; }
+.history li strong { display: block; }
+.history time, .history small { color: var(--muted); font-size: .875rem; }
+.back-links { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.place-intro { margin-bottom: 18px; }
+.place-heading { display: flex; align-items: center; gap: 13px; }
+.place-heading .tile { width: 52px; height: 52px; }
+.place-heading h1 { overflow-wrap: anywhere; }
+.place-intro .serial { margin-top: 9px; }
+.drawer::backdrop { background: rgb(36 33 57 / 36%); }
+.drawer { position: fixed; margin: 0; inset: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(310px, 90vw); max-width: none; background: var(--surface); border: 0; border-left: 1px solid var(--line); color: var(--ink); padding: 0; box-shadow: -8px 0 28px rgb(36 33 57 / 12%); }
+.drawer .drawer-head { display: flex; align-items: center; justify-content: space-between; }
+.drawer .nav-list { margin-top: 24px; }
+.icon-button { min-height: 44px; min-width: 44px; display: grid; place-items: center; border: 0; color: inherit; background: transparent; border-radius: 8px; }
+.icon-button:hover { background: #766aae29; }
+.choice-dialog { position: fixed; inset: auto; margin: 0; padding: 4px; z-index: 10; max-width: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; box-shadow: 0 6px 20px rgb(36 33 57 / 15%); }
+.choice-dialog[open] { display: flex; flex-direction: column; }
+.choice-search { margin: 4px 4px 6px; flex: none; }
+.choice-search[hidden] { display: none; }
+.choice-search input { min-height: 42px; }
+.choice-options { display: flex; flex-direction: column; padding: 2px; gap: 2px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.choice-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 9px 10px; border: 0; border-radius: 6px; flex: none; background: transparent; color: var(--ink); text-align: left; font-size: .9375rem; font-weight: 500; }
+.choice-option > span { min-width: 0; overflow-wrap: anywhere; }
+.choice-option small { display: block; color: var(--muted); font-size: .875rem; font-weight: 450; }
+.choice-option svg { width: 18px; height: 18px; visibility: hidden; }
+.choice-option[aria-pressed="true"] { background: var(--indigo-soft); color: var(--indigo-dark); font-weight: 650; }
+.choice-option[aria-pressed="true"] svg { visibility: visible; }
+.choice-option:focus-visible { outline-offset: -2px; }
+.choice-empty { padding: 12px; color: var(--muted); font-size: .875rem; }
+@media (hover: hover) { .choice-option:hover { background: var(--indigo-soft); color: var(--indigo-dark); } }
+@media (max-width: 1000px) {
+  .sidebar { width: 207px; }
+  .page { margin-left: 207px; }
+  .item-row { grid-template-columns: minmax(155px, 1fr) minmax(105px, .65fr) minmax(112px, .85fr); padding-inline: 13px; }
+}
+@media (max-width: 820px) {
+  .sidebar { display: none; }
+  .page { margin-left: 0; }
+  .top-inner { height: 60px; }
+  .menu-button, .mobile-brand { display: inline-flex !important; }
+  .menu-button { background: transparent; }
+  .mobile-brand { color: var(--indigo); text-decoration: none; font-weight: 750; letter-spacing: -.025em; font-size: 1.125rem; }
+  .breadcrumbs, .top-user > span:last-child { display: none; }
+  .top-user { margin-left: auto; }
+}
+@media (max-width: 620px) {
+  .top-inner, .main-inner { padding-inline: 15px; }
+  .detail-grid { grid-template-columns: 1fr; gap: 10px; }
+  .page-head { margin-bottom: 16px; align-items: start; }
+  .page-head .control { min-height: 40px; padding: 7px 10px; }
+  .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr); gap: 10px; }
+  .filters .reset { grid-column: span 2; justify-self: start; padding: 8px 0 1px; }
+  .item-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 6px; min-height: 76px; }
+  .item-row > .row-position { grid-column: 1 / -1; margin-left: 49px; }
+  .item-identity { gap: 9px; }
+  .item-identity .tile { width: 40px; height: 40px; }
+  .item-row .status { align-self: start; max-width: 120px; }
+  .item-row .status svg { display: none; }
+  .detail-title { gap: 10px; }
+}
+@media (max-width: 355px) {
+  .filters { grid-template-columns: minmax(0, 1fr); }
+  .filters .reset { grid-column: auto; }
+  .item-row { grid-template-columns: minmax(0, 1fr); }
+  .item-row .status { margin-left: 49px; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; }
+}
+
+[hidden] { display: none !important; }
+body { min-width: 0; }
+.guest .sidebar, .guest .topbar, .guest .drawer, .guest .breadcrumbs { display: none; }
+.guest .page { margin-left: 0; }
+.guest .main-inner { max-width: 620px; }
+.guest-header { display: none; border-bottom: 1px solid var(--line); background: var(--surface); }
+.guest .guest-header { display: block; }
+.guest-header .top-inner { max-width: 1216px; justify-content: space-between; }
+.top-user { border-radius: 11px; color: var(--ink); text-decoration: none; }
+.top-user:hover { color: var(--indigo-dark); }
+.account-panel, .error-panel { max-width: 510px; margin: clamp(10px, 4vw, 35px) auto 0; }
+.account-panel { padding: clamp(21px, 4vw, 35px); }
+.account-panel > .tile, .error-panel > .tile { margin-bottom: 12px; }
+.account-panel form { margin-top: 22px; }
+.muted { color: var(--muted); }
+.intro { margin-block: 9px 17px; overflow-wrap: anywhere; }
+.form-field { margin: 0 0 15px; }
+.form-field input {
+  width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px; border: 1px solid var(--field-line);
+  border-radius: 10px; background: var(--bg); color: var(--ink); font-size: 1rem;
+}
+.form-field input:focus { border-color: var(--indigo); background: var(--indigo-soft); }
+.form-field input[aria-invalid="true"] { border-color: #b0394c; background: #fff4f5; }
+.field-error { display: block; color: #93273c; margin-top: 5px; font-size: .875rem; }
+.form-alert {
+  padding: 10px 12px; margin: 0 0 14px; background: #fae9eb; border: 1px solid #e5b8c0;
+  border-radius: 8px; color: #8d2337;
+}
+.full { width: 100%; }
+.account-links, .action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.account-links { justify-content: space-between; }
+.account-links .link-button { padding-left: 0; }
+.demo-entry { display: grid; gap: 9px; padding-top: 17px; margin-top: 20px; border-top: 1px solid var(--line); }
+.demo-entry h2 { margin-bottom: 2px; font-size: 1rem; }
+.access-steps { display: grid; gap: 9px; list-style: none; margin: 17px 0; padding: 0; }
+.access-steps li {
+  display: flex; align-items: center; gap: 10px; border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px 12px; color: var(--muted);
+}
+.access-steps li svg { color: var(--indigo); }
+.access-steps strong { display: block; color: var(--ink); }
+.error-code { line-height: 1.6; font-family: ui-monospace, monospace; color: #853243; font-weight: 700; }
+.detail-panel dd, .panel-list span { overflow-wrap: anywhere; }
+.detail-panel dd:last-child { margin-bottom: 0; }
+.place-result .serial { margin-left: auto; }
+.owned-record, .panel-list {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
+}
+.owned-record .item-identity { flex: 1 1 210px; }
+.owned-record a.item-name { text-decoration: none; }
+.owned-record a.item-name:hover { text-decoration: underline; }
+.panel-list > span:nth-child(2) { flex: 1 1 150px; }
+.panel-list > span:last-child.status { flex: 0 1 auto; }
+.plain-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.plain-list small { display: block; font-size: .875rem; color: var(--muted); }
+.content-stack { display: grid; gap: 12px; }
+.content-stack h2:not(:first-child) { margin-top: 13px; }
+.avatar-large { width: 48px; height: 48px; font-size: .95rem; }
+.profile-links, .scanner-entry { display: grid; gap: 12px; justify-items: start; }
+.profile-links .location-link { width: 100%; }
+.narrow-panel { max-width: 590px; }
+.narrow-panel h2 + .filter-field { margin-top: 12px; }
+.checkbox-field { display: flex; align-items: center; gap: 11px; min-height: 44px; margin-top: 12px; }
+.checkbox-field input { width: 18px; height: 18px; accent-color: var(--indigo); }
+.segmented { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; width: fit-content; }
+.segmented button[aria-pressed="true"] { background: var(--indigo); color: white; border-color: var(--indigo); }
+.viewfinder {
+  position: relative; display: grid; place-items: center; width: min(100%, 290px); aspect-ratio: 1;
+  overflow: hidden; border-radius: 12px; margin-bottom: 12px;
+  background: radial-gradient(ellipse at 40% 60%, #3d4359, #242139 68%);
+}
+.aim-frame { width: 66%; aspect-ratio: 1; border: 2px solid #d3ccff; border-radius: 8px; display: grid; place-items: center; box-shadow: 0 0 0 130px #17132345; }
+.aim-frame i { position: relative; width: 15px; height: 2px; background: #f5f1ff; }
+.aim-frame i::after { position: absolute; content: ""; inset: 0; transform: rotate(90deg); background: inherit; }
+.scan-panel .form-alert { margin-top: 10px; }
+.return-steps {
+  list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  max-width: 590px; margin: 0 0 14px; padding: 0;
+}
+.return-steps li {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 9px 10px; min-height: 44px;
+  color: var(--muted); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 9px; font-weight: 650; font-size: .875rem; overflow-wrap: anywhere;
+}
+.return-steps li[aria-current] { background: var(--indigo-soft); border-color: #b6afe9; color: var(--indigo-dark); }
+.return-steps li span, .return-steps svg { width: 17px; height: 19px; text-align: center; }
+@media (max-width: 440px) {
+  .place-result { flex-wrap: wrap; }
+  .place-result .serial { margin-left: 58px; }
+  .return-steps li { font-size: .8125rem; padding-inline: 7px; }
+}
+  </style>
+</head>
+<body class="guest">
+  <a class="skip" href="#content" data-skip>К содержимому</a>
+  <aside class="sidebar" aria-label="Навигация QRTrail">
+    <div class="sidebar-content" data-sidebar></div>
+  </aside>
+  <div class="page">
+    <header class="guest-header">
+      <div class="top-inner"><div id="guest-brand"></div><div id="guest-actions"></div></div>
+    </header>
+    <header class="topbar">
+      <div class="top-inner">
+        <button type="button" class="control menu-button" id="menu-open" aria-haspopup="dialog" aria-controls="navigation" aria-expanded="false">Меню</button>
+        <a href="#catalog" class="mobile-brand" data-brand>QRTrail</a>
+        <nav id="breadcrumbs" class="breadcrumbs" aria-label="Путь к странице"></nav>
+        <a class="top-user" id="top-account" data-route href="#profile" aria-label="Профиль"></a>
+      </div>
+    </header>
+    <main id="content" tabindex="-1"><noscript>Включите JavaScript, чтобы открыть интерактивный макет.</noscript></main>
+  </div>
+
+  <dialog class="drawer" id="navigation" aria-label="Меню QRTrail">
+    <div class="drawer-content" data-sidebar></div>
+  </dialog>
+
+  <dialog class="choice-dialog" id="filter-dialog" aria-labelledby="filter-dialog-title">
+    <h2 class="sr-only" id="filter-dialog-title"></h2>
+    <div class="search-field choice-search" id="filter-search-field" hidden>
+      <label for="filter-search" class="sr-only">Поиск места</label>
+      <span data-search-icon></span>
+      <input type="search" id="filter-search" placeholder="Название, зона или номер места" autocomplete="off">
+    </div>
+    <div class="choice-options" id="filter-options" role="group" aria-labelledby="filter-dialog-title"></div>
+  </dialog>
+  <script>
+"use strict";
+
+const paths = {
+  brand: '<path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM14 14h3v3h-3zM19 14h2v2m-7 5h3m4-3v3h-3"/>',
+  catalog: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18M3 8h4m-4 4h4m-4 4h4m6-8h4m-4 4h4"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  box: '<path d="M12 3 3 8v9l9 5 9-5V8l-9-5ZM3 8l9 5 9-5M12 13v9M7.5 5.5l9 5"/>',
+  pin: '<path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/>',
+  scan: '<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M4 12h16"/>',
+  users: '<path d="M3 20v-2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v2m2-6a4 4 0 0 1 3 4v2"/><circle cx="9.5" cy="7" r="3.5"/><path d="M16 4a3.5 3.5 0 0 1 0 7"/>',
+  messages: '<path d="M20 15a2 2 0 0 1-2 2H9l-5 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8 9h8m-8 4h5"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  settings: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="white"/><circle cx="15" cy="17" r="2.5" fill="white"/>',
+  camera: '<path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="3"/>',
+  file: '<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6m-6 4h6"/>',
+  tool: '<path d="M4 6h11l3 2v4l-3 2H9v6H5v-7H4V6Zm14 3h4m-12 5v3H9M7 9h6"/>'
+};
+
+const icon = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
+const tile = (name) => `<span class="tile">${icon(name)}</span>`;
+const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[character]);
+const serial = (number) => `<span class="serial">№ ${number.slice(0, -4)}<strong>${number.slice(-4)}</strong></span>`;
+
+const places = [
+  { id: "a03", name: "Стеллаж А-03", zone: "Мастерская · Секция А", number: "00000017" },
+  { id: "b12", name: "Шкаф Б-12", zone: "Основной склад · Ряд Б", number: "00000024" },
+  { id: "c02", name: "Ящик В-02", zone: "Основной склад · Ряд В", number: "00000036" },
+  { id: "desk", name: "Стол администратора", zone: "Мастерская · Приёмка", number: "00000041" },
+  ...Array.from({ length: 18 }, (_, index) => {
+    const suffix = String(index + 1).padStart(2, "0");
+    return {
+      id: `store-${suffix}`, name: `Стеллаж Г-${suffix}`,
+      zone: "Резервный склад · Ряд Г", number: String(101 + index).padStart(8, "0")
+    };
+  })
+];
+
+const items = [
+  { number: "00234618", name: "Дрель аккумуляторная", status: "available", place: "a03", type: "tool", events: [
+    ["2026-12-04", "4 декабря · 10:42", "Возврат на стеллаж А-03", "Елена Соколова"],
+    ["2026-12-03", "3 декабря · 15:10", "Выдача со стеллажа А-03", "Елена Соколова"]
+  ] },
+  { number: "00012347", name: "Дрель аккумуляторная", status: "issued", holder: "Илья Смирнов", type: "tool", events: [
+    ["2026-12-04", "4 декабря · 09:20", "Выдача из шкафа Б-12", "Илья Смирнов"]
+  ] },
+  { number: "00008196", name: "Шуруповёрт МК-234", status: "available", place: "b12", type: "tool" },
+  { number: "00004128", name: "Набор свёрл по металлу", status: "available", place: "a03", type: "box" },
+  { number: "00005211", name: "Мультиметр цифровой", status: "available", place: "a03", type: "box" },
+  { number: "00007651", name: "Угловая шлифмашина", status: "inspecting", place: "desk", type: "tool" },
+  { number: "00008266", name: "Рулетка 5 м", status: "issued", holder: "Елена Соколова", type: "box" },
+  { number: "00009354", name: "Ключ динамометрический", status: "unplaced", type: "box" },
+  { number: "00010472", name: "Фонарь налобный", status: "lost", holder: "Никита Волков", type: "box" },
+  { number: "00011139", name: "Удлинитель 15 м", status: "available", place: "c02", type: "box" }
+];
+
+const statusLabels = {
+  available: ["Доступен", "check", true],
+  issued: ["У сотрудника", "user", false],
+  inspecting: ["Проверяется", "clock", false],
+  unplaced: ["Не размещено", "box", true],
+  lost: ["Утерян", "alert", false]
+};
+
+const availabilityOptions = [
+  { id: "", name: "Любая" },
+  { id: "yes", name: "Только доступные" },
+  { id: "no", name: "Только недоступные" }
+];
+const scanModes = [{ id: "auto", name: "Авто" }, { id: "photo", name: "Фото" }];
+const filterChoices = {
+  scanMode: { label: "Режим камеры", options: scanModes },
+  availability: { label: "Доступность", options: availabilityOptions },
+  place: { label: "Место", options: [{ id: "", name: "Все места" }, ...places], searchable: true }
+};
+
+const getPlace = (id) => places.find((place) => place.id === id);
+const getItem = (number) => currentItems().find((item) => item.number === number);
+const byId = (id) => document.getElementById(id);
+const content = byId("content");
+const menu = byId("navigation");
+const menuOpen = byId("menu-open");
+const choiceDialog = byId("filter-dialog");
+const choiceSearch = byId("filter-search");
+const choiceOptions = byId("filter-options");
+const normalize = (value) => value.toLocaleLowerCase("ru").replaceAll("ё", "е").trim();
+const tokens = (value) => normalize(value).split(/[\s\-‐‑‒–—]+/).filter(Boolean);
+
+const employee = { name: "Елена Соколова", login: "elena", email: "elena@example.test", initials: "ЕС" };
+const administrator = { name: "Анна Белова", login: "admin", email: "admin@example.test", initials: "АБ" };
+const sampleApplicant = {
+  name: "Дарья Крылова", login: "daria", email: "daria@example.test", initials: "ДК", status: "verified"
+};
+const appeals = [
+  { id: "label", title: "Повреждена этикетка рулетки", author: employee.name, date: "4 декабря",
+    message: "На рулетке № 00008266 стёрлась часть этикетки. Номер сверила по карточке. Прошу подготовить повторную печать." },
+  { id: "place", title: "Уточнить название стеллажа", author: "Илья Смирнов", date: "3 декабря",
+    message: "На складе стеллаж А-03 теперь в первой секции. Проверьте, пожалуйста, подпись в ведомости." }
+];
+const screenTitles = {
+  login: "Вход", register: "Регистрация", access: "Мой доступ", mail: "Подтверждение почты",
+  catalog: "Каталог", item: "Карточка экземпляра", place: "Ведомость места",
+  scanner: "Сканер", mine: "Мои предметы", returns: "Возврат предмета",
+  profile: "Профиль", settings: "Настройки", users: "Пользователи", appeals: "Обращения",
+  states: "Состояния интерфейса", error: "Ошибка"
+};
+const mainNavigation = [
+  ["catalog", "catalog"], ["scanner", "scan"], ["mine", "box"], ["profile", "user"]
+];
+const adminNavigation = [["users", "users"], ["appeals", "messages"]];
+const guestScreens = new Set(["login", "register", "states", "error"]);
+const applicantScreens = new Set(["access", "mail"]);
+const administratorScreens = new Set(["users", "appeals"]);
+
+function readDemo() {
+  try { return JSON.parse(sessionStorage.getItem("qrtrail-demo-v4")) || {}; }
+  catch { return {}; }
+}
+
+const demo = {
+  role: "", applicant: { ...sampleApplicant }, scanMode: "auto", hints: true,
+  resolved: [], movements: {}, ...readDemo()
+};
+function saveDemo() {
+  sessionStorage.setItem("qrtrail-demo-v4", JSON.stringify(demo));
+}
+
+const member = () => ({ employee, administrator, applicant: demo.applicant })[demo.role];
+const hasAccess = () => demo.role === "employee" || demo.role === "administrator"
+  || (demo.role === "applicant" && demo.applicant.status === "approved");
+const landing = () => hasAccess() ? "catalog" : demo.role === "applicant" ? "access" : "login";
+const roleLabel = () => demo.role === "administrator" ? "Администратор" : hasAccess() ? "Сотрудник" : "Заявитель";
+const currentItems = () => items.map((item) => ({ ...item, ...demo.movements[item.number] }));
+
+let route = "login";
+let selectedId = "";
+let params = new URLSearchParams();
+let filters = { query: "", availability: "", place: "", empty: false };
+let activeFilter = null;
+let restoreMenuFocus = true;
+let scannerMode = "";
+let scannedItem = "";
+let scanMessage = "";
+let returnDraft = null;
+
+function readRoute() {
+  const [path, query] = location.hash.slice(1).split("?");
+  const [screen, id] = path.split("/");
+  params = new URLSearchParams(query);
+  route = screen || landing();
+  selectedId = id || "";
+  if (!Object.hasOwn(screenTitles, route)) {
+    route = "error";
+    selectedId = "404";
+  }
+  if (route === "login" && demo.role) route = landing();
+  if (applicantScreens.has(route) && demo.role !== "applicant"
+      || administratorScreens.has(route) && demo.role !== "administrator"
+      || !guestScreens.has(route) && !applicantScreens.has(route) && !hasAccess()) {
+    route = "error";
+    selectedId = "403";
+  }
+  if (["item", "place"].includes(route) && !(route === "item" ? getItem(selectedId) : getPlace(selectedId))) {
+    route = "error";
+    selectedId = "404";
+  }
+  filters = {
+    query: params.get("q") || "",
+    availability: ["yes", "no"].includes(params.get("availability")) ? params.get("availability") : "",
+    place: getPlace(params.get("place"))?.id || "",
+    empty: params.get("dataset") === "empty"
+  };
+}
+
+function destination(screen, id = "", example = filters.empty) {
+  const params = new URLSearchParams();
+  if (filters.query) params.set("q", filters.query);
+  if (filters.availability) params.set("availability", filters.availability);
+  if (filters.place) params.set("place", filters.place);
+  if (example) params.set("dataset", "empty");
+  return `#${screen}${id ? "/" + id : ""}${params.size ? "?" + params : ""}`;
+}
+
+function link(screen, label, options = {}) {
+  const { id = "", className = "", empty = filters.empty, accessibleName = "", description = "" } = options;
+  return `<a data-route href="${escapeHTML(destination(screen, id, empty))}" class="${className}"
+    ${accessibleName ? `aria-label="${escapeHTML(accessibleName)}"` : ""}${description ? ` aria-describedby="${description}"` : ""}>${label}</a>`;
+}
+
+function brand() {
+  return `<a class="brand" data-route href="${escapeHTML(destination(landing()))}"><span class="brand-mark">${icon("brand")}</span>QRTrail</a>`;
+}
+
+function renderNavigation() {
+  const account = member();
+  const active = ({ item: "catalog", place: "catalog", returns: "mine", settings: "profile" })[route] || route;
+  const navigation = demo.role === "administrator" ? [...mainNavigation, ...adminNavigation] : mainNavigation;
+  document.body.classList.toggle("guest", !hasAccess());
+  document.querySelectorAll("[data-sidebar]").forEach((container) => {
+    const close = container.closest("dialog")
+      ? `<button type="button" id="menu-close" class="icon-button" aria-label="Закрыть меню">${icon("close")}</button>`
+      : "";
+    container.innerHTML = `
+      <div class="drawer-head">${brand()}${close}</div>
+      <nav class="nav-list" aria-label="Основная навигация">${navigation.map(([target, glyph]) => `
+        <a data-route data-screen="${target}" href="${escapeHTML(destination(target))}" ${active === target ? 'aria-current="page"' : ""}>${icon(glyph)}<span>${screenTitles[target]}</span></a>`).join("")}</nav>
+      ${account ? `<div class="side-account"><span class="avatar" aria-hidden="true">${escapeHTML(account.initials)}</span><div><strong>${escapeHTML(account.name)}</strong><small>${roleLabel()}</small></div></div>` : ""}`;
+  });
+  document.querySelector("[data-brand]").href = destination(landing());
+  byId("guest-brand").innerHTML = brand();
+  byId("guest-actions").innerHTML = account && !hasAccess()
+    ? '<button class="link-button" type="button" data-action="logout">Выйти</button>' : "";
+  const topAccount = byId("top-account");
+  topAccount.href = destination("profile");
+  topAccount.innerHTML = account ? `<span class="avatar" aria-hidden="true">${escapeHTML(account.initials)}</span><span>${escapeHTML(account.name)}</span>` : "";
+  const title = screenTitles[route];
+  byId("breadcrumbs").innerHTML = [
+    ...(route === "catalog" ? [] : [link("catalog", "Каталог")]),
+    `<span aria-current="page">${title}</span>`
+  ].join('<span class="divider" aria-hidden="true">/</span>');
+  document.title = `${title} · QRTrail`;
+}
+
+function renderStatus(item) {
+  const [label, glyph] = statusLabels[item.status];
+  return `<span class="status ${item.status}">${icon(glyph)}${label}</span>`;
+}
+
+function catalogPosition(item) {
+  if (item.status === "lost") return {};
+  return { place: getPlace(item.place), holder: item.holder };
+}
+
+function position(item) {
+  const { place, holder } = catalogPosition(item);
+  if (place) return `<span class="position">${icon("pin")}${place.name}</span>`;
+  if (holder) return `<span class="position">${icon("user")}${holder}</span>`;
+  return `<span class="position">${icon("pin")}Место не назначено</span>`;
+}
+
+function listing(records) {
+  return `<ul class="item-list">${records.map((item) => `
+    <li>${link("item", `<span class="item-identity">${tile(item.type)}<span><span class="item-name">${item.name}</span>${serial(item.number)}</span></span>
+      <span id="status-${item.number}">${renderStatus(item)}</span><span class="row-position" id="position-${item.number}">${position(item)}</span>`, {
+      id: item.number, className: "item-row", accessibleName: `${item.name} · ${item.number}`,
+      description: `status-${item.number} position-${item.number}`
+    })}</li>`).join("")}</ul>`;
+}
+
+function matchingItems() {
+  const terms = tokens(filters.query);
+  return currentItems().filter((item) => {
+    const name = normalize(item.name);
+    const matchesQuery = terms.every((term) => name.includes(term) || item.number.includes(term));
+    const matchesAvailability = !filters.availability || statusLabels[item.status][2] === (filters.availability === "yes");
+    return matchesQuery && matchesAvailability && (!filters.place || item.place === filters.place);
+  });
+}
+
+function emptyState(title, description, action, glyph = "search") {
+  return `<section class="empty">${tile(glyph)}<h2>${title}</h2><p>${description}</p>${action}</section>`;
+}
+
+function filterControl(key) {
+  return `<div class="filter-field">
+    <span class="field-label" id="${key}-field-label">${filterChoices[key].label}</span>
+    <button type="button" id="${key}-open" class="choice-trigger" data-filter="${key}" aria-haspopup="dialog"
+      aria-expanded="false" aria-controls="filter-dialog" aria-labelledby="${key}-field-label ${key}-value">
+      <span class="choice-value" id="${key}-value"></span><span class="choice-chevron" aria-hidden="true"></span>
+    </button></div>`;
+}
+
+function renderCatalog() {
+  const example = filters.empty
+    ? link("catalog", "Вернуться к тестовым данным", { className: "control", empty: false })
+    : link("catalog", "Пустой каталог", { className: "control", empty: true });
+  return `
+    <div class="page-head"><div><h1>Каталог</h1><p>Инструменты и места хранения</p></div>${example}</div>
+    <section class="search-panel" aria-label="Поиск и фильтры">
+      <label class="field-label" for="search-query">Найти инструмент или место</label>
+      <div class="search-field"><span>${icon("search")}</span><input type="search" id="search-query" placeholder="Например, 234 или дрель" autocomplete="off" value="${escapeHTML(filters.query)}"></div>
+      <div class="filters">
+        ${filterControl("availability")}
+        ${filterControl("place")}
+        <button id="reset" class="link-button reset" type="button">Сбросить</button>
+      </div>
+    </section>
+    <div id="results"></div>`;
+}
+
+function renderResults() {
+  for (const key of ["availability", "place"]) {
+    const { options } = filterChoices[key];
+    byId(`${key}-value`).textContent = options.find((option) => option.id === filters[key]).name;
+  }
+  const records = filters.empty ? [] : matchingItems();
+  const meta = `<div class="results-heading"><h2>Экземпляры</h2><span class="result-count" role="status">Найдено: ${records.length}</span></div>`;
+  let body = listing(records);
+  if (filters.empty) {
+    body = emptyState("Каталог пуст", "В этой установке пока нет экземпляров. Они появятся после добавления администратором.",
+      link("catalog", "Открыть тестовый каталог", { className: "control", empty: false }), "box");
+  } else if (!records.length) {
+    body = emptyState("Ничего не найдено", "Попробуйте другой запрос или сбросьте фильтры.",
+      '<button type="button" class="control" id="reset-empty">Сбросить поиск и фильтры</button>');
+  }
+  const terms = tokens(filters.query);
+  const matches = filters.empty || !terms.length && !filters.place ? [] : places.filter((place) =>
+    (!filters.place || filters.place === place.id)
+    && terms.every((term) => normalize(`${place.name} ${place.zone} ${place.number}`).includes(term)));
+  const placeResults = matches.length ? `
+    <div class="results-heading"><h2>Места</h2><span class="result-count">Найдено: ${matches.length}</span></div>
+    <ul class="item-list">${matches.map((place) => `<li>${link("place", `${tile("pin")}<span>${place.name}<small>${place.zone}</small></span>${serial(place.number)}`,
+      { id: place.id, className: "location-link place-result" })}</li>`).join("")}</ul>` : "";
+  byId("results").innerHTML = meta + (matches.length && !records.length ? "<p>Нет подходящих экземпляров.</p>" : body) + placeResults;
+}
+
+function renderItem(item) {
+  const { place, holder } = item.status === "lost" ? { holder: item.holder } : catalogPosition(item);
+  const current = place
+    ? link("place", `${icon("pin")}<span>${place.name}<small>Открыть ведомость места</small></span>`, { id: place.id, className: "location-link" })
+    : holder || "Место не назначено";
+  return `
+    <div class="back-links">${link("catalog", "К результатам поиска", { className: "control" })}</div>
+    <div class="detail-grid">
+      <section class="detail-panel" aria-label="Экземпляр">
+        <div class="detail-title">${tile(item.type)}<div><h1>${item.name}</h1>${serial(item.number)}<br>${renderStatus(item)}</div></div>
+        <dl><dt>${holder ? "Держатель" : "Текущее место"}</dt><dd>${current}</dd></dl>
+        ${item.status === "lost" ? '<p class="muted">Место не назначено</p>' : ""}
+        ${statusLabels[item.status][2] ? `<div class="action-row">${scannedItem === item.number
+          ? button("Взять", "take", "primary") : link("scanner", "Сканировать метку", { className: "control" })}</div>` : ""}
+      </section>
+      <section class="detail-panel" aria-labelledby="history-title">
+        <h2 id="history-title">История</h2>
+        ${item.events?.length ? `<ul class="history">${item.events.map(([date, label, title, actor]) =>
+        `<li><time datetime="${date}">${label}</time><strong>${title}</strong><small>${actor}</small></li>`).join("")}</ul>` : '<p>Событий пока нет.</p>'}
+      </section>
+    </div>`;
+}
+
+function renderPlace(place) {
+  const stock = currentItems().filter((item) => item.place === place.id);
+  const item = getItem(params.get("from"));
+  return `
+    <div class="back-links">
+      ${item ? link("item", "К карточке экземпляра", { id: item.number, className: "control" }) : ""}
+      ${link("catalog", "К результатам поиска", { className: "control" })}
+    </div>
+    <section class="detail-panel place-intro" aria-label="Место хранения">
+      <div class="place-heading">${tile("pin")}<h1>${place.name}</h1></div>
+      ${serial(place.number)}<p>${place.zone}</p>
+    </section>
+    <div class="results-heading"><h2>Содержимое места</h2><span class="result-count">Экземпляров: ${stock.length}</span></div>
+    ${stock.length ? listing(stock) : emptyState("На месте нет предметов", "Здесь появятся размещённые или возвращённые экземпляры.", "", "box")}`;
+}
+
+function renderMine() {
+  const held = currentItems().filter((item) => item.holder === member().name);
+  return `${pageHead("Мои предметы", "Инструменты, которые числятся за вами")}
+    ${held.length ? `<ul class="item-list">${held.map((item) => `
+      <li class="owned-record"><div class="item-identity">${tile(item.type)}<div>${link("item", item.name, { id: item.number, className: "item-name" })}${serial(item.number)}</div></div>
+        ${renderStatus(item)}${link("returns", "Вернуть", { id: item.number, className: "control" })}</li>`).join("")}</ul>`
+      : emptyState("У вас пока нет предметов", "Предметы появятся здесь после выдачи.", link("scanner", "Открыть сканер", { className: "control" }), "box")}`;
+}
+
+function render(focusHeading = false) {
+  readRoute();
+  renderNavigation();
+  const body = {
+    login: renderLogin, register: renderRegistration, access: renderAccess, mail: renderMail,
+    catalog: renderCatalog, mine: renderMine, scanner: renderScanner, returns: renderReturn,
+    item: () => renderItem(getItem(selectedId)), place: () => renderPlace(getPlace(selectedId)),
+    profile: renderProfile, settings: renderSettings, users: renderUsers, appeals: renderAppeals,
+    states: renderErrorMenu, error: renderError
+  }[route]();
+  content.innerHTML = `<div class="main-inner">${body}</div>`;
+  if (route === "catalog") renderResults();
+  if (focusHeading) {
+    const heading = content.querySelector("h1");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+}
+
+function navigate(href, { replace = false } = {}) {
+  closeFilter();
+  if (menu.open) {
+    restoreMenuFocus = false;
+    menu.close();
+  }
+  if (href !== location.hash) history[replace ? "replaceState" : "pushState"](null, "", href);
+  render(true);
+}
+
+function updateResults() {
+  history.replaceState(null, "", destination("catalog"));
+  renderResults();
+  // Update persistent navigation links without replacing the focused control.
+  document.querySelectorAll(".nav-list [data-screen]").forEach((anchor) => {
+    anchor.href = destination(anchor.dataset.screen);
+  });
+  document.querySelectorAll(".brand, .mobile-brand, #breadcrumbs a").forEach((anchor) => {
+    anchor.href = destination("catalog");
+  });
+  const example = content.querySelector(".page-head [data-route]");
+  example.href = destination("catalog", "", !filters.empty);
+}
+
+function resetSearch() {
+  filters = { ...filters, query: "", availability: "", place: "" };
+  byId("search-query").value = "";
+  updateResults();
+  byId("search-query").focus();
+}
+
+function renderChoices() {
+  const { key } = activeFilter;
+  const terms = tokens(choiceSearch.value);
+  const choices = filterChoices[key].options.filter((option) =>
+    terms.every((term) => normalize([option.name, option.zone, option.number].join(" ")).includes(term)));
+  choiceOptions.innerHTML = choices.length ? choices.map((option) => `
+    <button type="button" class="choice-option" data-choice="${option.id}" aria-pressed="${option.id === (key === "scanMode" ? demo.scanMode : filters[key])}">
+      <span>${option.name}${option.zone ? `<small>${option.zone} · ${option.number}</small>` : ""}</span>${icon("check")}
+    </button>`).join("") : '<p class="choice-empty" role="status">Место не найдено</p>';
+  choiceOptions.scrollTop = 0;
+}
+
+function positionChoiceDialog() {
+  if (!activeFilter) return;
+  const rect = activeFilter.trigger.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const left = viewport?.offsetLeft ?? 0;
+  const bottom = top + (viewport?.height ?? window.innerHeight);
+  const width = viewport?.width ?? window.innerWidth;
+  if (rect.bottom < top || rect.top > bottom) {
+    closeFilter();
+    return;
+  }
+  const panelWidth = Math.min(Math.max(rect.width, 250), width - 16);
+  const below = Math.max(0, bottom - rect.bottom - 12);
+  const above = Math.max(0, rect.top - top - 12);
+  const desired = Math.min(340, choiceOptions.scrollHeight + (choiceSearch.parentElement.hidden ? 10 : 64));
+  const opensBelow = below >= desired || below >= above;
+  choiceDialog.style.width = `${panelWidth}px`;
+  choiceDialog.style.left = `${Math.min(Math.max(rect.left, left + 8), left + width - panelWidth - 8)}px`;
+  choiceDialog.style.maxHeight = `${Math.min(340, opensBelow ? below : above)}px`;
+  choiceDialog.style.top = `${opensBelow ? rect.bottom + 5 : rect.top - choiceDialog.offsetHeight - 5}px`;
+}
+
+function closeFilter(restoreFocus = false) {
+  if (!activeFilter) return;
+  const { trigger } = activeFilter;
+  activeFilter = null;
+  trigger.setAttribute("aria-expanded", "false");
+  choiceDialog.removeAttribute("open");
+  if (restoreFocus) trigger.focus({ preventScroll: true });
+}
+
+function openFilter(trigger) {
+  if (activeFilter?.trigger === trigger) {
+    closeFilter(true);
+    return;
+  }
+  closeFilter();
+  const key = trigger.dataset.filter;
+  const field = filterChoices[key];
+  activeFilter = { key, trigger };
+  byId("filter-dialog-title").textContent = field.label;
+  byId("filter-search-field").hidden = !field.searchable;
+  choiceSearch.value = "";
+  renderChoices();
+  trigger.setAttribute("aria-expanded", "true");
+  choiceDialog.setAttribute("open", "");
+  positionChoiceDialog();
+  if (activeFilter) {
+    const firstChoice = choiceOptions.querySelector('[aria-pressed="true"]');
+    (field.searchable ? choiceSearch : firstChoice)?.focus({ preventScroll: true });
+  }
+}
+
+function clickBackdrop(event) {
+  if (event.target !== event.currentTarget) return;
+  const rect = event.currentTarget.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+    event.currentTarget.close();
+  }
+}
+
+document.querySelectorAll("[data-search-icon]").forEach((element) => { element.innerHTML = icon("search"); });
+menuOpen.insertAdjacentHTML("afterbegin", icon("menu"));
+menuOpen.addEventListener("click", () => {
+  restoreMenuFocus = true;
+  menu.showModal();
+  menuOpen.setAttribute("aria-expanded", "true");
+  byId("menu-close").focus();
+});
+menu.addEventListener("close", () => {
+  menuOpen.setAttribute("aria-expanded", "false");
+  if (restoreMenuFocus && menuOpen.getClientRects().length) menuOpen.focus();
+});
+menu.addEventListener("click", clickBackdrop);
+window.matchMedia("(min-width: 821px)").addEventListener("change", (event) => {
+  if (event.matches && menu.open) menu.close();
+});
+
+choiceSearch.addEventListener("input", () => {
+  renderChoices();
+  positionChoiceDialog();
+});
+choiceOptions.addEventListener("click", (event) => {
+  const option = event.target.closest("[data-choice]");
+  if (!option || !activeFilter) return;
+  const { key } = activeFilter;
+  if (key === "scanMode") {
+    demo.scanMode = option.dataset.choice;
+    byId("scanMode-value").textContent = scanModes.find((mode) => mode.id === demo.scanMode).name;
+    saveDemo();
+  } else {
+    filters[key] = option.dataset.choice;
+    updateResults();
+  }
+  closeFilter(true);
+});
+document.addEventListener("pointerdown", (event) => {
+  if (activeFilter && !choiceDialog.contains(event.target) && !activeFilter.trigger.contains(event.target)) closeFilter();
+}, true);
+document.addEventListener("focusin", (event) => {
+  if (activeFilter && !choiceDialog.contains(event.target) && !activeFilter.trigger.contains(event.target)) closeFilter();
+});
+document.addEventListener("keydown", (event) => {
+  if (!activeFilter) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeFilter(true);
+  } else if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+    const options = [...choiceOptions.querySelectorAll("[data-choice]")];
+    if (!options.length) return;
+    const current = options.indexOf(document.activeElement);
+    const next = event.key === "ArrowDown" ? (current + 1) % options.length : (current <= 0 ? options.length - 1 : current - 1);
+    event.preventDefault();
+    options[next].focus();
+  }
+});
+window.addEventListener("resize", positionChoiceDialog);
+window.addEventListener("scroll", positionChoiceDialog, { passive: true });
+window.visualViewport?.addEventListener("resize", positionChoiceDialog);
+window.visualViewport?.addEventListener("scroll", positionChoiceDialog);
+
+content.addEventListener("input", (event) => {
+  if (event.target.id !== "search-query") return;
+  filters.query = event.target.value;
+  updateResults();
+});
+document.addEventListener("click", (event) => {
+  const target = event.target;
+  const action = target.closest("[data-action]");
+  if (action) handleAction(action.dataset.action, action.dataset.value);
+  if (target.closest("[data-skip]")) {
+    event.preventDefault();
+    content.focus();
+    return;
+  }
+  if (target.closest("#menu-close")) menu.close();
+  const filter = target.closest("[data-filter]");
+  if (filter) openFilter(filter);
+  if (target.closest("#reset, #reset-empty")) resetSearch();
+  const anchor = target.closest("[data-route]");
+  if (!anchor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  let href = anchor.getAttribute("href");
+  if (route === "item" && href.startsWith("#place/")) {
+    href += (href.includes("?") ? "&" : "?") + "from=" + selectedId;
+  }
+  if (href.startsWith("#scanner") && route !== "scanner") beginScanner();
+  navigate(href);
+});
+
+window.addEventListener("popstate", () => {
+  closeFilter();
+  if (menu.open) {
+    restoreMenuFocus = false;
+    menu.close();
+  }
+  render(true);
+});
+
+function button(label, action, style = "control", value = "") {
+  return `<button type="button" class="${style}" data-action="${action}" data-value="${escapeHTML(value)}">${label}</button>`;
+}
+
+function pageHead(title, description = "", actions = "") {
+  return `<div class="page-head"><div><h1>${title}</h1>${description ? `<p>${description}</p>` : ""}</div>${actions}</div>`;
+}
+
+function field(name, label, type = "text", autocomplete = "off") {
+  return `<div class="form-field"><label class="field-label" for="${name}">${label}</label>
+    <input id="${name}" name="${name}" type="${type}" autocomplete="${autocomplete}" aria-describedby="${name}-error" required>
+    <small id="${name}-error" class="field-error" hidden></small></div>`;
+}
+
+function accountPanel(glyph, title, summary, body) {
+  return `<section class="detail-panel account-panel">
+    ${tile(glyph)}<h1>${title}</h1>${summary ? `<p class="muted intro">${summary}</p>` : ""}
+    ${body}</section>`;
+}
+
+function renderLogin() {
+  const walkthrough = demo.applicant.status === "approved"
+    ? button(`Войти как ${escapeHTML(demo.applicant.name)}`, "login-demo", "control", "applicant") : "";
+  return accountPanel("user", "Вход в систему", "", `
+    <form data-form="login" novalidate>
+      <p class="form-alert" data-form-alert role="alert" hidden></p>
+      ${field("login", "Логин", "text", "username")}
+      ${field("password", "Пароль", "password", "current-password")}
+      <button type="submit" class="primary full">Войти</button>
+    </form>
+    <div class="account-links">${link("register", "Зарегистрироваться")}
+      ${link("states", "Состояния интерфейса")}</div>
+    <div class="demo-entry"><h2>Демонстрационный вход</h2>
+      ${button("Войти как сотрудник", "login-demo", "control", "employee")}
+      ${button("Войти как администратор", "login-demo", "control", "administrator")}
+      ${walkthrough}</div>`);
+}
+
+function renderRegistration() {
+  return accountPanel("user", "Регистрация", "Для допуска подтвердите почту и дождитесь одобрения администратора.", `
+    <form data-form="register" novalidate>
+      <p class="form-alert" data-form-alert role="alert" hidden></p>
+      ${field("name", "Имя и фамилия", "text", "name")}
+      ${field("email", "Электронная почта", "email", "email")}
+      ${field("login", "Логин", "text", "username")}
+      ${field("password", "Пароль", "password", "new-password")}
+      ${field("confirm", "Повторите пароль", "password", "new-password")}
+      <button type="submit" class="primary full">Зарегистрироваться</button>
+    </form>
+    <div class="account-links">${button("Заполнить тестовыми данными", "fill-registration", "link-button")}
+      ${link("login", "Ко входу")}</div>`);
+}
+
+function renderAccess() {
+  if (demo.applicant.status === "approved") {
+    return accountPanel("check", "Доступ открыт", "Ваша учётная запись одобрена.", link("catalog", "Открыть каталог", { className: "primary" }));
+  }
+  const emailVerified = demo.applicant.status === "verified";
+  const title = emailVerified ? "Ожидается одобрение администратора" : "Подтвердите электронную почту";
+  return accountPanel(emailVerified ? "clock" : "mail", title, "", `
+    <ul class="access-steps">
+      <li>${icon(emailVerified ? "check" : "mail")}<span>Электронная почта <strong>${emailVerified ? "подтверждена" : "ожидает подтверждения"}</strong></span></li>
+      <li>${icon("clock")}<span>Допуск <strong>ожидает одобрения</strong></span></li>
+    </ul>
+    <p class="muted intro">${emailVerified ? "После одобрения вам станет доступен каталог." : `Тестовое письмо для ${escapeHTML(demo.applicant.email)}.`}</p>
+    ${emailVerified ? button("Перейти к одобрению как администратор", "review-applicant")
+      : link("mail", "Открыть тестовое письмо", { className: "primary" })}`);
+}
+
+function renderMail() {
+  return accountPanel("mail", "Подтверждение почты",
+    `Подтвердите адрес ${escapeHTML(demo.applicant.email)} для учётной записи «${escapeHTML(demo.applicant.login)}».`,
+    `<div class="action-row">${button("Подтвердить почту", "verify-email", "primary")}
+      ${link("access", "К статусу доступа", { className: "control" })}</div>`);
+}
+
+function renderProfile() {
+  const account = member();
+  return `${pageHead("Профиль")}
+    <div class="detail-grid">
+      <section class="detail-panel" aria-label="Учётная запись">
+        <div class="detail-title"><span class="avatar avatar-large" aria-hidden="true">${escapeHTML(account.initials)}</span>
+          <div><h2>${escapeHTML(account.name)}</h2><p class="muted">${roleLabel()}</p></div></div>
+        <dl><dt>Логин</dt><dd>${escapeHTML(account.login)}</dd><dt>Электронная почта</dt>
+          <dd>${escapeHTML(account.email)}</dd><dt>Доступ</dt><dd class="status available">${icon("check")}Открыт</dd></dl>
+      </section>
+      <section class="detail-panel profile-links" aria-label="Действия профиля">
+        ${link("settings", `${icon("settings")}<span>Настройки<small>Режим камеры и подсказки</small></span>`, { className: "location-link" })}
+        ${link("states", `${icon("alert")}<span>Состояния интерфейса</span>`, { className: "location-link" })}
+        ${button("Выйти", "logout", "control")}
+      </section>
+    </div>`;
+}
+
+function renderSettings() {
+  const mode = scanModes.find((option) => option.id === demo.scanMode).name;
+  return `<div class="back-links">${link("profile", "К профилю", { className: "control" })}</div>
+    ${pageHead("Настройки")}
+    <form data-form="settings" class="detail-panel narrow-panel">
+      <h2>Сканер</h2>
+      ${filterControl("scanMode").replace('id="scanMode-value"></span>', `id="scanMode-value">${mode}</span>`)}
+      <label class="checkbox-field"><input type="checkbox" name="hints" ${demo.hints ? "checked" : ""}> Показывать подсказки камеры</label>
+      <div class="action-row"><button type="submit" class="primary">Сохранить настройки</button>
+        <span class="muted" id="settings-status" role="status"></span></div>
+    </form>`;
+}
+
+function applicantStatus() {
+  return {
+    unverified: "Почта не подтверждена", verified: "Ожидает одобрения", approved: "Доступ открыт"
+  }[demo.applicant.status];
+}
+
+function renderUsers() {
+  const applicant = demo.applicant;
+  if (selectedId && selectedId !== applicant.login) return errorPanel("404");
+  if (selectedId) {
+    const actions = applicant.status === "verified" ? button("Одобрить доступ", "approve", "primary")
+      : applicant.status === "approved" ? button("Продолжить как сотрудник", "login-demo", "control", "applicant") : "";
+    return `<div class="back-links">${link("users", "К пользователям", { className: "control" })}</div>
+      ${pageHead(escapeHTML(applicant.name))}
+      <section class="detail-panel narrow-panel" aria-label="Заявка сотрудника">
+        <span class="status ${applicant.status === "approved" ? "available" : "issued"}">${applicantStatus()}</span>
+        <dl><dt>Логин</dt><dd>${escapeHTML(applicant.login)}</dd><dt>Электронная почта</dt><dd>${escapeHTML(applicant.email)}</dd>
+          <dt>Роль</dt><dd>Сотрудник</dd></dl><div class="action-row">${actions}</div>
+      </section>`;
+  }
+  return `${pageHead("Пользователи", "Заявки и доступ сотрудников")}
+    <section class="content-stack"><h2>Заявки</h2>
+      ${link("users", `${tile("user")}<span>${escapeHTML(applicant.name)}<small>${escapeHTML(applicant.email)}</small></span>
+        <span class="status ${applicant.status === "approved" ? "available" : "issued"}">${applicantStatus()}</span>`,
+        { id: applicant.login, className: "location-link panel-list" })}
+      <h2>Пользователи с доступом</h2>
+      <ul class="plain-list">
+        <li class="panel-list">${tile("user")}<span><strong>Елена Соколова</strong><small>Сотрудник</small></span><span class="status available">Доступ открыт</span></li>
+        <li class="panel-list">${tile("user")}<span><strong>Анна Белова</strong><small>Администратор</small></span><span class="status available">Доступ открыт</span></li>
+      </ul>
+    </section>`;
+}
+
+function appealStatus(appeal) {
+  const done = demo.resolved.includes(appeal.id);
+  return `<span class="status ${done ? "available" : "issued"}">${done ? "Решено" : "Открыто"}</span>`;
+}
+
+function renderAppeals() {
+  if (selectedId) {
+    const appeal = appeals.find((entry) => entry.id === selectedId);
+    if (!appeal) return errorPanel("404");
+    return `<div class="back-links">${link("appeals", "К обращениям", { className: "control" })}</div>
+      ${pageHead(appeal.title)}
+      <section class="detail-panel narrow-panel" aria-label="Обращение">
+        ${appealStatus(appeal)}
+        <dl><dt>Автор</dt><dd>${appeal.author}</dd><dt>Сообщение</dt><dd>${appeal.message}</dd></dl>
+        ${!demo.resolved.includes(appeal.id) ? button("Отметить решённым", "resolve", "primary") : ""}
+      </section>`;
+  }
+  return `${pageHead("Обращения", "Сообщения сотрудников по учёту инструментов")}
+    <ul class="item-list">${appeals.map((appeal) => `<li>${link("appeals",
+      `${tile("messages")}<span>${appeal.title}<small>${appeal.author} · ${appeal.date}</small></span>${appealStatus(appeal)}`,
+      { id: appeal.id, className: "location-link panel-list" })}</li>`).join("")}</ul>`;
+}
+
+function beginScanner() {
+  scannerMode = "";
+  scanMessage = "";
+  scannedItem = "";
+}
+
+function renderScanner() {
+  const examples = `<div class="action-row">
+    ${button(scannerMode === "auto" ? "Считать метку дрели" : scannerMode === "photo" ? "Сделать снимок" : "Фото метки дрели", "scan-item", "primary", "00234618")}
+    ${button("Метка места", "scan-wrong")}
+    ${button("Назад к выбору способа", "scanner-mode", "link-button")}
+  </div>`;
+  const camera = `<section class="detail-panel narrow-panel scan-panel" aria-label="Камера">
+    <div class="segmented" role="group" aria-label="Режим камеры">
+      ${scanModes.map((mode) => `<button type="button" class="control" aria-pressed="${scannerMode === mode.id}"
+        data-action="scanner-mode" data-value="${mode.id}">${mode.name}</button>`).join("")}
+    </div>
+    <div class="viewfinder" role="img" aria-label="Квадратный видоискатель с рамкой и прицелом">
+      <div class="aim-frame"><i></i></div></div>
+    ${demo.hints ? '<p class="muted">Поместите метку целиком в рамку и наведите прицел.</p>' : ""}
+    ${scanMessage ? `<p class="form-alert" role="alert">${scanMessage}</p>` : ""}
+    ${examples}</section>`;
+  const file = `<section class="detail-panel narrow-panel"><h2>Тестовые снимки</h2>
+    ${scanMessage ? `<p class="form-alert" role="alert">${scanMessage}</p>` : ""}${examples}</section>`;
+  return `${pageHead("Сканер", "Для макета доступны тестовые метки")}
+    ${scannerMode ? scannerMode === "file" ? file : camera : `<div class="detail-grid">
+      <section class="detail-panel scanner-entry">${tile("camera")}<h2>Камера</h2>
+        ${button("Включить камеру", "scanner-mode", "primary", demo.scanMode)}</section>
+      <section class="detail-panel scanner-entry">${tile("file")}<h2>Снимок с меткой</h2>
+        ${button("Выбрать файл", "scanner-mode", "control", "file")}</section></div>`}`;
+}
+
+const returnSteps = ["Место", "Предмет", "Подтверждение"];
+
+function renderReturn() {
+  const item = getItem(selectedId);
+  if (!item) return errorPanel("404");
+  if (returnDraft?.completed && returnDraft.number === item.number) {
+    return `${pageHead("Возврат оформлен")}<section class="detail-panel narrow-panel">
+      <p>${item.name} ${serial(item.number)} возвращён на место «${getPlace(item.place).name}».</p>
+      <div class="action-row">${link("place", "Открыть ведомость", { id: item.place, className: "primary" })}
+        ${link("mine", "К моим предметам", { className: "control" })}</div></section>`;
+  }
+  if (item.holder !== member().name) return errorPanel("409");
+  if (returnDraft?.number !== item.number) {
+    returnDraft = { number: item.number, place: "", verified: false, error: "" };
+  }
+  const place = getPlace(returnDraft.place);
+  const step = returnDraft.verified ? 2 : place ? 1 : 0;
+  const body = [
+    () => `<h2>Сначала отсканируйте место</h2><div class="action-row">
+      ${button("Считать метку стеллажа А-03", "return-place", "primary", "a03")}
+      ${button("Считать метку шкафа Б-12", "return-place", "control", "b12")}</div>`,
+    () => `<h2>Теперь отсканируйте предмет</h2><p class="muted intro">Место возврата — ${place.name}.</p>
+      <div class="action-row">${button(`Считать метку № ${item.number}`, "return-item", "primary", item.number)}
+      ${button("Считать метку другого предмета", "return-item", "control", "00012347")}</div>`,
+    () => `<h2>Проверьте и подтвердите возврат</h2><dl><dt>Экземпляр</dt><dd>${item.name} ${serial(item.number)}</dd>
+      <dt>Место возврата</dt><dd>${place.name} ${serial(place.number)}</dd></dl>
+      ${button("Подтвердить возврат", "return-confirm", "primary")}`
+  ][step]();
+  return `<div class="back-links">${link("mine", "К моим предметам", { className: "control" })}</div>
+    ${pageHead("Возврат предмета", `${item.name} № ${item.number}`)}
+    <ol class="return-steps" aria-label="Порядок возврата">${returnSteps.map((label, index) => `
+      <li ${index === step ? 'aria-current="step"' : ""}>${index < step ? icon("check") : `<span>${index + 1}</span>`}${label}</li>`).join("")}</ol>
+    <section class="detail-panel narrow-panel" aria-label="Текущий шаг возврата">
+      ${returnDraft.error ? `<p class="form-alert" role="alert">${returnDraft.error}</p>` : ""}${body}</section>`;
+}
+
+const errors = {
+  "403": ["Нет доступа", "Войдите с нужной ролью. Сотруднику требуются подтверждённая почта и одобрение администратора.", "К моему экрану"],
+  "404": ["Страница не найдена", "Проверьте адрес или вернитесь к основному экрану.", "Вернуться"],
+  "409": ["Конфликт операции", "Положение предмета изменилось. Откройте его карточку заново и сверьте статус.", "Вернуться"],
+  "500": ["Сбой сервера", "Сервис временно недоступен. Попробуйте открыть страницу снова.", "Повторить"]
+};
+
+function renderErrorMenu() {
+  return `${pageHead("Состояния интерфейса")}
+    <ul class="item-list">${[
+      [hasAccess() ? "register" : "login", "", "Ошибка формы"],
+      ["error", "403", "Нет доступа"],
+      ["error", "404", "Страница не найдена"],
+      ["error", "409", "Конфликт операции"],
+      ["error", "500", "Сбой сервера"]
+    ].map(([target, id, label]) => `<li>${link(target, `${tile("alert")}<span>${label}</span>`, { id, className: "location-link panel-list" })}</li>`).join("")}</ul>`;
+}
+
+function errorPanel(code) {
+  const [title, message, label] = errors[code] || errors["404"];
+  return `<section class="detail-panel error-panel">
+    ${tile("alert")}<span class="error-code">${escapeHTML(code)}</span><h1>${title}</h1><p class="muted intro">${message}</p>
+    <div class="action-row">${link(landing(), label, { className: "primary" })}${link("states", "К состояниям", { className: "control" })}</div>
+  </section>`;
+}
+
+function renderError() {
+  return errorPanel(Object.hasOwn(errors, selectedId) ? selectedId : "404");
+}
+
+function signIn(role) {
+  demo.role = role;
+  saveDemo();
+  beginScanner();
+  returnDraft = null;
+  navigate("#" + landing());
+}
+
+function updateMovement(item, changes, title) {
+  const now = new Date();
+  const dateLabel = new Intl.DateTimeFormat("ru", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(now);
+  demo.movements[item.number] = {
+    ...changes, events: [[now.toISOString(), dateLabel, title, member().name], ...(item.events || [])]
+  };
+  saveDemo();
+}
+
+function handleReturnAction(action, value) {
+  if (route !== "returns" || !returnDraft || returnDraft.completed) return;
+  const item = getItem(returnDraft.number);
+  if (action === "return-place") returnDraft.place = value;
+  if (action === "return-item") {
+    returnDraft.verified = returnDraft.place && value === item.number;
+    returnDraft.error = returnDraft.verified ? "" : "Это другой предмет. Считайте метку возвращаемого экземпляра.";
+  }
+  if (action === "return-confirm" && returnDraft.verified && item.holder === member().name) {
+    const placeId = returnDraft.place;
+    updateMovement(item, { status: "available", holder: "", place: placeId }, `Возврат на место «${getPlace(placeId).name}»`);
+    returnDraft.completed = true;
+  }
+  render(true);
+}
+
+const actions = {
+  "login-demo": signIn,
+  logout: () => signIn(""),
+  "fill-registration": () => {
+    const form = content.querySelector("form");
+    for (const [name, value] of Object.entries({
+      name: "Дарья Крылова", email: "daria@example.test", login: "daria",
+      password: "demo-qrtrail", confirm: "demo-qrtrail"
+    })) form.elements.namedItem(name).value = value;
+    form.elements.namedItem("name").focus();
+  },
+  "verify-email": () => {
+    if (demo.applicant.status === "unverified") demo.applicant.status = "verified";
+    saveDemo();
+    navigate("#access");
+  },
+  "review-applicant": () => {
+    demo.role = "administrator";
+    saveDemo();
+    navigate(destination("users", demo.applicant.login));
+  },
+  approve: () => {
+    if (demo.role !== "administrator" || demo.applicant.status !== "verified") return;
+    demo.applicant.status = "approved";
+    saveDemo();
+    render(true);
+  },
+  resolve: () => {
+    if (demo.role !== "administrator" || demo.resolved.includes(selectedId)) return;
+    demo.resolved.push(selectedId);
+    saveDemo();
+    render(true);
+  },
+  "scanner-mode": (mode) => {
+    scannerMode = mode;
+    scanMessage = "";
+    render(true);
+  },
+  "scan-wrong": () => {
+    scanMessage = "Это метка места. Считайте метку экземпляра.";
+    render(true);
+  },
+  "scan-item": (number) => {
+    scannedItem = number;
+    navigate(destination("item", number));
+  },
+  take: () => {
+    const item = getItem(selectedId);
+    if (scannedItem !== selectedId || !statusLabels[item.status][2]) return;
+    updateMovement(item, { status: "issued", holder: member().name, place: "" }, "Выдача");
+    scannedItem = "";
+    render(true);
+  }
+};
+
+function handleAction(action, value) {
+  if (action.startsWith("return-")) handleReturnAction(action, value);
+  else actions[action]?.(value);
+}
+
+function showFormErrors(form, errorsByField) {
+  for (const input of form.querySelectorAll("input")) {
+    const text = errorsByField[input.name] || "";
+    const hint = byId(input.getAttribute("aria-describedby"));
+    hint.textContent = text;
+    hint.hidden = !text;
+    if (text) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  }
+  const summary = form.querySelector("[data-form-alert]");
+  summary.hidden = false;
+  summary.textContent = "Проверьте выделенные поля.";
+  form.querySelector('[aria-invalid="true"]')?.focus();
+}
+
+function submitLogin(form, fields) {
+  const role = [employee, administrator].find((person) => person.login === fields.login.trim());
+  if (fields.password === "demo-qrtrail" && role) return signIn(role === employee ? "employee" : "administrator");
+  const errorsByField = {};
+  if (!fields.login.trim()) errorsByField.login = "Введите логин.";
+  if (!fields.password) errorsByField.password = "Введите пароль.";
+  if (!Object.keys(errorsByField).length) errorsByField.password = "Проверьте логин и пароль или выберите демонстрационный вход.";
+  showFormErrors(form, errorsByField);
+}
+
+function submitRegistration(form, fields) {
+  const name = fields.name.trim();
+  const login = fields.login.trim();
+  const email = fields.email.trim();
+  const errorsByField = {};
+  if (!name) errorsByField.name = "Укажите имя и фамилию.";
+  if (!form.elements.namedItem("email").validity.valid) errorsByField.email = "Укажите корректный адрес, например name@example.test.";
+  if (!/^[\w.-]{3,25}$/.test(login) || [employee.login, administrator.login].includes(login)) {
+    errorsByField.login = "Выберите свободный логин из 3–25 латинских букв, цифр или знаков «_», «-», «.»";
+  }
+  if (fields.password.length < 8) errorsByField.password = "Используйте не менее восьми символов.";
+  if (!fields.confirm || fields.confirm !== fields.password) errorsByField.confirm = "Повторите тот же пароль.";
+  if (Object.keys(errorsByField).length) return showFormErrors(form, errorsByField);
+
+  demo.applicant = {
+    name, login, email, initials: name.split(/\s+/).slice(0, 2).map((part) => part[0].toUpperCase()).join(""),
+    status: "unverified"
+  };
+  signIn("applicant");
+}
+
+content.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (!form.dataset.form) return;
+  event.preventDefault();
+  const fields = Object.fromEntries(new FormData(form));
+  if (form.dataset.form === "login") submitLogin(form, fields);
+  if (form.dataset.form === "register") submitRegistration(form, fields);
+  if (form.dataset.form === "settings") {
+    demo.hints = Object.hasOwn(fields, "hints");
+    saveDemo();
+    byId("settings-status").textContent = "Настройки сохранены";
+  }
+});
+
+render();
+  </script>
+</body>
+</html>
