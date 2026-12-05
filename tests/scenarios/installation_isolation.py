@@ -230,6 +230,15 @@ def check_t11(browser, a, b, labels):
     before_b = checked_catalog_rows(b.compose)
     assert before_a != before_b
 
+    for installation, own, foreign in ((a, employee_a, b), (b, employee_b, a)):
+        response = own.goto(f"{installation.url}/work/catalog/?q={NUMBER[-4:]}")
+        assert response.status == 200
+        expect(own.get_by_role("link", name=f"{installation.item_name} · {NUMBER}")).to_be_visible()
+        expect(own.get_by_role("link", name=installation.place_name)).to_be_visible()
+        expect(own.get_by_role("link", name=foreign.item_name)).to_have_count(0)
+        expect(own.get_by_role("link", name=foreign.place_name)).to_have_count(0)
+    print("T11: employee search returned only the matching item and place in each installation.")
+
     check_foreign_login_and_session(browser, a, b, employee_a, password_a)
     check_place_labels(a, b, employee_a, employee_b, labels)
     check_mysql_access(a, b)

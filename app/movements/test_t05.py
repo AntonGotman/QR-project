@@ -68,6 +68,18 @@ class T05MovementTests(LiveServerTestCase):
         )
 
     def test_concurrent_issue_at_row_lock_on_two_mysql_connections_has_one_holder_and_event(self):
+        self.assert_concurrent_issue_has_one_holder_and_event()
+
+    def test_concurrent_issue_of_new_unplaced_item_has_one_holder_and_event(self):
+        Instance.objects.filter(pk=self.drill.pk).update(
+            place=None, position=Instance.Position.AWAITING_PLACEMENT,
+        )
+        self.drill.refresh_from_db()
+        self.assert_concurrent_issue_has_one_holder_and_event()
+
+    def assert_concurrent_issue_has_one_holder_and_event(self):
+        initial_position = self.drill.position
+        source_id = self.drill.place_id
         candidates = [(actor, *self.scan_to_take(actor)) for actor in (self.first, self.second)]
         ready_to_lock = Barrier(2, timeout=8)
         mysql_connections = []
@@ -103,9 +115,12 @@ class T05MovementTests(LiveServerTestCase):
         self.assertEqual(position, (Instance.Position.WITH_HOLDER, winner.pk, None, 1))
         self.assertCountEqual([row["outcome"] for row in operations], ["taken", "already_held"])
         self.assertEqual(len(events), 1)
-        self.assertEqual(events[0]["from_place_id"], self.source.pk)
+        self.assertEqual(events[0]["from_place_id"], source_id)
         self.assertEqual(MovementOperation.objects.get(pk=events[0]["operation_id"]).actor_id, winner.pk)
-        print(f"T05 issue: MySQL connections {mysql_connections}; HTTP 302/409; holder {winner.username}; 1 issue event.")
+        print(
+            f"T05 issue ({initial_position}): MySQL connections {mysql_connections}; HTTP 302/409; "
+            f"holder {winner.username}; 1 issue event.",
+        )
 
     def test_lost_return_response_replays_committed_result_and_rejects_changed_destination(self):
         client, confirm_url = self.prepare_return()
