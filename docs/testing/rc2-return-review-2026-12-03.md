@@ -4,15 +4,15 @@
 
 ## Обновление локального стенда
 
-В PowerShell откройте прежний каталог `QRTrail-RC1`. Команды сохраняют имя проекта Compose и его том MySQL.
+В PowerShell откройте прежний каталог `QRTrail-RC1`. Команды открывают принятый снимок RC2 по тегу `qrtrail/rc2-accepted` (коммит `ce2503ae`) и сохраняют имя проекта Compose и его том MySQL.
 
 ```powershell
-git fetch origin qrtrail/rc1-acceptance
+git fetch origin tag qrtrail/rc2-accepted
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать RC2' }
-git switch --detach 0dbfd6dbcf14f3f2de45d499cf59f85ee2bbeae0
+git switch --detach refs/tags/qrtrail/rc2-accepted
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось открыть проверенную версию' }
 $launcher = Join-Path $env:TEMP 'qrtrail-rc1-phone.py'
-(Get-Content -Raw '.\ops\deploy\qrtrail_phone.py').Replace('"-p", "qrtrail-phone"', '"-p", "qrtrail-phone-rc1"') |
+(Get-Content -Raw -Encoding UTF8 '.\ops\deploy\qrtrail_phone.py').Replace('"-p", "qrtrail-phone"', '"-p", "qrtrail-phone-rc1"') |
     Set-Content -LiteralPath $launcher -Encoding UTF8
 py $launcher
 ```
