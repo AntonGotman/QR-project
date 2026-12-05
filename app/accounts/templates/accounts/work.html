@@ -1,7 +1,7 @@
-{% extends "base.html" %}
+{% extends "catalog/employee_layout.html" %}
 {% block title %}Рабочая зона · QRTrail{% endblock %}
-{% block content %}
+{% block employee_content %}
   <h1>Рабочая зона</h1>
+  <a class="button" href="{% url 'employee_catalog' %}">Открыть каталог</a>
   <a class="button" href="{% url 'scanner' %}">Сканировать предмет</a>
-  <p>Роль — сотрудник.</p>
 {% endblock %}

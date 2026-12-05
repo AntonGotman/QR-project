@@ -4,6 +4,7 @@ from . import administration, views
 from .labels import ITEM, PLACE, PUBLIC_NUMBER
 
 urlpatterns = [
+    path("work/catalog/", views.employee_catalog, name="employee_catalog"),
     re_path(rf"^items/(?P<number>{PUBLIC_NUMBER})/$", views.instance_card, name="instance_card"),
     re_path(rf"^places/(?P<number>{PUBLIC_NUMBER})/$", views.place_register, name="place_register"),
     path("catalog/", administration.catalog, name="catalog"),

@@ -95,15 +95,15 @@ def check_catalog_numbers(page):
         expect(page.get_by_role("link", name=f"{name} · {number}", exact=True)).to_have_count(1)
 
 
-def check_blocked_issue(employee, url, labels):
+def check_unplaced_issue_gate(employee, url, labels):
     employee.get_by_role("link", name="Открыть рабочую зону").click()
     employee.get_by_role("link", name="Сканировать предмет").click()
-    choose_file(employee, labels / "drill-1.png")
-    expect(employee.get_by_text(FIRST, exact=True)).to_be_visible()
-    expect(employee.get_by_text("Ожидает первичного размещения")).to_be_visible()
-    expect(employee.get_by_role("button", name="Взять", exact=True)).to_have_count(0)
     result = post_from_browser(employee, f"{url}/items/{FIRST}/take/", {"key": str(uuid4())})
     assert result.status == 409
+    choose_file(employee, labels / "drill-1.png")
+    expect(employee.get_by_text(FIRST, exact=True)).to_be_visible()
+    expect(employee.get_by_text("Не размещено")).to_be_visible()
+    expect(employee.get_by_role("button", name="Взять", exact=True)).to_be_visible()
 
 
 def set_first_place(page, number, name):
@@ -171,7 +171,7 @@ def check_t07(browser, args, admin_password, employee_password, labels):
         administrator.get_by_role("link", name="Каталог", exact=True).click()
     for number in (FIRST, SECOND):
         create_catalog_record(administrator, "Новый предмет", "Дрель", number)
-        expect(administrator.get_by_text("Ожидает первичного размещения")).to_be_visible()
+        expect(administrator.get_by_text("Не размещено")).to_be_visible()
         administrator.get_by_role("link", name="Каталог", exact=True).click()
     check_catalog_numbers(administrator)
 
@@ -180,7 +180,7 @@ def check_t07(browser, args, admin_password, employee_password, labels):
     administrator.get_by_role("link", name="Мой доступ").click()
     register_and_approve(administrator, employee, args.url, args.mail_url, employee_password)
     before_refusal = checked_catalog_rows(compose)
-    check_blocked_issue(employee, args.url, labels)
+    check_unplaced_issue_gate(employee, args.url, labels)
     assert checked_catalog_rows(compose) == before_refusal
 
     for number, name in ((FIRST, FIRST_PLACE), (SECOND, SECOND_PLACE)):
@@ -215,7 +215,7 @@ def check_t07(browser, args, admin_password, employee_password, labels):
     download_label(administrator, "Этикетка предмета", labels / "reprint.png")
     assert (labels / "reprint.png").read_bytes() == (labels / "drill-1.png").read_bytes()
     assert checked_catalog_rows(compose) == placed_rows
-    print("T07: four records created through forms, pre-placement take refused, print and restart kept all rows and QR.")
+    print("T07: four records created through forms, unplaced issue requires scan and confirmation, print and restart kept all rows and QR.")
     check_t03(employee, args.url, labels)
 
 

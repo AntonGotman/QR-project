@@ -75,20 +75,30 @@ class CatalogTests(TestCase):
         self.assertEqual(Place.objects.count(), 2)
         self.assertEqual(Instance.objects.count(), 1)
 
-    def test_direct_take_with_current_scan_refuses_unplaced_item_without_writing(self):
+    def test_new_unplaced_item_requires_scan_and_explicit_issue(self):
         drill = self.create_drill()
+        url = reverse("take_instance", args=[drill.number])
+        self.assertEqual(self.client.post(url, {"key": uuid4()}).status_code, 409)
+        self.assertFalse(MovementOperation.objects.exists())
+
         scanned = self.client.post(reverse("scanner"), {"code": label_value(ITEM, drill.number)})
         self.assertRedirects(scanned, reverse("instance_card", args=[drill.number]))
-        self.assertNotContains(self.client.get(scanned.url), ">Взять<")
-
-        key = self.client.session[TAKE_SCAN]["key"]
-        refused = self.client.post(reverse("take_instance", args=[drill.number]), {"key": key})
-        self.assertContains(refused, "Предмет ожидает первичного размещения.", status_code=409)
+        card = self.client.get(scanned.url)
+        self.assertContains(card, "Не размещено")
+        self.assertContains(card, ">Взять<")
         drill.refresh_from_db()
         self.assertEqual(drill.position, Instance.Position.AWAITING_PLACEMENT)
-        self.assertEqual(drill.position_version, 0)
-        self.assertFalse(MovementOperation.objects.exists())
         self.assertFalse(MovementEvent.objects.exists())
+
+        key = self.client.session[TAKE_SCAN]["key"]
+        self.assertEqual(self.client.post(url, {"key": key}).status_code, 302)
+        drill.refresh_from_db()
+        self.assertEqual(drill.position, Instance.Position.WITH_HOLDER)
+        self.assertEqual(drill.holder, self.employee)
+        self.assertEqual(drill.position_version, 1)
+        event = MovementEvent.objects.get()
+        self.assertEqual(event.operation.action, MovementOperation.Action.TAKE)
+        self.assertIsNone(event.from_place_id)
 
     def test_initial_placement_writes_history_once_and_rejects_a_different_place(self):
         drill = self.create_drill()

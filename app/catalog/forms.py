@@ -27,3 +27,18 @@ class InitialPlacementForm(forms.Form):
         queryset=Place.objects.filter(inspection_desk__isnull=True).order_by("name", "number"), label="Место",
     )
     key = forms.UUIDField(widget=forms.HiddenInput)
+
+
+class CatalogSearchForm(forms.Form):
+    q = forms.CharField(
+        required=False, max_length=200, label="Найти предмет или место",
+        widget=forms.TextInput(attrs={"type": "search", "placeholder": "Например, 234 или дрель"}),
+    )
+    availability = forms.ChoiceField(
+        required=False, label="Доступность",
+        choices=(("", "Любая"), ("available", "Только доступные"), ("unavailable", "Только недоступные")),
+    )
+    place = forms.ModelChoiceField(
+        required=False, to_field_name="number", label="Место", empty_label="Все места",
+        queryset=Place.objects.order_by("name", "number"),
+    )
