@@ -196,13 +196,16 @@ def request_email_change(request, profile_id=None):
     form = EmailChangeForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
         try:
-            deliver_link(request.user, target.pk, EMAIL_CHANGE, form.cleaned_data["email"])
+            notified = deliver_link(request.user, target.pk, EMAIL_CHANGE, form.cleaned_data["email"])
         except AccountConflict as error:
             form.add_error("email", str(error))
         except OSError:
-            form.add_error(None, "Не удалось отправить письма. Прежний адрес действует. Попробуйте ещё раз.")
+            form.add_error(None, "Не удалось отправить письмо на новый адрес. Прежний адрес действует. Попробуйте ещё раз.")
         else:
-            messages.success(request, "На новую почту отправлена ссылка, на прежнюю — уведомление.")
+            if notified:
+                messages.success(request, "На новую почту отправлена ссылка, на прежнюю — уведомление.")
+            else:
+                messages.warning(request, "Ссылка отправлена на новый адрес. Уведомление на прежний адрес не отправлено.")
             return redirect(profile_destination(target, request.user))
     return render(request, "accounts/account_form.html", {
         "form": form, "title": "Смена электронной почты", "target": target,

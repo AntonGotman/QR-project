@@ -65,39 +65,51 @@ def issue_link(actor, profile_id, purpose, new_email=""):
     return link, token, owner.get_username(), profile.email
 
 
+def send_account_message(subject, body, recipient):
+    letter = EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL, [recipient])
+    if get_connection().send_messages([letter]) != 1:
+        raise OSError("SMTP did not accept the account message.")
+
+
+def notify_previous_address(username, confirmed_email, new_email):
+    try:
+        send_account_message(
+            "QRTrail — запрошена смена почты",
+            f"Для учётной записи «{username}» запрошена смена почты на {new_email}. "
+            "Текущий адрес действует до подтверждения нового. Если вы не ожидали изменения, обратитесь к администратору.",
+            confirmed_email,
+        )
+    except OSError:
+        return False
+    return True
+
+
 def deliver_link(actor, profile_id, purpose, new_email=""):
     link, token, username, confirmed_email = issue_link(actor, profile_id, purpose, new_email)
-    if purpose == EMAIL_CHANGE:
-        url = settings.PUBLIC_ORIGIN + reverse("confirm_email_change", args=[token])
-        letters = [
-            EmailMessage(
-                "QRTrail — запрошена смена почты",
-                f"Для учётной записи «{username}» запрошена смена почты на {new_email}. "
-                "Текущий адрес действует до подтверждения нового. Если вы не ожидали изменения, обратитесь к администратору.",
-                settings.DEFAULT_FROM_EMAIL, [confirmed_email],
-            ),
-            EmailMessage(
+    notified = True
+    try:
+        if purpose == EMAIL_CHANGE:
+            # The old mailbox may no longer exist. Its notice must not block the owner's confirmation.
+            notified = notify_previous_address(username, confirmed_email, new_email)
+            url = settings.PUBLIC_ORIGIN + reverse("confirm_email_change", args=[token])
+            send_account_message(
                 "QRTrail — подтвердите новую почту",
                 f"Войдите в учётную запись «{username}» и подтвердите смену почты её текущим паролем. "
                 f"Ссылка действует 24 часа.\n\n{url}\n",
-                settings.DEFAULT_FROM_EMAIL, [new_email],
-            ),
-        ]
-    else:
-        url = settings.PUBLIC_ORIGIN + reverse("open_password_reset", args=[token])
-        letters = [EmailMessage(
-            "QRTrail — восстановление пароля",
-            f"Для учётной записи «{username}» запрошено восстановление пароля. "
-            f"Одноразовая ссылка действует один час.\n\n{url}\n",
-            settings.DEFAULT_FROM_EMAIL, [confirmed_email],
-        )]
-    try:
-        sent = get_connection().send_messages(letters)
-        if sent != len(letters):
-            raise OSError("SMTP did not accept all account messages.")
+                new_email,
+            )
+        else:
+            url = settings.PUBLIC_ORIGIN + reverse("open_password_reset", args=[token])
+            send_account_message(
+                "QRTrail — восстановление пароля",
+                f"Для учётной записи «{username}» запрошено восстановление пароля. "
+                f"Одноразовая ссылка действует один час.\n\n{url}\n",
+                confirmed_email,
+            )
     except OSError:
         AccountLink.objects.filter(pk=link.pk, nonce=link.nonce).delete()
         raise
+    return notified
 
 
 def read_link(token, purpose):

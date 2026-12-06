@@ -45,6 +45,8 @@ services:
         condition: service_healthy
     environment:
       QRTRAIL_SITE_HOST: ${QRTRAIL_SITE_HOST}
+      NO_PROXY: web,127.0.0.1,localhost
+      no_proxy: web,127.0.0.1,localhost
     ports:
       - "80:80"
       - "443:443"

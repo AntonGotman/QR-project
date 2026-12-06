@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from .access import grant_employee_permissions
 from .models import AccessProfile, AccountLink, Appeal
-from .security import EMAIL_CHANGE, LINK_SALT, PASSWORD_RESET
+from .security import EMAIL_CHANGE, LINK_SALT, PASSWORD_RESET, send_account_message
 from .testing import create_approved_profile
 
 
@@ -142,11 +142,27 @@ class ProfileSecurityTests(TestCase):
     def test_smtp_failure_leaves_current_address_and_allows_immediate_retry(self):
         with patch("accounts.security.get_connection", side_effect=OSError):
             response = self.client.post(reverse("request_email_change"), {"email": NEW_EMAIL})
-        self.assertContains(response, "Не удалось отправить письма")
+        self.assertContains(response, "Не удалось отправить письмо на новый адрес")
         self.assertFalse(AccountLink.objects.filter(profile=self.profile).exists())
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.email, OLD_EMAIL)
         self.request_change()
+
+    def test_old_mailbox_rejection_does_not_block_owners_email_change(self):
+        def reject_old_address(subject, body, recipient):
+            if recipient == OLD_EMAIL:
+                raise OSError("old mailbox unavailable")
+            return send_account_message(subject, body, recipient)
+
+        with patch("accounts.security.send_account_message", side_effect=reject_old_address):
+            response = self.client.post(reverse("request_email_change"), {"email": NEW_EMAIL}, follow=True)
+        self.assertContains(response, "Уведомление на прежний адрес не отправлено")
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.email, OLD_EMAIL)
+        confirm = self.mail_path(NEW_EMAIL, "/profile/email/confirm/")
+        self.assertRedirects(self.client.post(confirm, {"password": PASSWORD}), reverse("profile"))
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.email, NEW_EMAIL)
 
     def test_own_password_change_invalidates_pending_links_and_other_sessions(self):
         confirm = self.request_change()
