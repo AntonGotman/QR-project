@@ -40,6 +40,10 @@ class AccessProfile(models.Model):
         return self.display_name or self.user.get_username()
 
     @property
+    def initials(self):
+        return "".join(word[0] for word in self.name.split()[:2]).upper()
+
+    @property
     def is_approved(self):
         return self.email_verified_at is not None and self.approved_at is not None
 

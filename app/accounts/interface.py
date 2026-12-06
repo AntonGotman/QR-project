@@ -6,35 +6,37 @@ from .models import AccessProfile
 
 ITEM_PAGES = {"instance_card", "place_register", "take_instance", "catalog_instance", "catalog_place", "create_instance", "create_place", "initial_placement"}
 RETURN_PAGES = {"return_scan", "confirm_return", "start_return"}
-PROFILE_PAGES = {"profile", "edit_profile", "preferences", "request_email_change", "edit_password"}
+PROFILE_PAGES = {"profile", "edit_profile", "preferences", "request_email_change", "edit_password", "user_guide"}
 USER_PAGES = {"users", "user_profile", "edit_user", "admin_email_change", "approval_queue"}
 APPEAL_PAGES = {"appeals", "create_appeal", "appeal_detail", "resolve_appeal"}
 SCANNER_PAGES = {"scanner", "intake_scan", "intake_confirmation"}
 
 
 def navigation(request):
-    account = profile_for(request.user)
+    user = getattr(request, "user", None)
+    if user is None:
+        return {}
+    account = profile_for(user)
     if not account or not account.is_approved:
         return {}
     administrator = account.role == AccessProfile.Role.ADMINISTRATOR
-    if not administrator and not request.user.has_perm(VIEW_INSTANCE):
+    if not administrator and not user.has_perm(VIEW_INSTANCE):
         return {}
 
     current = request.resolver_match.url_name if request.resolver_match else ""
     catalog_route = "catalog" if administrator else "employee_catalog"
     work = [
-        ("Каталог", catalog_route, "catalog", ITEM_PAGES | {catalog_route}),
         ("Сканер", "intake_scan" if administrator else "scanner", "scan", SCANNER_PAGES),
+        ("Каталог", catalog_route, "catalog", ITEM_PAGES | {catalog_route}),
+        ("Мои предметы", "my_items", "box", RETURN_PAGES | {"my_items", "loss_confirmation"}),
     ]
-    if not administrator:
-        work.append(("Мои предметы", "my_items", "box", RETURN_PAGES | {"my_items", "loss_confirmation"}))
-    work.append(("Профиль", "profile", "user", PROFILE_PAGES))
     management = [
         ("Пользователи", "users", "users", USER_PAGES),
         ("Обращения", "appeals", "messages", APPEAL_PAGES),
     ] if administrator else []
     return {
         "shell_account": account,
+        "shell_profile_active": current in PROFILE_PAGES,
         "shell_admin": administrator,
         "shell_work": nav_links(work, current),
         "shell_management": nav_links(management, current),
@@ -58,7 +60,7 @@ def breadcrumbs(current, catalog_route, kwargs):
     if current in ITEM_PAGES:
         label = {
             "place_register": "Ведомость места", "catalog_place": "Ведомость места",
-            "create_place": "Новое место", "create_instance": "Новый предмет", "initial_placement": "Первичное размещение",
+            "create_place": "Новое место", "create_instance": "Добавить предмет", "initial_placement": "Первичное размещение",
         }.get(current, "Карточка предмета")
         return [workspace, catalog, (label, "")]
     if current == "my_items":
@@ -69,6 +71,8 @@ def breadcrumbs(current, catalog_route, kwargs):
         name = {"edit_profile": "Настройки профиля", "preferences": "Общие настройки",
                 "request_email_change": "Смена почты", "edit_password": "Смена пароля"}[current]
         return [profile, (name, "")]
+    if current == "user_guide":
+        return [profile, ("Общие настройки", reverse("preferences")), ("Документация", "")]
     if current in USER_PAGES:
         if current == "users":
             return [admin, ("Пользователи", "")]

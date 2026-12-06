@@ -12,6 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from employee_access import verification_link
 from identify_drill import choose_file
+from interface_preferences import check_preferences
 
 
 PASSWORD = "Indigo-Mill-2401!"
@@ -19,11 +20,15 @@ CHANGED = "Verified-Access-9904!"
 SEARCH_ITEM = "12345678"
 
 
-def open_mail_body(mail_url, recipient, subject):
+def matching_mail(mail_url, recipient, subject):
     with urlopen(f"{mail_url}/api/v1/messages?limit=100", timeout=5) as response:
         messages = json.load(response)["messages"]
-    match = next(message for message in messages if subject in message["Subject"]
-                 and any(address["Address"] == recipient for address in message["To"]))
+    return [message for message in messages if subject in message["Subject"]
+            and any(address["Address"] == recipient for address in message["To"])]
+
+
+def open_mail_body(mail_url, recipient, subject):
+    match = matching_mail(mail_url, recipient, subject)[0]
     with urlopen(f"{mail_url}/api/v1/message/{match['ID']}", timeout=5) as response:
         return json.load(response)["Text"]
 
@@ -69,14 +74,16 @@ def register_and_approve(page, admin, url, mail_url, username, email):
 def check_catalog_layout(page, url, mobile):
     title = page.get_by_role("heading", name="Каталог", exact=True)
     expect(title).to_be_visible()
-    query = page.get_by_label("Найти предмет или место")
+    query = page.get_by_label("Найти инструмент или место")
     query.fill("234")
+    page.get_by_role("button", name="Найти", exact=True).click()
+    expect(query).to_have_value("234")
     if mobile:
         page.get_by_role("button", name="Фильтры", exact=True).click()
     page.get_by_role("button", name=re.compile("^Доступность:")).click()
     page.get_by_role("button", name="Только доступные", exact=True).click()
     page.get_by_role("button", name=re.compile("^Сортировка:")).click()
-    page.get_by_role("button", name="По номеру", exact=True).click()
+    page.get_by_role("button", name="Номер: по возрастанию", exact=True).click()
     page.get_by_role("button", name="Сетка", exact=True).click()
     expect(page.get_by_role("button", name="Сетка", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(page.get_by_role("link", name=re.compile(f"Дрель Север · {SEARCH_ITEM}"))).to_be_visible()
@@ -87,11 +94,23 @@ def check_catalog_layout(page, url, mobile):
     else:
         expect(breadcrumbs).to_contain_text("Карточка предмета")
     page.locator("main dl").get_by_role("link", name="Стеллаж А").click()
-    expect(page.get_by_text("Ведомость места", exact=False).last).to_be_visible()
+    expect(page.get_by_role("region", name="Место хранения").get_by_role("heading", name="Стеллаж А")).to_be_visible()
     page.get_by_role("link", name="К результатам поиска").click()
     expect(query).to_have_value("234")
     assert "view=grid" in page.url and "availability=available" in page.url and "sort=number" in page.url
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    if mobile:
+        opener = page.get_by_role("button", name="Меню", exact=True)
+        opener.click()
+        expect(page.get_by_role("dialog", name="Меню QRTrail")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(opener).to_be_focused()
+        opener.click()
+    menu = page.get_by_role("navigation", name="Основная навигация")
+    expect(menu.get_by_role("link")).to_have_text(["Сканер", "Каталог", "Мои предметы"])
+    expect(page.get_by_role("link", name=re.compile("^Профиль:"))).to_be_visible()
+    if mobile:
+        page.keyboard.press("Escape")
     navigation(page, "Сканер", mobile)
     expect(page.get_by_role("button", name="Включить камеру")).to_be_visible()
     expect(page.get_by_role("button", name="Выбрать файл")).to_be_visible()
@@ -114,8 +133,12 @@ def check_credentials(page, admin, browser, url, mail_url, username, old_email, 
     admin.goto(edit_url)
     admin.get_by_role("button", name="Отправить письмо для восстановления").click()
     previous_reset = open_mail_body(mail_url, old_email, "восстановление пароля")
+    assert not matching_mail(mail_url, new_email, "восстановление пароля")
     previous_url = re.search(r"https?://\S+/password/reset/\S+", previous_reset).group()
     assert admin.goto(change_url).status == 403
+    guest = browser.new_page()
+    guest.goto(change_url)
+    expect(guest.get_by_role("heading", name="Вход в систему")).to_be_visible()
     page.goto(change_url)
     page.get_by_label("Текущий пароль").fill("incorrect")
     page.get_by_role("button", name="Подтвердить почту").click()
@@ -126,8 +149,8 @@ def check_credentials(page, admin, browser, url, mail_url, username, old_email, 
     expect(page.get_by_text(new_email, exact=True)).to_be_visible()
     expect(page.get_by_role("img", name="Персональный QR-код")).to_be_visible()
     page.get_by_role("img", name="Персональный QR-код").evaluate("(image) => image.decode()")
+    assert page.goto(change_url).status == 400
 
-    guest = browser.new_page()
     assert guest.goto(previous_url).status == 400
     admin.goto(edit_url)
     admin.get_by_role("button", name="Отправить письмо для восстановления").click()
@@ -144,14 +167,18 @@ def check_credentials(page, admin, browser, url, mail_url, username, old_email, 
     login(page, url, username, CHANGED)
 
 
-def check_appeals(page, admin, url, username):
+def check_appeals(page, admin, url, username, mobile):
     page.goto(f"{url}/profile/")
     page.get_by_role("link", name="Общие настройки").click()
-    expect(page.locator("main").get_by_role("link", name="К профилю")).to_have_count(0)
-    page.get_by_label("Тема оформления").select_option("dark")
-    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
-    page.get_by_label("Тема оформления").select_option("light")
-    page.goto(f"{url}/profile/")
+    for theme, name in (("dark", "Тёмная"), ("light", "Светлая")):
+        page.get_by_role("button", name="Тема оформления").click()
+        page.get_by_role("button", name=name, exact=True).click()
+        expect(page.locator("html")).to_have_attribute("data-theme", theme)
+    if mobile:
+        page.get_by_role("button", name="Меню", exact=True).click()
+        page.get_by_role("link", name=re.compile("^Профиль:")).click()
+    else:
+        page.get_by_role("navigation", name="Путь к странице").get_by_role("link", name="Профиль").click()
     page.get_by_role("link", name="Мои обращения").click()
     page.get_by_role("link", name="Новое обращение").click()
     title = f"Повреждена метка — {username}"
@@ -165,8 +192,8 @@ def check_appeals(page, admin, url, username):
     expect(page.get_by_text("Решено", exact=True)).to_be_visible()
 
 
-def check_return(page, url, labels):
-    page.goto(f"{url}/scanner/")
+def check_return(page, url, labels, mobile):
+    navigation(page, "Сканер", mobile)
     choose_file(page, labels / "drill-1.png")
     page.get_by_role("button", name="Взять", exact=True).click()
     page.goto(f"{url}/my-items/")
@@ -178,7 +205,8 @@ def check_return(page, url, labels):
     choose_file(page, labels / "drill-1.png")
     expect(progress).to_have_text("Подтверждение")
     page.get_by_role("button", name="Подтвердить возврат").click()
-    expect(page.locator("main").get_by_text("Возврат", exact=False).last).to_be_visible()
+    expect(page.locator("main dl").get_by_role("link", name="Стеллаж Б")).to_be_visible()
+    expect(page.get_by_role("region", name="История").get_by_role("listitem").first).to_contain_text("Возврат")
 
 
 def main():
@@ -204,8 +232,9 @@ def main():
             profile_url = register_and_approve(page, admin, args.url, args.mail_url, username, email)
             check_catalog_layout(page, args.url, mobile)
             check_credentials(page, admin, browser, args.url, args.mail_url, username, email, profile_url)
-            check_appeals(page, admin, args.url, username)
-            check_return(page, args.url, args.labels)
+            check_preferences(page, args.url, args.labels)
+            check_appeals(page, admin, args.url, username, mobile)
+            check_return(page, args.url, args.labels, mobile)
             assert not errors, errors
             page.close()
             print(f"{width}×{height}: passed catalog, access, mail and password changes, appeals and two-scan return.")

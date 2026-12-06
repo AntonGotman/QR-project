@@ -1,24 +1,68 @@
 {% extends "base.html" %}
 {% block title %}Общие настройки · QRTrail{% endblock %}
 {% block content %}
-  <h1>Общие настройки</h1>
-  <section class="panel narrow-panel">
-    <h2>Интерфейс</h2>
-    <div class="stack">
-      <label for="interface-theme">Тема оформления</label>
-      <select id="interface-theme" disabled>
-        <option value="system">Как на устройстве</option>
-        <option value="light">Светлая</option>
-        <option value="dark">Тёмная</option>
-      </select>
-    </div>
-  </section>
-  {% if not shell_admin %}
-    <section class="panel narrow-panel">
-      <h2>Сканер</h2>
-      <p><label><input type="checkbox" disabled data-scan-preference="sound"> Звук при считывании</label></p>
-      <p><label><input type="checkbox" disabled data-scan-preference="vibration"> Вибрация при считывании</label></p>
-      <label><input type="checkbox" disabled data-scan-preference="hints"> Подсказки камеры</label>
+  <div class="page-head"><h1>Общие настройки</h1></div>
+  <div class="preferences">
+    <section class="preference-group">
+      <h2>Интерфейс</h2>
+      <div class="panel preference-panel">
+        <div class="preference-row">
+          {% include 'interface/icon.html' with icon='settings' %}
+          <div class="preference-copy"><label for="interface-theme">Тема оформления</label><small>Системная тема следует настройкам устройства</small></div>
+          <div class="catalog-field theme-field"><select id="interface-theme" disabled>
+            <option value="light">Светлая</option>
+            <option value="dark">Тёмная</option>
+            <option value="system">Системная</option>
+          </select></div>
+        </div>
+      </div>
     </section>
-  {% endif %}
+    <section class="preference-group">
+      <h2>Сканер</h2>
+      <div class="panel preference-panel">
+        <label class="preference-row">
+          {% include 'interface/icon.html' with icon='volume' %}
+          <span class="preference-copy"><strong>Звук сканера</strong><small>Сигнал при распознавании QR</small></span>
+          <input type="checkbox" class="preference-switch" role="switch" aria-label="Звук сканера" disabled data-scan-preference="sound">
+        </label>
+        <label class="preference-row">
+          {% include 'interface/icon.html' with icon='vibration' %}
+          <span class="preference-copy"><strong>Вибрация сканера</strong><small>На устройствах с поддержкой вибрации</small></span>
+          <input type="checkbox" class="preference-switch" role="switch" aria-label="Вибрация сканера" disabled data-scan-preference="vibration">
+        </label>
+        <label class="preference-row">
+          {% include 'interface/icon.html' with icon='scan' %}
+          <span class="preference-copy"><strong>Подсказки камеры</strong></span>
+          <input type="checkbox" class="preference-switch" role="switch" aria-label="Подсказки камеры" disabled data-scan-preference="hints">
+        </label>
+      </div>
+    </section>
+    <section class="preference-group">
+      <h2>Приложение</h2>
+      <div class="panel preference-panel">
+        <div class="preference-row">
+          {% include 'interface/icon.html' with icon='bell' %}
+          <div class="preference-copy"><strong>Push-уведомления</strong>
+            <small>Можно проверить системное уведомление. Серверная доставка пока не настроена.</small>
+            <button type="button" class="secondary" id="test-notification">Тестовое уведомление</button>
+            <p class="profile-feedback" id="notification-status" role="status"></p>
+          </div>
+        </div>
+        <div class="preference-row">
+          {% include 'interface/icon.html' with icon='device' %}
+          <div class="preference-copy"><strong>Установка приложения</strong>
+            <small>Открывайте QRTrail с главного экрана или рабочего стола.</small>
+            <button type="button" class="secondary" data-action="install-app">Как установить</button>
+            <p class="profile-feedback" id="install-status" role="status"></p>
+            <a class="button secondary" id="install-external" target="_blank" rel="noopener" href="{% url 'preferences' %}" hidden>Открыть в браузере</a>
+          </div>
+        </div>
+        <div class="preference-row">
+          {% include 'interface/icon.html' with icon='catalog' %}
+          <div class="preference-copy"><strong>Документация</strong></div>
+          <a class="button secondary" href="{% url 'user_guide' %}" aria-label="Открыть документацию">Открыть</a>
+        </div>
+      </div>
+    </section>
+  </div>
 {% endblock %}

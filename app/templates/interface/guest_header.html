@@ -1,0 +1,6 @@
+<header class="guest-header">
+  {% include 'interface/brand.html' %}
+  {% if request.user.is_authenticated and not hide_logout %}
+    <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="link-button" type="submit">Выйти</button></form>
+  {% endif %}
+</header>

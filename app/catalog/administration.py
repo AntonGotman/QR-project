@@ -33,7 +33,7 @@ def create_place(request):
 @administrator_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def create_instance(request):
-    return create_record(request, InstanceForm, "Новый предмет", "catalog_instance")
+    return create_record(request, InstanceForm, "Добавить предмет", "catalog_instance")
 
 
 @administrator_required

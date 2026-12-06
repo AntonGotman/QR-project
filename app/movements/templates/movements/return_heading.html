@@ -1,0 +1,8 @@
+<div class="back-links"><a class="button secondary" href="{% url 'my_items' %}">К моим предметам</a></div>
+<div class="page-head">
+  <div>
+    <h1>Возврат предмета</h1>
+    <p>{{ return_item.name }} · {% include 'catalog/number.html' with number=return_item.number %}</p>
+  </div>
+</div>
+{% include 'movements/return_progress.html' %}

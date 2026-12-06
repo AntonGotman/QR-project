@@ -3,7 +3,6 @@ import { readQrCodes } from "./qr-decoder.js";
 
 const startCamera = document.querySelector("#start-camera");
 const chooseFile = document.querySelector("#choose-file");
-const chooseCameraFile = document.querySelector("#choose-camera-file");
 const photoFile = document.querySelector("#photo-file");
 const serverPhoto = document.querySelector("#server-photo");
 const feedback = document.querySelector("#feedback");
@@ -11,42 +10,57 @@ const form = document.querySelector("#scan-form");
 
 const maxPhotoBytes = 16 * 1024 * 1024;
 const maxPhotoPixels = 50_000_000;
-const closeCamera = setupCamera(startCamera, submitCode, message => {
+const resetCamera = setupCamera(startCamera, submitCode, message => {
     feedback.textContent = message;
 });
 
 function setBusy(busy) {
     startCamera.disabled = busy;
     chooseFile.disabled = busy;
-    chooseCameraFile.disabled = busy;
     serverPhoto.disabled = busy;
 }
 
+const scanner = document.querySelector("#camera-dialog");
+const dialog = scanner instanceof HTMLDialogElement ? scanner : null;
+function openScanner() {
+    if (dialog && !dialog.open) dialog.showModal();
+}
+openScanner();
+if (dialog && document.referrer) {
+    const previous = new URL(document.referrer);
+    if (previous.origin === location.origin && previous.pathname !== location.pathname && previous.pathname !== "/login/") {
+        dialog.querySelector("#stop-camera").href = previous.href;
+    }
+}
 let scanAudio;
 
 for (const button of [startCamera, chooseFile]) {
     button.addEventListener("click", () => {
         if (localStorage.getItem("qrtrail-scan-sound") !== "1" || !window.AudioContext) return;
-        scanAudio ??= new AudioContext();
-        scanAudio.resume().catch(() => {});
+        try {
+            scanAudio ??= new AudioContext();
+            scanAudio.resume().catch(() => {});
+        } catch { /* Reading a label also works without audio. */ }
     });
 }
 
 function signalRead() {
-    if (localStorage.getItem("qrtrail-scan-vibration") === "1") navigator.vibrate?.(70);
-    if (scanAudio?.state !== "running") return;
+    if (localStorage.getItem("qrtrail-scan-vibration") === "1") navigator.vibrate?.(60);
+    if (localStorage.getItem("qrtrail-scan-sound") !== "1" || scanAudio?.state !== "running") return;
     const tone = scanAudio.createOscillator();
     const gain = scanAudio.createGain();
-    gain.gain.value = 0.08;
-    tone.frequency.value = 740;
+    const now = scanAudio.currentTime;
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    tone.frequency.value = 760;
     tone.connect(gain).connect(scanAudio.destination);
-    tone.start();
-    tone.stop(scanAudio.currentTime + 0.09);
+    tone.start(now);
+    tone.stop(now + 0.12);
 }
 
 function submitCode(code) {
     signalRead();
-    closeCamera();
+    resetCamera();
     photoFile.value = "";
     feedback.textContent = "QR-код прочитан. Проверяем метку…";
     form.elements.code.value = code;
@@ -54,7 +68,7 @@ function submitCode(code) {
 }
 
 function openFilePicker() {
-    closeCamera();
+    resetCamera();
     photoFile.value = "";
     serverPhoto.hidden = true;
     feedback.textContent = "";
@@ -62,7 +76,6 @@ function openFilePicker() {
 }
 
 chooseFile.addEventListener("click", openFilePicker);
-chooseCameraFile.addEventListener("click", openFilePicker);
 
 async function readPhoto(file) {
     const url = URL.createObjectURL(file);
@@ -124,6 +137,7 @@ photoFile.addEventListener("change", async () => {
 form.addEventListener("submit", () => setBusy(true));
 window.addEventListener("pageshow", event => {
     if (!event.persisted) return;
+    openScanner();
     form.reset();
     photoFile.value = "";
     serverPhoto.hidden = true;

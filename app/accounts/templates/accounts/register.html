@@ -1,13 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Регистрация сотрудника · QRTrail{% endblock %}
+{% block title %}Регистрация · QRTrail{% endblock %}
 {% block content %}
   <section class="account-panel">
-  <h1>Регистрация сотрудника</h1>
-  <form class="stack" method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Зарегистрироваться</button>
-  </form>
-  <p><a href="{% url 'login' %}">Войти</a></p>
+    <span class="tile">{% include 'interface/icon.html' with icon='user' %}</span>
+    <h1>Регистрация</h1>
+    <p class="muted intro">Для допуска подтвердите почту и дождитесь одобрения администратора.</p>
+    <form class="stack" method="post">
+      {% csrf_token %}
+      {% include 'interface/form_fields.html' with compact_help=True %}
+      <button class="full" type="submit">Зарегистрироваться</button>
+    </form>
+    <div class="account-links registration-links">
+      <details>
+        <summary>Требования к логину и паролю</summary>
+        <p>{{ form.username.help_text }}</p>
+        {{ form.password1.help_text|safe }}
+      </details>
+      <a href="{% url 'login' %}">Ко входу</a>
+    </div>
   </section>
 {% endblock %}

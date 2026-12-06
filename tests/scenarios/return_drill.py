@@ -67,7 +67,7 @@ def check_return(browser, url, labels, other_username, other_password):
     reject_label(page, labels / "foreign-drill-1.png", "Метка другой установки.", ITEM_STEP)
 
     other.get_by_role("link", name="Мои предметы").click()
-    expect(other.get_by_text("У вас пока нет предметов.")).to_be_visible()
+    expect(other.get_by_text("У вас пока нет предметов")).to_be_visible()
     foreign_start = post_from_browser(other, f"{url}/my-items/{FIRST}/return/", {})
     assert foreign_start.status == 409 and "только текущему держателю" in foreign_start.text()
     reject_direct_confirmation(other, confirmation_url, SECOND, "Начните возврат этого предмета")
@@ -100,7 +100,7 @@ def check_return(browser, url, labels, other_username, other_password):
     expect(page.get_by_role("link", name=f"Дрель · {SECOND}")).to_have_count(1)
     page.get_by_role("link", name="Мои предметы").click()
     page.reload()
-    expect(page.get_by_text("У вас пока нет предметов.")).to_be_visible()
+    expect(page.get_by_text("У вас пока нет предметов")).to_be_visible()
     print("T03: D1 was issued from M1, returned exactly once to M2 next to D2, left My items, and has one issue and one return. Replay and payload conflict checked.")
 
 

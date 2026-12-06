@@ -13,7 +13,7 @@ class PlaceForm(forms.ModelForm):
 
 
 class InstanceForm(forms.ModelForm):
-    icon = forms.ChoiceField(label="Иконка предмета", choices=Instance.Icon.choices, required=False, widget=forms.RadioSelect)
+    icon = forms.ChoiceField(label="Иконка предмета", choices=Instance.Icon.choices, initial=Instance.Icon.BOX, required=False, widget=forms.RadioSelect)
 
     class Meta(PlaceForm.Meta):
         model = Instance
@@ -39,11 +39,14 @@ class InitialPlacementForm(forms.Form):
 class CatalogSearchForm(forms.Form):
     view = forms.ChoiceField(required=False, choices=(("list", "Список"), ("grid", "Сетка")))
     sort = forms.ChoiceField(required=False, label="Сортировка", choices=(
-        ("", "По названию"), ("number", "По номеру"), ("name-desc", "По названию (Я–А)"),
+        ("", "По умолчанию"), ("name", "Название: А–Я"), ("name-desc", "Название: Я–А"),
+        ("number", "Номер: по возрастанию"), ("number-desc", "Номер: по убыванию"),
     ))
     q = forms.CharField(
-        required=False, max_length=200, label="Найти предмет или место",
-        widget=forms.TextInput(attrs={"type": "search", "placeholder": "Например, 234 или дрель"}),
+        required=False, max_length=200, label="Найти инструмент или место",
+        widget=forms.TextInput(attrs={
+            "type": "search", "placeholder": "Введите название, описание или ID", "autocomplete": "off",
+        }),
     )
     availability = forms.ChoiceField(
         required=False, label="Доступность",

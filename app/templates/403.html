@@ -1,2 +1,2 @@
 {% extends "interface/error.html" %}
-{% block content %}{% with error_code="403" error_title="Нет доступа" error_text="Проверьте, под какой учётной записью вы вошли." %}{{ block.super }}{% endwith %}{% endblock %}
+{% block content %}{% with error_code="403" error_title="Доступ запрещён" error_text="Проверьте, под какой учётной записью вы вошли." %}{{ block.super }}{% endwith %}{% endblock %}

@@ -7,7 +7,7 @@ from django.contrib.auth.models import Permission
 from django.core import mail, signing
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import Client, TestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from .access import TAKE_INSTANCE, VIEW_INSTANCE
@@ -20,6 +20,15 @@ REGISTRATION = {
     "password1": "BenchRegister-0482!",
     "password2": "BenchRegister-0482!",
 }
+
+
+@override_settings(DEBUG=False, ALLOWED_HOSTS=["testserver"])
+class ErrorPagesTests(SimpleTestCase):
+    def test_invalid_host_shows_bad_request_before_authentication(self):
+        response = self.client.get("/", HTTP_HOST="unconfigured.example")
+
+        self.assertContains(response, "Некорректный запрос", status_code=400)
+        self.assertContains(response, "interface/errors/400.webp", status_code=400)
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")

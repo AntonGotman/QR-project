@@ -1,0 +1,22 @@
+<dialog class="photo-dialog" id="profile-photo-dialog" aria-labelledby="photo-heading">
+  <header><h2 id="photo-heading">Фото профиля</h2>
+    <button type="button" class="secondary" data-close-photo aria-label="Закрыть фото профиля">{% include 'interface/icon.html' with icon='close' %}</button>
+  </header>
+  <div class="photo-body">
+    <div class="profile-photo-preview">
+      <img alt="Фото профиля" {% if target.avatar %}src="{% url 'profile_avatar' target.pk %}"{% else %}hidden{% endif %}>
+      <span {% if target.avatar %}hidden{% endif %}>Фото не установлено</span>
+    </div>
+    {% if editable %}
+      {% if immediate %}<form id="photo-form" data-save-immediately method="post" action="{% url 'change_photo' %}" enctype="multipart/form-data">{% csrf_token %}</form>{% endif %}
+      <div class="action-row">
+        <button type="button" class="secondary" data-choose-photo>Выбрать фото</button>
+        <button type="button" class="secondary" data-remove-photo {% if not target.avatar %}disabled{% endif %}>Удалить фото</button>
+      </div>
+      <input type="file" name="avatar_file" id="profile-photo-file" accept="image/jpeg,image/png,image/webp" form="photo-form" hidden>
+      <input type="hidden" name="clear_avatar" form="photo-form" id="clear-avatar">
+      <p class="profile-feedback">JPEG, PNG или WebP, до 4 МБ и 16 Мп.</p>
+      <p class="profile-feedback" role="status"></p>
+    {% endif %}
+  </div>
+</dialog>
