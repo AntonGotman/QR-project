@@ -285,6 +285,7 @@ dialog { border-color: var(--line); background: var(--paper); color: var(--ink);
 .location-link > .ui-icon { color: var(--accent-text); }
 .location-link span { min-width: 0; overflow-wrap: anywhere; }
 .location-link small { display: block; color: var(--muted); font-weight: 450; }
+.place-result > strong { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
 .place-result .catalog-number { margin-left: auto; }
 [data-theme=dark] .catalog-number { color: var(--muted); }
 
@@ -342,7 +343,7 @@ button.copy-row:hover { background: transparent; color: var(--accent-text); }
   border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
 }
 .owned-record .item-identity { flex: 1 1 210px; }
-.owned-record .item-name { display: block; font-weight: 720; text-decoration: none; }
+.owned-record .item-name { display: block; overflow-wrap: anywhere; font-weight: 720; text-decoration: none; }
 .owned-record .item-name:hover { text-decoration: underline; }
 .return-progress {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;

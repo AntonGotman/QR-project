@@ -89,12 +89,12 @@ def open_catalog(page, url):
 
 def check_navigation(page, url, viewport):
     open_catalog(page, url)
-    if viewport[0] < 768:
+    if viewport[0] <= 820:
         page.get_by_text("Меню", exact=True).click()
     expect(page.get_by_role("link", name="Сканер", exact=True)).to_be_visible()
     expect(page.get_by_role("link", name="Мои предметы")).to_be_visible()
-    if viewport[0] < 768:
-        page.get_by_text("Меню", exact=True).click()
+    if viewport[0] <= 820:
+        page.get_by_role("button", name="Свернуть").click()
     search(page, "234")
     available = page.get_by_role("link", name=f"Дрель Север · {AVAILABLE}")
     held = page.get_by_role("link", name=f"Дрель Север · {HELD}")
