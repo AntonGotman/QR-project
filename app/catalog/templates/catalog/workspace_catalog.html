@@ -85,7 +85,8 @@
         <h2 id="catalog-places">Места <span>{{ places|length }}</span></h2>
         <ul class="catalog-list place-list">
           {% for place in places %}
-            <li><a class="catalog-row" href="{% url place_route number=place.number %}?{{ catalog_query }}">
+            <li><a class="catalog-row" href="{% url place_route number=place.number %}?{{ catalog_query }}"
+                     aria-label="{{ place.name }} · {{ place.number }}">
               <strong>{{ place.name }}</strong>
               {% include "catalog/number.html" with number=place.number %}
             </a></li>
