@@ -3,7 +3,6 @@ import { readQrCodes } from "./qr-decoder.js";
 
 const startCamera = document.querySelector("#start-camera");
 const chooseFile = document.querySelector("#choose-file");
-const chooseCameraFile = document.querySelector("#choose-camera-file");
 const photoFile = document.querySelector("#photo-file");
 const serverPhoto = document.querySelector("#server-photo");
 const feedback = document.querySelector("#feedback");
@@ -11,37 +10,31 @@ const form = document.querySelector("#scan-form");
 
 const maxPhotoBytes = 16 * 1024 * 1024;
 const maxPhotoPixels = 50_000_000;
-const closeCamera = setupCamera(startCamera, submitCode, message => {
+const resetCamera = setupCamera(startCamera, submitCode, message => {
     feedback.textContent = message;
 });
 
 function setBusy(busy) {
     startCamera.disabled = busy;
     chooseFile.disabled = busy;
-    chooseCameraFile.disabled = busy;
     serverPhoto.disabled = busy;
 }
 
-const entry = document.querySelector("#scanner-entry");
+const scanner = document.querySelector("#camera-dialog");
+const dialog = scanner instanceof HTMLDialogElement ? scanner : null;
 function openScanner() {
-    if (entry && !entry.open) entry.showModal();
-    document.querySelector("#scanner-hint").hidden = localStorage.getItem("qrtrail-scan-hints") === "0";
+    if (dialog && !dialog.open) dialog.showModal();
 }
 openScanner();
-if (entry && document.referrer) {
+if (dialog && document.referrer) {
     const previous = new URL(document.referrer);
     if (previous.origin === location.origin && previous.pathname !== location.pathname && previous.pathname !== "/login/") {
-        entry.querySelector(".camera-close").href = previous.href;
+        dialog.querySelector("#stop-camera").href = previous.href;
     }
 }
-entry?.addEventListener("cancel", event => {
-    event.preventDefault();
-    entry.querySelector(".camera-close").click();
-});
-
 let scanAudio;
 
-for (const button of [startCamera, chooseFile, chooseCameraFile]) {
+for (const button of [startCamera, chooseFile]) {
     button.addEventListener("click", () => {
         if (localStorage.getItem("qrtrail-scan-sound") !== "1" || !window.AudioContext) return;
         try {
@@ -67,7 +60,7 @@ function signalRead() {
 
 function submitCode(code) {
     signalRead();
-    closeCamera();
+    resetCamera();
     photoFile.value = "";
     feedback.textContent = "QR-код прочитан. Проверяем метку…";
     form.elements.code.value = code;
@@ -75,7 +68,7 @@ function submitCode(code) {
 }
 
 function openFilePicker() {
-    closeCamera();
+    resetCamera();
     photoFile.value = "";
     serverPhoto.hidden = true;
     feedback.textContent = "";
@@ -83,7 +76,6 @@ function openFilePicker() {
 }
 
 chooseFile.addEventListener("click", openFilePicker);
-chooseCameraFile.addEventListener("click", openFilePicker);
 
 async function readPhoto(file) {
     const url = URL.createObjectURL(file);

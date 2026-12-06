@@ -103,7 +103,9 @@ export function setupCamera(startButton, submitCode, showFeedback) {
     const torch = dialog.querySelector("#camera-torch");
     const torchStatus = dialog.querySelector("#camera-torch-status");
     const modeButtons = [...dialog.querySelectorAll("[data-camera-mode]")];
-    const entryModes = document.querySelectorAll("[data-entry-mode]");
+    const closeButton = dialog.querySelector("#stop-camera");
+    const isModal = dialog instanceof HTMLDialogElement;
+    const entryHint = dialog.querySelector("#scanner-hint");
     let camera = null;
     let mode = "auto";
 
@@ -124,7 +126,11 @@ export function setupCamera(startButton, submitCode, showFeedback) {
     function syncControls() {
         device.disabled = !camera?.ready || Boolean(camera.capturing);
         shutter.disabled = device.disabled;
-        shutter.hidden = mode !== "photo";
+        shutter.hidden = !camera || mode !== "photo";
+        startButton.hidden = Boolean(camera);
+        if (!isModal) closeButton.hidden = !camera;
+        status.hidden = !camera;
+        entryHint.hidden = Boolean(camera) || localStorage.getItem("qrtrail-scan-hints") === "0";
         const torchSupported = Boolean(camera?.torchSupported);
         torch.disabled = !torchSupported || camera.torchPending || camera.capturing;
         torch.title = torchSupported ? "" : "Фонарик недоступен для этой камеры";
@@ -137,10 +143,6 @@ export function setupCamera(startButton, submitCode, showFeedback) {
 
     function setMode(nextMode) {
         mode = nextMode;
-        for (const button of entryModes) {
-            button.setAttribute("aria-pressed", String(button.dataset.entryMode === mode));
-        }
-        document.querySelector("#entry-shutter").hidden = mode !== "photo";
         if (camera) resetTarget(camera);
         syncControls();
         if (camera?.ready) {
@@ -164,11 +166,11 @@ export function setupCamera(startButton, submitCode, showFeedback) {
         syncFrameVisibility();
     }
 
-    function closeCamera() {
+    function resetCamera() {
         releaseCamera();
         cameraChoice.hidden = true;
         device.replaceChildren();
-        if (dialog.open) dialog.close();
+        showStatus("");
     }
 
     async function listCameras(session, activeId) {
@@ -291,7 +293,7 @@ export function setupCamera(startButton, submitCode, showFeedback) {
             if (deviceId) rememberCamera(activeId);
             track.addEventListener("ended", () => {
                 if (camera !== session) return;
-                closeCamera();
+                resetCamera();
                 showFeedback("Камера отключилась. Включите её снова или выберите файл.");
             });
             session.torchSupported = track.getCapabilities?.()?.torch === true;
@@ -302,39 +304,47 @@ export function setupCamera(startButton, submitCode, showFeedback) {
             followVideoFrames(session);
             void listCameras(session, activeId);
             void scanLive(session);
-        } catch {
+        } catch (error) {
             if (camera !== session) return;
-            releaseCamera();
             if (deviceId) {
+                releaseCamera();
                 device.disabled = false;
-                showStatus("Камера недоступна. Выберите другую.");
+                showFeedback("Камера недоступна. Выберите другую или откройте файл.");
+                return;
+            }
+            resetCamera();
+            if (error.name === "NotAllowedError") {
+                showFeedback("Доступ к камере отклонён. Разрешите доступ в браузере или выберите файл.");
+            } else if (error.name === "NotFoundError") {
+                showFeedback("Камера не найдена. Подключите камеру или выберите файл.");
             } else {
-                closeCamera();
-                showFeedback("Не удалось включить камеру. Разрешите доступ в браузере или выберите файл.");
+                showFeedback("Не удалось включить камеру. Попробуйте ещё раз или выберите файл.");
             }
         }
     }
 
     startButton.addEventListener("click", () => {
-        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        if (!window.isSecureContext) {
             showFeedback("Камере нужен защищённый адрес HTTPS. Пока можно выбрать файл.");
             return;
         }
+        if (!navigator.mediaDevices?.getUserMedia) {
+            showFeedback("Камера недоступна в этом браузере. Можно выбрать файл.");
+            return;
+        }
         showFeedback("");
-        setMode(mode);
-        dialog.showModal();
         void startStream();
+        closeButton.focus();
     });
 
-    for (const button of entryModes) {
-        button.addEventListener("click", () => setMode(button.dataset.entryMode));
-    }
     for (const button of modeButtons) {
         button.addEventListener("click", () => setMode(button.dataset.cameraMode));
     }
 
     device.addEventListener("change", () => {
-        if (device.value) void startStream(device.value);
+        if (!device.value) return;
+        showFeedback("");
+        void startStream(device.value);
     });
 
     torch.addEventListener("click", async () => {
@@ -401,14 +411,19 @@ export function setupCamera(startButton, submitCode, showFeedback) {
         syncFrameVisibility();
         if (camera) resetTarget(camera);
     });
-    dialog.querySelector("#stop-camera").addEventListener("click", closeCamera);
+    closeButton.addEventListener("click", () => {
+        resetCamera();
+        if (isModal) dialog.close();
+        else startButton.focus();
+    });
     dialog.addEventListener("cancel", event => {
         event.preventDefault();
-        closeCamera();
+        closeButton.click();
     });
     document.addEventListener("visibilitychange", () => {
-        if (document.hidden && dialog.open) closeCamera();
+        if (document.hidden && camera?.stream) resetCamera();
     });
-    window.addEventListener("pagehide", closeCamera);
-    return closeCamera;
+    window.addEventListener("pagehide", resetCamera);
+    syncControls();
+    return resetCamera;
 }

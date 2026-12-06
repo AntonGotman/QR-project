@@ -141,7 +141,7 @@ def make_frame(labels, case, target="drill-1", size=LANDSCAPE):
 
 def open_camera(page, photo):
     page.get_by_role("button", name="Включить камеру").click()
-    dialog = page.get_by_role("dialog", name="Камера")
+    dialog = page.get_by_role("dialog", name="Сканировать предмет")
     if photo:
         dialog.get_by_role("button", name="Фото", exact=True).click()
         expect(dialog.get_by_role("button", name="Сделать снимок")).to_be_enabled()
@@ -421,7 +421,8 @@ def check_viewfinder_controls(browser, url, labels):
     track = page.evaluate_handle("document.querySelector('video').srcObject.getVideoTracks()[0]")
     with page.expect_file_chooser() as picker:
         dialog.get_by_role("button", name="Выбрать файл").click()
-    expect(dialog).to_be_hidden()
+    expect(dialog).to_be_visible()
+    expect(dialog.get_by_role("button", name="Включить камеру")).to_be_visible()
     assert track.evaluate("track => track.readyState") == "ended"
     picker.value.set_files(labels / "drill-1.png")
     check_card(page, "00000001", "Стеллаж А")

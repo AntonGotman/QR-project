@@ -167,14 +167,18 @@ def check_credentials(page, admin, browser, url, mail_url, username, old_email, 
     login(page, url, username, CHANGED)
 
 
-def check_appeals(page, admin, url, username):
+def check_appeals(page, admin, url, username, mobile):
     page.goto(f"{url}/profile/")
     page.get_by_role("link", name="Общие настройки").click()
     for theme, name in (("dark", "Тёмная"), ("light", "Светлая")):
         page.get_by_role("button", name="Тема оформления").click()
         page.get_by_role("button", name=name, exact=True).click()
         expect(page.locator("html")).to_have_attribute("data-theme", theme)
-    page.get_by_role("link", name="К профилю").click()
+    if mobile:
+        page.get_by_role("button", name="Меню", exact=True).click()
+        page.get_by_role("link", name=re.compile("^Профиль:")).click()
+    else:
+        page.get_by_role("navigation", name="Путь к странице").get_by_role("link", name="Профиль").click()
     page.get_by_role("link", name="Мои обращения").click()
     page.get_by_role("link", name="Новое обращение").click()
     title = f"Повреждена метка — {username}"
@@ -229,7 +233,7 @@ def main():
             check_catalog_layout(page, args.url, mobile)
             check_credentials(page, admin, browser, args.url, args.mail_url, username, email, profile_url)
             check_preferences(page, args.url, args.labels)
-            check_appeals(page, admin, args.url, username)
+            check_appeals(page, admin, args.url, username, mobile)
             check_return(page, args.url, args.labels, mobile)
             assert not errors, errors
             page.close()

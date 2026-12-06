@@ -55,7 +55,9 @@ button:hover, .button:hover { background: var(--accent-hover); }
   background: transparent; border: 0; color: var(--accent-text);
   padding: 10px 8px; font-size: .9375rem; font-weight: 680; text-decoration: underline; text-underline-offset: 3px;
 }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+:focus-visible, :is(.login-form input:not([type=hidden]), .catalog-searchbox input):focus {
+  outline: 3px solid var(--focus); outline-offset: 3px;
+}
 h1 { margin: 0 0 12px; font-size: clamp(1.625rem, 3vw, 2rem); letter-spacing: -.025em; line-height: 1.25; }
 h2 { margin: 0 0 12px; font-size: 1.1875rem; letter-spacing: -.025em; line-height: 1.28; }
 p { margin: 0 0 1rem; }
@@ -173,7 +175,7 @@ html:has(.drawer[open]) { overflow: hidden; }
   width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px;
   border: 1px solid var(--field-line); border-radius: 10px; background: var(--canvas); color: var(--ink); font: inherit;
 }
-.stack input:focus, .stack select:focus, .stack textarea:focus, .catalog-choice[aria-expanded=true] {
+.stack:where(:not(.login-form)) input:focus, .stack select:focus, .stack textarea:focus, .catalog-choice[aria-expanded=true] {
   border-color: var(--accent); background: var(--soft);
 }
 .stack input[aria-invalid=true], .stack select[aria-invalid=true], .stack textarea[aria-invalid=true] {
@@ -373,10 +375,6 @@ button.copy-row:hover { background: transparent; color: var(--accent-text); }
 .preference-copy label, .preference-copy strong { display: block; font-weight: 690; }
 .preference-copy small { display: block; color: var(--muted); font-size: .8125rem; }
 .theme-field { flex: 0 0 min(44%, 190px); }
-.theme-field .catalog-choice { background: var(--soft); color: var(--accent-text); border-color: var(--focus); }
-.theme-field .catalog-choice-panel { background: color-mix(in srgb, var(--soft) 55%, var(--paper)); border-color: var(--focus); }
-.theme-field .catalog-choice-list button[aria-pressed=true] { background: #5548c8; color: white; }
-.theme-field .catalog-choice-list button:hover { box-shadow: inset 0 0 0 1px var(--focus); }
 .preference-copy .secondary { margin-top: 8px; }
 .profile-feedback { font-size: .875rem; color: var(--muted); margin: 5px 0 0; }
 .profile-feedback:empty { display: none; }
@@ -384,13 +382,18 @@ button.copy-row:hover { background: transparent; color: var(--accent-text); }
 .preference-switch {
   appearance: none; flex: none; width: 42px; height: 24px; margin: 0; border-radius: 99px;
   border: 1px solid var(--field-line); background: var(--canvas); position: relative; cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease;
 }
 .preference-switch::after {
   content: ""; width: 16px; height: 16px; position: absolute; inset: 3px auto auto 3px;
   border-radius: 50%; background: var(--muted);
+  transition: transform .2s ease, background-color .2s ease;
 }
-.preference-switch:checked { background: var(--accent); border-color: var(--accent); }
+.preference-switch:checked { background: #5548c8; border-color: #7264eb; }
 .preference-switch:checked::after { transform: translateX(18px); background: white; }
+@media (prefers-reduced-motion: reduce) {
+  .preference-switch, .preference-switch::after { transition: none; }
+}
 [data-theme=dark] .catalog-status.catalog-available { background: #233c34; color: #a9e0be; }
 [data-theme=dark] .catalog-status.position-with_holder { background: #443323; color: #f2d19d; }
 [data-theme=dark] .catalog-status.position-under_inspection { background: #383151; color: #d9caff; }

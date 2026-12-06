@@ -1,13 +1,11 @@
-.scanner-entry {
+.scanner-step {
   max-width: 368px;
-  margin-inline: auto;
+  margin-inline: 0 auto;
   padding: 0;
   border-radius: 20px;
   overflow: hidden;
 }
-.scanner-step { margin-inline: 0 auto; }
-.camera-placeholder { display: grid; place-items: end center; padding-bottom: 14px; }
-#scanner-hint { position: absolute; top: 0; inset-inline: 8px; min-height: 16.5%; display: grid; place-items: center; margin: 0; color: #f5f1ff; font-size: .875rem; }
+#start-camera { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .camera-body > p { margin: 0; }
 .camera-body > #feedback:empty { display: none; }
 .camera-actions { display: grid; gap: 8px; }
@@ -82,7 +80,7 @@
   margin-inline: auto;
 }
 
-.camera-viewfinder, .camera-placeholder {
+.camera-viewfinder {
   position: relative;
   overflow: hidden;
   aspect-ratio: 1;
@@ -189,16 +187,16 @@
 
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 540px) {
   .camera-dialog { width: min(36rem, calc(100% - 1rem)); }
-  .camera-body {
+  .camera-dialog .camera-body {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     align-items: start;
   }
-  .camera-preview {
+  .camera-dialog .camera-preview {
     grid-column: 1;
     grid-row: 1 / span 2;
     width: min(100%, max(11.25rem, 100vh - 13rem));
     width: min(100%, max(11.25rem, 100dvh - 13rem));
   }
-  .camera-modes, .camera-actions { grid-column: 2; }
+  .camera-dialog :is(.camera-modes, .camera-actions) { grid-column: 2; }
 }

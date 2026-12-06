@@ -7,8 +7,8 @@
 {% endblock %}
 {% block content %}
   {% if return_step %}{% include 'movements/return_heading.html' with return_item=return_instance step=return_step %}{% endif %}
-  {% if return_step %}<section class="scanner-entry scanner-step" aria-labelledby="scanner-title">
-  {% else %}<dialog class="scanner-entry camera-dialog" id="scanner-entry" aria-labelledby="scanner-title">{% endif %}
+  {% if return_step %}<section class="scanner-entry scanner-step" id="camera-dialog" aria-labelledby="scanner-title">
+  {% else %}<dialog class="scanner-entry camera-dialog" id="camera-dialog" aria-labelledby="scanner-title">{% endif %}
     <header class="camera-header">
       <div>
         <span class="camera-brand">QRTrail</span>
@@ -16,48 +16,17 @@
         {% else %}<h1 id="scanner-title">{{ scan_title|default:"Сканировать предмет" }}</h1>{% endif %}
       </div>
       {% if not return_step %}
-        <a href="{% url 'home' %}" class="button secondary camera-close" aria-label="Закрыть сканер">
+        <a href="{% url 'home' %}" class="button secondary camera-close" id="stop-camera" aria-label="Закрыть сканер" autofocus>
           {% include 'interface/icon.html' with icon='close' %}
         </a>
+      {% else %}
+        <button type="button" id="stop-camera" class="secondary camera-close" aria-label="Закрыть камеру" hidden>
+          {% include 'interface/icon.html' with icon='close' %}
+        </button>
       {% endif %}
     </header>
     <div class="camera-body">
       {% if scan_help %}<p class="muted">{{ scan_help }}</p>{% endif %}
-      <div class="camera-modes" role="group" aria-label="Режим камеры">
-        <button type="button" data-entry-mode="auto" aria-pressed="true">Авто</button>
-        <button type="button" data-entry-mode="photo" aria-pressed="false">Фото</button>
-      </div>
-      <div class="camera-placeholder">
-        <p id="scanner-hint" hidden>Поместите QR-код целиком в рамку.</p>
-        <button type="button" id="start-camera" aria-haspopup="dialog" aria-controls="camera-dialog" disabled>
-          Включить камеру
-        </button>
-      </div>
-      <div class="camera-tools"><button type="button" class="secondary" disabled title="Включите камеру">
-        {% include 'interface/icon.html' with icon='torch' %} Фонарик
-      </button></div>
-      <button type="button" id="entry-shutter" hidden disabled>{% include 'interface/icon.html' with icon='camera' %} Сделать снимок</button>
-      <button type="button" id="choose-file" class="camera-file secondary" disabled>
-        {% include 'interface/icon.html' with icon='file' %} Выбрать файл
-      </button>
-      {% if scan_error %}<p class="notice" role="alert">{{ scan_error }}</p>{% endif %}
-      <p id="feedback" role="status" aria-live="polite"></p>
-      <button type="submit" id="server-photo" class="secondary" form="scan-form" hidden>
-        Распознать фото на сервере
-      </button>
-    </div>
-  {% if return_step %}</section>{% else %}</dialog>{% endif %}
-  <dialog id="camera-dialog" class="camera-dialog" aria-label="Камера">
-    <header class="camera-header">
-      <div>
-        <span class="camera-brand">QRTrail</span>
-        <h2>{{ scan_title|default:"Сканировать предмет" }}</h2>
-      </div>
-      <button type="button" id="stop-camera" class="secondary camera-close" aria-label="Закрыть камеру" autofocus>
-        {% include 'interface/icon.html' with icon='close' %}
-      </button>
-    </header>
-    <div class="camera-body">
       <div class="camera-modes" role="group" aria-label="Режим съёмки">
         <button type="button" data-camera-mode="auto" aria-pressed="true">Авто</button>
         <button type="button" data-camera-mode="photo" aria-pressed="false">Фото</button>
@@ -67,9 +36,11 @@
           <video muted playsinline disablepictureinpicture></video>
           <div class="camera-frame" aria-hidden="true" hidden></div>
           <div class="camera-notice">
+            <p id="scanner-hint" hidden>Поместите QR-код целиком в рамку.</p>
             <p id="camera-torch-status" role="status" hidden></p>
             <p id="camera-status" role="status"></p>
           </div>
+          <button type="button" id="start-camera" disabled>Включить камеру</button>
         </div>
         <div class="camera-tools">
           <button type="button" id="camera-torch" aria-pressed="false" disabled>
@@ -83,12 +54,17 @@
         <button type="button" id="capture-photo" disabled hidden>Сделать снимок</button>
       </div>
       <div class="camera-actions">
-        <button type="button" id="choose-camera-file" class="camera-file secondary">
+        <button type="button" id="choose-file" class="camera-file secondary" disabled>
           {% include 'interface/icon.html' with icon='file' %} Выбрать файл
         </button>
       </div>
+      {% if scan_error %}<p class="notice" role="alert">{{ scan_error }}</p>{% endif %}
+      <p id="feedback" role="status" aria-live="polite"></p>
+      <button type="submit" id="server-photo" class="secondary" form="scan-form" hidden>
+        Распознать фото на сервере
+      </button>
     </div>
-  </dialog>
+  {% if return_step %}</section>{% else %}</dialog>{% endif %}
   {% url 'scanner' as default_scan_url %}
   <form id="scan-form" method="post" action="{{ scan_url|default:default_scan_url }}" enctype="multipart/form-data" hidden>
     {% csrf_token %}

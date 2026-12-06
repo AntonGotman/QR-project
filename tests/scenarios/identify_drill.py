@@ -86,14 +86,46 @@ def check_denied_camera(browser, url, labels):
         },
     )
     page.get_by_role("button", name="Включить камеру").click()
-    expect(page.get_by_role("dialog", name="Камера")).to_be_hidden()
-    expect(page.get_by_role("status")).to_contain_text(
+    dialog = page.get_by_role("dialog", name="Сканировать предмет")
+    expect(dialog).to_be_visible()
+    expect(page.locator("dialog[open]")).to_have_count(1)
+    expect(dialog.get_by_role("status")).to_contain_text(
         "Разрешите доступ в браузере или выберите файл."
     )
     choose_file(page, labels / "drill-1.png")
     check_card(page, "00000001", "Стеллаж А")
     page.close()
     print("T02: browser-denied camera permission and recovery via file passed.")
+
+
+def check_camera_closed_during_permission(browser, url):
+    for width, height in ((390, 844), (1366, 900)):
+        page = browser.new_page(viewport={"width": width, "height": height})
+        log_in(page, url)
+        page.evaluate("""() => {
+            const devices = navigator.mediaDevices;
+            devices.getUserMedia = () => new Promise(resolve => {
+                window.grantLatePermission = () => {
+                    const canvas = document.createElement("canvas");
+                    const stream = canvas.captureStream();
+                    window.lateTrack = stream.getVideoTracks()[0];
+                    resolve(stream);
+                };
+            });
+            // Keep the document around to inspect a stream that arrives after the close.
+            document.querySelector("#stop-camera").addEventListener("click", event => event.preventDefault());
+        }""")
+        dialog = page.get_by_role("dialog", name="Сканировать предмет")
+        dialog.get_by_role("button", name="Включить камеру").click()
+        expect(page.locator("dialog[open]")).to_have_count(1)
+        expect(dialog.get_by_role("status")).to_have_text("Подключаем камеру…")
+        dialog.get_by_role("link", name="Закрыть сканер").click()
+        expect(page.locator("dialog[open]")).to_have_count(0)
+        page.evaluate("window.grantLatePermission()")
+        page.wait_for_function("window.lateTrack.readyState === 'ended'")
+        assert page.locator("video").evaluate("video => video.srcObject === null")
+        page.close()
+    print("T02: one dialog and no video when permission resolves after close, at 390px and 1366px.")
 
 
 @contextmanager
@@ -165,7 +197,7 @@ def check_manual_camera(chromium, executable, url, labels):
             page = browser.new_page()
             log_in(page, url)
             page.get_by_role("button", name="Включить камеру").click()
-            dialog = page.get_by_role("dialog", name="Камера")
+            dialog = page.get_by_role("dialog", name="Сканировать предмет")
             photo = dialog.get_by_role("button", name="Фото", exact=True)
             photo.click()
             expect(photo).to_have_attribute("aria-pressed", "true")
@@ -196,7 +228,7 @@ def check_lens_selection(chromium, executable, url):
         log_in(page, url)
         start = page.get_by_role("button", name="Включить камеру")
         start.click()
-        dialog = page.get_by_role("dialog", name="Камера")
+        dialog = page.get_by_role("dialog", name="Сканировать предмет")
         selector = dialog.get_by_role("combobox", name="Выбрать камеру")
         expect(selector.get_by_role("option")).to_have_count(2)
         first_track = page.evaluate_handle(CAMERA_TRACK)
@@ -214,10 +246,9 @@ def check_lens_selection(chromium, executable, url):
         expect(photo).to_have_attribute("aria-pressed", "true")
         assert first_track.evaluate("track => track.readyState") == "ended"
 
-        second_track = page.evaluate_handle(CAMERA_TRACK)
-        dialog.get_by_role("button", name="Закрыть камеру").click()
+        dialog.get_by_role("link", name="Закрыть сканер").click()
         expect(dialog).to_be_hidden()
-        assert second_track.evaluate("track => track.readyState") == "ended"
+        page.goto(f"{url}/scanner/")
         start.click()
         expect(selector).to_have_value(second_id)
         expect(dialog.get_by_role("button", name="Авто")).to_have_attribute("aria-pressed", "true")
@@ -242,6 +273,7 @@ def main():
         )
         check_files(browser, args.url, args.labels)
         check_denied_camera(browser, args.url, args.labels)
+        check_camera_closed_during_permission(browser, args.url)
         browser.close()
         check_automatic_camera(playwright.chromium, args.chromium, args.url, args.labels)
         check_manual_camera(playwright.chromium, args.chromium, args.url, args.labels)

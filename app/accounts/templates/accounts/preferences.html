@@ -9,7 +9,7 @@
         <div class="preference-row">
           {% include 'interface/icon.html' with icon='settings' %}
           <div class="preference-copy"><label for="interface-theme">Тема оформления</label><small>Системная тема следует настройкам устройства</small></div>
-          <div class="theme-field"><select id="interface-theme" disabled>
+          <div class="catalog-field theme-field"><select id="interface-theme" disabled>
             <option value="light">Светлая</option>
             <option value="dark">Тёмная</option>
             <option value="system">Системная</option>
@@ -64,6 +64,5 @@
         </div>
       </div>
     </section>
-    <div><a class="button secondary" href="{% url 'profile' %}">К профилю</a></div>
   </div>
 {% endblock %}
