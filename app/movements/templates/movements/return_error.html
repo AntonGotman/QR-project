@@ -1,7 +1,2 @@
-{% extends "base.html" %}
-{% block title %}Возврат предмета · QRTrail{% endblock %}
-{% block content %}
-  <h1>Возврат предмета</h1>
-  <p class="notice" role="alert">{{ error }}</p>
-  <a href="{% url 'my_items' %}">К моим предметам</a>
-{% endblock %}
+{% extends "interface/error.html" %}
+{% block content %}{% with error_code="409" error_title="Конфликт операции" error_text=error %}{{ block.super }}{% endwith %}{% endblock %}

@@ -1,0 +1,2 @@
+{% extends "interface/error.html" %}
+{% block content %}{% with error_code="500" error_title="Сбой сервера" error_text="Попробуйте открыть страницу позже." %}{{ block.super }}{% endwith %}{% endblock %}

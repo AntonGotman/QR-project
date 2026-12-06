@@ -121,7 +121,7 @@ def prepare_installation(browser, installation, labels, employee_password):
     create_catalog_record(administrator, "Новое место", installation.place_name, NUMBER)
     download_label(administrator, "Этикетка места", installation.label(labels, "place"))
     administrator.get_by_role("link", name="К месту").click()
-    administrator.get_by_role("link", name="Каталог", exact=True).click()
+    administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
     create_catalog_record(administrator, "Новый предмет", installation.item_name, NUMBER)
     administrator.get_by_role("link", name="Первичное размещение").click()
     administrator.get_by_label("Место").select_option(label=f"{installation.place_name} · {NUMBER}")

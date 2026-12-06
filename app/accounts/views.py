@@ -1,5 +1,6 @@
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -58,16 +59,20 @@ def resend_email(request):
     return redirect("access_status")
 
 
+@login_required
 @require_http_methods(["GET", "HEAD", "POST"])
 @never_cache
 def verification(request, token):
     try:
         if request.method == "POST":
-            verify_email(token)
+            verify_email(token, request.user.pk)
             return redirect("email_verified")
         profile_id, email = read_verification_link(token)
-        if not AccessProfile.objects.filter(pk=profile_id, email=email).exists():
+        profile = AccessProfile.objects.filter(pk=profile_id, email=email).first()
+        if profile is None:
             raise InvalidVerificationLink
+        if profile.user_id != request.user.pk:
+            raise PermissionDenied
     except InvalidVerificationLink:
         return render(request, "accounts/verify_email.html", {"invalid": True}, status=400)
     return render(request, "accounts/verify_email.html")
@@ -104,4 +109,6 @@ def approve(request, profile_id):
         raise Http404 from error
     except EmailNotVerified:
         return render(request, "accounts/approval.html", {"unverified": True}, status=409)
+    if request.POST.get("from_profile") == "1":
+        return redirect("user_profile", profile_id=profile_id)
     return redirect("approval_queue")

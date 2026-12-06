@@ -1,0 +1,3 @@
+{$QRTRAIL_SITE_HOST} {
+    reverse_proxy web:8021
+}

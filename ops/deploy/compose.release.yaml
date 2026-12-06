@@ -1,0 +1,58 @@
+services:
+  db:
+    image: mysql:8.4.13
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --protocol=TCP -h 127.0.0.1 -u\"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 2s
+      retries: 40
+  web:
+    image: ${QRTRAIL_RELEASE_IMAGE:?Set QRTRAIL_RELEASE_IMAGE}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      QRTRAIL_RELEASE: "1"
+      QRTRAIL_PUBLIC_ORIGIN: https://${QRTRAIL_SITE_HOST:?Set QRTRAIL_SITE_HOST}
+      QRTRAIL_QR_ORIGIN: ${QRTRAIL_QR_ORIGIN:?Set QRTRAIL_QR_ORIGIN}
+      DJANGO_ALLOWED_HOSTS: ${QRTRAIL_SITE_HOST},127.0.0.1
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
+      MYSQL_HOST: db
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      EMAIL_HOST: ${EMAIL_HOST:?Set EMAIL_HOST}
+      EMAIL_PORT: ${EMAIL_PORT:-465}
+      EMAIL_HOST_USER: ${EMAIL_HOST_USER:?Set EMAIL_HOST_USER}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:?Set EMAIL_HOST_PASSWORD}
+      EMAIL_USE_SSL: ${EMAIL_USE_SSL:-1}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-0}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:?Set DEFAULT_FROM_EMAIL}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import Request, urlopen; urlopen(Request('http://127.0.0.1:8021/login/', headers={'X-Forwarded-Proto': 'https'}), timeout=3).close()"]
+      interval: 3s
+      retries: 40
+  proxy:
+    image: caddy:2.10.2-alpine
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      QRTRAIL_SITE_HOST: ${QRTRAIL_SITE_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls-data:/data
+      - proxy-config:/config
+volumes:
+  mysql-data:
+  tls-data:
+  proxy-config:

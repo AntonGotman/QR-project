@@ -27,7 +27,7 @@ FAILURE_REASON = "Перегревается под нагрузкой"
 
 
 def create_extra_drill(administrator, number, label):
-    administrator.get_by_role("link", name="Каталог", exact=True).click()
+    administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
     create_catalog_record(administrator, "Новый предмет", "Дрель", number)
     download_label(administrator, "Этикетка предмета", label)
     administrator.get_by_role("link", name="К карточке").click()
@@ -40,7 +40,7 @@ def prepare_independent_checks(administrator, employee, labels, compose):
     administrator.get_by_role("link", name="Первичное размещение").click()
     administrator.get_by_label("Место").select_option(label=f"{FIRST_PLACE} · {FIRST}")
     administrator.get_by_role("button", name="Разместить", exact=True).click()
-    administrator.get_by_role("link", name="Каталог", exact=True).click()
+    administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
     administrator.get_by_role("link", name="Приём на стол").click()
     check_intake(
         administrator, employee, labels / "drill-3.png", THIRD, "Без держателя",

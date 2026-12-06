@@ -22,7 +22,30 @@ function setBusy(busy) {
     serverPhoto.disabled = busy;
 }
 
+let scanAudio;
+
+for (const button of [startCamera, chooseFile]) {
+    button.addEventListener("click", () => {
+        if (localStorage.getItem("qrtrail-scan-sound") !== "1" || !window.AudioContext) return;
+        scanAudio ??= new AudioContext();
+        scanAudio.resume().catch(() => {});
+    });
+}
+
+function signalRead() {
+    if (localStorage.getItem("qrtrail-scan-vibration") === "1") navigator.vibrate?.(70);
+    if (scanAudio?.state !== "running") return;
+    const tone = scanAudio.createOscillator();
+    const gain = scanAudio.createGain();
+    gain.gain.value = 0.08;
+    tone.frequency.value = 740;
+    tone.connect(gain).connect(scanAudio.destination);
+    tone.start();
+    tone.stop(scanAudio.currentTime + 0.09);
+}
+
 function submitCode(code) {
+    signalRead();
     closeCamera();
     photoFile.value = "";
     feedback.textContent = "QR-код прочитан. Проверяем метку…";

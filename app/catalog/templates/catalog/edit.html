@@ -5,9 +5,27 @@
   {% if instance %}
     <p>{{ instance.name }} · {{ instance.number }}</p>
   {% endif %}
-  <form class="stack" method="post">
+  <form class="stack panel" method="post">
     {% csrf_token %}
-    {{ form.as_p }}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      {% if field.is_hidden %}{{ field }}
+      {% elif field.name == 'icon' %}
+        <fieldset class="item-icon-options">
+          <legend>{{ field.label }}</legend>
+          {{ field.errors }}
+          <div>
+            {% for option in field %}
+              <label for="{{ option.id_for_label }}">{{ option.tag }}
+                {% include 'interface/icon.html' with icon=option.data.value %} {{ option.choice_label }}
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      {% else %}
+        <p>{{ field.label_tag }}{{ field }}{{ field.help_text }}</p>{{ field.errors }}
+      {% endif %}
+    {% endfor %}
     <button type="submit">{{ submit }}</button>
     {% if instance %}
       <a href="{% url 'catalog_instance' number=instance.number %}">Отмена</a>

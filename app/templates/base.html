@@ -6,26 +6,53 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}QRTrail{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'site.css' %}">
+  <link rel="stylesheet" href="{% static 'interface/indigo.css' %}">
+  <script src="{% static 'interface/ui.js' %}" defer></script>
   {% block scripts %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
-  {% block header %}
-  <header class="site-header">
-    <span class="brand">QRTrail</span>
-    {% if request.user.is_authenticated %}
-      <nav class="account-actions" aria-label="Учётная запись">
-        <a href="{% url 'access_status' %}">Мой доступ</a>
-        {% if request.user.access_profile.is_approved and request.user.access_profile.role == 'employee' %}
-          <a href="{% url 'my_items' %}">Мои предметы</a>
-        {% endif %}
-        <form action="{% url 'logout' %}" method="post">
-          {% csrf_token %}
-          <button class="link-button" type="submit">Выйти</button>
-        </form>
-      </nav>
+<body class="{% if shell_account %}workspace{% else %}guest{% endif %}">
+  <a class="skip-link" href="#content">К содержимому</a>
+  {% if shell_account %}
+    <aside class="sidebar">
+      {% include 'interface/brand.html' %}
+      {% include 'interface/navigation.html' %}
+    </aside>
+    <header class="mobile-header">
+      {% include 'interface/brand.html' %}
+      <button type="button" class="secondary" id="navigation-open" aria-haspopup="dialog" aria-controls="navigation-drawer" aria-expanded="false">
+        {% include 'interface/icon.html' with icon='menu' %} Меню
+      </button>
+    </header>
+    <dialog class="drawer" id="navigation-drawer" aria-label="Меню QRTrail">
+      <div class="drawer-head">
+        {% include 'interface/brand.html' %}
+        <button type="button" class="secondary" id="navigation-close" aria-label="Свернуть меню">Свернуть</button>
+      </div>
+      {% include 'interface/navigation.html' %}
+    </dialog>
+    {% if shell_crumbs %}
+      <div class="breadcrumb-band">
+        <nav class="breadcrumbs" aria-label="Путь к странице">
+          {% for title, url in shell_crumbs %}
+            {% if not forloop.first %}<span aria-hidden="true">›</span>{% endif %}
+            {% if forloop.last %}<span aria-current="page">{{ title }}</span>
+            {% elif url %}<a href="{% if title == 'Каталог' and catalog_url %}{{ catalog_url }}{% else %}{{ url }}{% endif %}">{{ title }}</a>
+            {% else %}<span>{{ title }}</span>{% endif %}
+          {% endfor %}
+        </nav>
+      </div>
     {% endif %}
-  </header>
-  {% endblock %}
-  <main>{% block content %}{% block employee_content %}{% endblock %}{% endblock %}</main>
+  {% else %}
+    <header class="guest-header">
+      {% include 'interface/brand.html' %}
+      {% if request.user.is_authenticated %}
+        <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="link-button" type="submit">Выйти</button></form>
+      {% endif %}
+    </header>
+  {% endif %}
+  <main id="content" tabindex="-1">
+    {% for message in messages %}<p class="notice" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
+    {% block content %}{% block employee_content %}{% endblock %}{% endblock %}
+  </main>
 </body>
 </html>

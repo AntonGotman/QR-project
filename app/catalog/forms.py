@@ -13,8 +13,15 @@ class PlaceForm(forms.ModelForm):
 
 
 class InstanceForm(forms.ModelForm):
+    icon = forms.ChoiceField(label="Иконка предмета", choices=Instance.Icon.choices, required=False, widget=forms.RadioSelect)
+
     class Meta(PlaceForm.Meta):
         model = Instance
+        fields = ("name", "number", "description", "icon")
+        labels = {**PlaceForm.Meta.labels, "description": "Описание"}
+
+    def clean_icon(self):
+        return self.cleaned_data["icon"] or Instance.Icon.BOX
 
 
 class InspectionDeskForm(PlaceForm):
@@ -30,6 +37,10 @@ class InitialPlacementForm(forms.Form):
 
 
 class CatalogSearchForm(forms.Form):
+    view = forms.ChoiceField(required=False, choices=(("list", "Список"), ("grid", "Сетка")))
+    sort = forms.ChoiceField(required=False, label="Сортировка", choices=(
+        ("", "По названию"), ("number", "По номеру"), ("name-desc", "По названию (Я–А)"),
+    ))
     q = forms.CharField(
         required=False, max_length=200, label="Найти предмет или место",
         widget=forms.TextInput(attrs={"type": "search", "placeholder": "Например, 234 или дрель"}),
