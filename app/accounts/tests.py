@@ -69,6 +69,17 @@ class AccessTests(TestCase):
         profile.refresh_from_db()
         self.assertEqual(profile.approved_at, original_approval)
 
+    def test_registration_verification_requires_its_owner_to_sign_in(self):
+        profile, link = self.register()
+        other = Client()
+        self.assertEqual(other.get(link).status_code, 302)
+        other.force_login(self.create_admin())
+        self.assertEqual(other.get(link).status_code, 403)
+        self.assertEqual(other.post(link).status_code, 403)
+        profile.refresh_from_db()
+        self.assertIsNone(profile.email_verified_at)
+        self.assertEqual(self.client.post(link).status_code, 302)
+
     def test_foreign_expired_and_modified_links_cannot_confirm_email(self):
         profile, link = self.register()
         foreign = signing.dumps(

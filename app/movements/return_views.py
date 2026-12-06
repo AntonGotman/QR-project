@@ -69,6 +69,7 @@ def return_scan(request, number, key):
         "scan_url": reverse("return_scan", kwargs={"number": number, "key": key}),
         "scan_error": scan_error,
         "return_instance": instance,
+        "return_step": 1 if scan_place else 2,
     })
 
 

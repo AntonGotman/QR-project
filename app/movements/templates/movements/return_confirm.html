@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Подтвердить возврат · QRTrail{% endblock %}
 {% block content %}
+  {% include 'movements/return_progress.html' with step=3 %}
   <h1>Подтвердить возврат</h1>
-  <dl class="details">
+  <dl class="details panel">
     <dt>Предмет</dt>
     <dd>{{ instance.name }} · {{ instance.number }}</dd>
     <dt>Место возврата</dt>

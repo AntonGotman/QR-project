@@ -1,0 +1,10 @@
+<ul class="catalog-list">
+  {% for target in records %}
+    <li><a class="panel-row" href="{% url 'user_profile' target.pk %}">
+      <span class="item-identity"><span class="avatar">{% include 'interface/icon.html' with icon='user' %}</span>
+        <span><strong>{{ target.name }}</strong><small>{{ target.get_role_display }} · {{ target.user.get_username }}</small></span>
+      </span>
+      {% include 'accounts/user_status.html' %}
+    </a></li>
+  {% empty %}<li>{{ empty }}</li>{% endfor %}
+</ul>

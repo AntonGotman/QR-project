@@ -1,7 +1,7 @@
 {% if instances %}
-  <ul>
+  <ul class="catalog-list">
     {% for instance in instances %}
-      <li>
+      <li class="panel-row">
         <a href="{% url instance_route|default:'instance_card' number=instance.number %}">{{ instance.name }} · {{ instance.number }}</a>
         {% if instance.is_lost %}
           {% include "catalog/loss_badge.html" %}

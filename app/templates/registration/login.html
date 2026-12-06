@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Вход · QRTrail{% endblock %}
 {% block content %}
+  <section class="account-panel">
   <h1>Вход</h1>
   <form class="stack" method="post">
     {% csrf_token %}
@@ -8,5 +9,7 @@
     <input type="hidden" name="next" value="{{ next }}">
     <button type="submit">Войти</button>
   </form>
-  <p><a href="{% url 'register' %}">Зарегистрироваться</a></p>
+    <p><a href="{% url 'register' %}">Зарегистрироваться</a></p>
+    <p class="muted">Для восстановления пароля обратитесь к администратору.</p>
+  </section>
 {% endblock %}

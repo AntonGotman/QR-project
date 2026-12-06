@@ -55,8 +55,8 @@ def register_and_approve(
     employee.reload()
     expect(employee.get_by_role("status")).to_have_text("Доступ сотрудника открыт")
     assert employee.request.get(f"{url}/catalog/").status == 403
-    administrator.get_by_role("link", name="Мой доступ").click()
-    administrator.get_by_role("link", name="Каталог").click()
+    administrator.goto(f"{url}/access/")
+    administrator.locator("main").get_by_role("link", name="Каталог").click()
 
 
 def create_catalog_record(page, action, name, number):
@@ -96,8 +96,8 @@ def check_catalog_numbers(page):
 
 
 def check_unplaced_issue_gate(employee, url, labels):
-    employee.get_by_role("link", name="Открыть рабочую зону").click()
-    employee.get_by_role("link", name="Сканировать предмет").click()
+    employee.get_by_role("link", name="Открыть каталог").click()
+    employee.get_by_role("link", name="Сканер", exact=True).click()
     result = post_from_browser(employee, f"{url}/items/{FIRST}/take/", {"key": str(uuid4())})
     assert result.status == 409
     choose_file(employee, labels / "drill-1.png")
@@ -113,7 +113,7 @@ def set_first_place(page, number, name):
     page.get_by_role("button", name="Разместить", exact=True).click()
     expect(page.locator("dl").get_by_role("link", name=name)).to_be_visible()
     expect(page.get_by_role("region", name="История").get_by_role("listitem")).to_have_count(1)
-    page.get_by_role("link", name="Каталог", exact=True).click()
+    page.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
 
 
 def check_t03(employee, url, labels):
@@ -161,23 +161,23 @@ def check_t07(browser, args, admin_password, employee_password, labels):
     administrator = browser.new_page()
     employee = browser.new_page()
     login(administrator, args.url, ADMINISTRATOR, admin_password)
-    administrator.get_by_role("link", name="Каталог").click()
+    administrator.locator("main").get_by_role("link", name="Каталог").click()
     expect(administrator.get_by_text("Мест пока нет.")).to_be_visible()
     expect(administrator.get_by_text("Предметов пока нет.")).to_be_visible()
     assert not checked_catalog_rows(compose)
 
     for name, number in ((FIRST_PLACE, FIRST), (SECOND_PLACE, SECOND)):
         create_catalog_record(administrator, "Новое место", name, number)
-        administrator.get_by_role("link", name="Каталог", exact=True).click()
+        administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
     for number in (FIRST, SECOND):
         create_catalog_record(administrator, "Новый предмет", "Дрель", number)
         expect(administrator.get_by_text("Не размещено")).to_be_visible()
-        administrator.get_by_role("link", name="Каталог", exact=True).click()
+        administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
     check_catalog_numbers(administrator)
 
     administrator.get_by_role("link", name=f"Дрель · {FIRST}").click()
     download_label(administrator, "Этикетка предмета", labels / "drill-1.png")
-    administrator.get_by_role("link", name="Мой доступ").click()
+    administrator.goto(f"{args.url}/access/")
     register_and_approve(administrator, employee, args.url, args.mail_url, employee_password)
     before_refusal = checked_catalog_rows(compose)
     check_unplaced_issue_gate(employee, args.url, labels)

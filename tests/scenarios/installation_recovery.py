@@ -48,7 +48,7 @@ def check_held_card(page, installation, labels):
 
 def add_item_at_place(administrator, a, labels):
     administrator.get_by_role("link", name="К карточке").click()
-    administrator.get_by_role("link", name="Каталог", exact=True).click()
+    administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
     create_catalog_record(administrator, "Новый предмет", SECOND_ITEM, SECOND)
     administrator.get_by_role("link", name="Первичное размещение").click()
     administrator.get_by_label("Место").select_option(label=f"{a.place_name} · {NUMBER}")

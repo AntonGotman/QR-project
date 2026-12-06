@@ -111,6 +111,7 @@ export function setupCamera(startButton, submitCode, showFeedback) {
     }
 
     function showStatus(message) {
+        if (message === aimHint && localStorage.getItem("qrtrail-scan-hints") === "0") message = "";
         if (status.textContent !== message) status.textContent = message;
     }
 
