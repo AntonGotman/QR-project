@@ -13,28 +13,31 @@ SCANNER_PAGES = {"scanner", "intake_scan", "intake_confirmation"}
 
 
 def navigation(request):
-    account = profile_for(request.user)
+    user = getattr(request, "user", None)
+    if user is None:
+        return {}
+    account = profile_for(user)
     if not account or not account.is_approved:
         return {}
     administrator = account.role == AccessProfile.Role.ADMINISTRATOR
-    if not administrator and not request.user.has_perm(VIEW_INSTANCE):
+    if not administrator and not user.has_perm(VIEW_INSTANCE):
         return {}
 
     current = request.resolver_match.url_name if request.resolver_match else ""
     catalog_route = "catalog" if administrator else "employee_catalog"
     work = [
-        ("Каталог", catalog_route, "catalog", ITEM_PAGES | {catalog_route}),
         ("Сканер", "intake_scan" if administrator else "scanner", "scan", SCANNER_PAGES),
+        ("Каталог", catalog_route, "catalog", ITEM_PAGES | {catalog_route}),
     ]
     if not administrator:
         work.append(("Мои предметы", "my_items", "box", RETURN_PAGES | {"my_items", "loss_confirmation"}))
-    work.append(("Профиль", "profile", "user", PROFILE_PAGES))
     management = [
         ("Пользователи", "users", "users", USER_PAGES),
         ("Обращения", "appeals", "messages", APPEAL_PAGES),
     ] if administrator else []
     return {
         "shell_account": account,
+        "shell_profile_active": current in PROFILE_PAGES,
         "shell_admin": administrator,
         "shell_work": nav_links(work, current),
         "shell_management": nav_links(management, current),

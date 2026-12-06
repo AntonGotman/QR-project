@@ -43,7 +43,9 @@ class CatalogSearchForm(forms.Form):
     ))
     q = forms.CharField(
         required=False, max_length=200, label="Найти предмет или место",
-        widget=forms.TextInput(attrs={"type": "search", "placeholder": "Например, 234 или дрель"}),
+        widget=forms.TextInput(attrs={
+            "type": "search", "placeholder": "Введите название, описание или ID", "autocomplete": "off",
+        }),
     )
     availability = forms.ChoiceField(
         required=False, label="Доступность",

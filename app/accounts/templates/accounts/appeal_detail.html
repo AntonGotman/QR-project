@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ appeal.subject }} · QRTrail{% endblock %}
 {% block content %}
-  <h1>{{ appeal.subject }}</h1>
+  <div class="back-links"><a class="button secondary" href="{% url 'appeals' %}">К обращениям</a></div>
+  <div class="page-head"><h1>{{ appeal.subject }}</h1></div>
   <section class="panel narrow-panel">
     {% include 'accounts/appeal_status.html' %}
     <dl class="details">
@@ -13,5 +14,4 @@
       <form action="{% url 'resolve_appeal' appeal.pk %}" method="post">{% csrf_token %}<button type="submit">Отметить решённым</button></form>
     {% endif %}
   </section>
-  <div class="action-row"><a href="{% url 'appeals' %}">К обращениям</a></div>
 {% endblock %}

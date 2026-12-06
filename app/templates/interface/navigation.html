@@ -16,7 +16,12 @@
     </div>
   {% endif %}
 </nav>
-<a class="side-account" href="{% url 'profile' %}">
-  <span class="avatar">{% include 'interface/icon.html' with icon='user' %}</span>
-  <span><strong>{{ shell_account.name }}</strong><small>{{ shell_account.get_role_display }}</small></span>
-</a>
+<div class="side-account-footer">
+  <a class="side-account" href="{% url 'profile' %}" aria-label="Профиль: {{ shell_account.name }}"{% if shell_profile_active %} aria-current="page"{% endif %}>
+    <span class="avatar" aria-hidden="true">
+      {% if shell_account.avatar %}<img src="{% url 'profile_avatar' shell_account.pk %}" alt="">
+      {% else %}{{ shell_account.initials }}{% endif %}
+    </span>
+    <span><strong>{{ shell_account.name }}</strong><small>{{ shell_account.get_role_display }}</small></span>
+  </a>
+</div>

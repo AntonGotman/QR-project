@@ -1,24 +1,43 @@
 {% extends "base.html" %}
 {% block title %}Общие настройки · QRTrail{% endblock %}
 {% block content %}
-  <h1>Общие настройки</h1>
-  <section class="panel narrow-panel">
-    <h2>Интерфейс</h2>
-    <div class="stack">
-      <label for="interface-theme">Тема оформления</label>
-      <select id="interface-theme" disabled>
-        <option value="system">Как на устройстве</option>
-        <option value="light">Светлая</option>
-        <option value="dark">Тёмная</option>
-      </select>
-    </div>
-  </section>
-  {% if not shell_admin %}
-    <section class="panel narrow-panel">
-      <h2>Сканер</h2>
-      <p><label><input type="checkbox" disabled data-scan-preference="sound"> Звук при считывании</label></p>
-      <p><label><input type="checkbox" disabled data-scan-preference="vibration"> Вибрация при считывании</label></p>
-      <label><input type="checkbox" disabled data-scan-preference="hints"> Подсказки камеры</label>
+  <div class="page-head"><h1>Общие настройки</h1></div>
+  <div class="preferences">
+    <section class="preference-group">
+      <h2>Интерфейс</h2>
+      <div class="panel preference-panel">
+        <div class="preference-row">
+          {% include 'interface/icon.html' with icon='settings' %}
+          <div class="preference-copy"><label for="interface-theme">Тема оформления</label><small>Системная тема следует настройкам устройства</small></div>
+          <select id="interface-theme" disabled>
+            <option value="system">Как на устройстве</option>
+            <option value="light">Светлая</option>
+            <option value="dark">Тёмная</option>
+          </select>
+        </div>
+      </div>
     </section>
-  {% endif %}
+    {% if not shell_admin %}
+      <section class="preference-group">
+        <h2>Сканер</h2>
+        <div class="panel preference-panel">
+          <label class="preference-row">
+            {% include 'interface/icon.html' with icon='volume' %}
+            <span class="preference-copy"><strong>Звук сканера</strong><small>Сигнал при распознавании QR</small></span>
+            <input type="checkbox" class="preference-switch" role="switch" aria-label="Звук при считывании" disabled data-scan-preference="sound">
+          </label>
+          <label class="preference-row">
+            {% include 'interface/icon.html' with icon='vibration' %}
+            <span class="preference-copy"><strong>Вибрация сканера</strong><small>На устройствах с поддержкой вибрации</small></span>
+            <input type="checkbox" class="preference-switch" role="switch" aria-label="Вибрация при считывании" disabled data-scan-preference="vibration">
+          </label>
+          <label class="preference-row">
+            {% include 'interface/icon.html' with icon='scan' %}
+            <span class="preference-copy"><strong>Подсказки камеры</strong></span>
+            <input type="checkbox" class="preference-switch" role="switch" aria-label="Подсказки камеры" disabled data-scan-preference="hints">
+          </label>
+        </div>
+      </section>
+    {% endif %}
+  </div>
 {% endblock %}

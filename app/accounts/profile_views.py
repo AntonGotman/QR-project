@@ -11,6 +11,7 @@ from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
+from django.db.models.lookups import IsNull
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -91,7 +92,9 @@ def profile_page(request, profile_id=None):
 @require_safe
 @never_cache
 def users(request):
-    queryset = AccessProfile.objects.select_related("user").defer("avatar").order_by("user__username")
+    queryset = AccessProfile.objects.select_related("user").defer("avatar").annotate(
+        has_avatar=IsNull("avatar", False),
+    ).order_by("user__username")
     return render(request, "accounts/users.html", {
         "pending_users": queryset.filter(role=AccessProfile.Role.EMPLOYEE, approved_at__isnull=True),
         "active_users": queryset.filter(approved_at__isnull=False),

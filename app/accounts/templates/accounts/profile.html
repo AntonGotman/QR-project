@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if own %}Мой профиль{% else %}Профиль пользователя{% endif %} · QRTrail{% endblock %}
 {% block content %}
-  <h1>{% if own %}Мой профиль{% else %}Профиль пользователя{% endif %}</h1>
+  <div class="page-head"><h1>{% if own %}Мой профиль{% else %}Профиль пользователя{% endif %}</h1></div>
   <div class="profile-layout">
     <section class="panel" aria-label="Учётная запись">
       <div class="profile-heading">
@@ -10,24 +10,28 @@
           {% else %}{% include 'interface/icon.html' with icon='user' %}{% endif %}
         </span>
         <div>
-          <h2>{{ target.name }}</h2>
           {% include "accounts/user_status.html" %}
+          <h2>{{ target.name }}</h2>
         </div>
       </div>
-      {% include "accounts/profile_copy.html" with label="Логин" value=target.user.get_username icon="user" %}
-      {% include "accounts/profile_copy.html" with label="Почта" value=target.email icon="mail" %}
-      {% if pending_change %}<p class="muted">Новый адрес ожидает подтверждения.</p>{% endif %}
-      <div class="profile-heading"><span class="tile">{% include 'interface/icon.html' with icon='users' %}</span><p>Права · {{ target.get_role_display }}</p></div>
-      {% if own %}
-        <div class="action-row">
-          <a class="button secondary" href="{% url 'edit_profile' %}">Настройки профиля</a>
-          <a class="button secondary" href="{% url 'preferences' %}">Общие настройки</a>
-          {% if not shell_admin %}<a class="button secondary" href="{% url 'appeals' %}">Мои обращения</a>{% endif %}
+      <div class="profile-rows">
+        {% include "accounts/profile_copy.html" with label="Логин" value=target.user.get_username icon="user" %}
+        {% include "accounts/profile_copy.html" with label="Почта" value=target.email icon="mail" %}
+        {% if pending_change %}<p class="muted intro">Новый адрес ожидает подтверждения.</p>{% endif %}
+        <div class="copy-row"><span class="tile">{% include 'interface/icon.html' with icon='users' %}</span>
+          <span><small>Права</small><strong>{{ target.get_role_display }}</strong></span>
         </div>
-        <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="secondary">Выйти</button></form>
+      </div>
+      {% if own %}
+        <div class="profile-links">
+          <a class="location-link" href="{% url 'edit_profile' %}">{% include 'interface/icon.html' with icon='user' %} Настройки профиля</a>
+          <a class="location-link" href="{% url 'preferences' %}">{% include 'interface/icon.html' with icon='settings' %} Общие настройки</a>
+          {% if not shell_admin %}<a class="location-link" href="{% url 'appeals' %}">{% include 'interface/icon.html' with icon='messages' %} Мои обращения</a>{% endif %}
+          <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="secondary profile-logout full">Выйти</button></form>
+        </div>
       {% elif shell_admin %}
-        <div class="action-row">
-          <a class="button secondary" href="{% url 'edit_user' target.pk %}">Редактировать пользователя</a>
+        <div class="profile-links">
+          <a class="location-link" href="{% url 'edit_user' target.pk %}">{% include 'interface/icon.html' with icon='edit' %} Редактировать пользователя</a>
           {% if target.role == 'employee' and target.email_verified_at and not target.approved_at %}
             <form action="{% url 'approve_employee' target.pk %}" method="post">{% csrf_token %}
               <input type="hidden" name="from_profile" value="1"><button type="submit">Одобрить доступ</button>

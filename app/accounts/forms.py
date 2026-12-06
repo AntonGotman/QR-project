@@ -7,13 +7,23 @@ from .models import AccessProfile, Appeal
 
 
 class LoginForm(AuthenticationForm):
-    username = UsernameField(label="Логин", widget=forms.TextInput(attrs={"autofocus": True, "autocomplete": "username"}))
+    username = UsernameField(label="Логин", widget=forms.TextInput(attrs={"autocomplete": "username"}))
 
 
 class RegistrationForm(UserCreationForm):
-    display_name = forms.CharField(label="Имя и фамилия", max_length=160, required=False)
+    display_name = forms.CharField(
+        label="Имя и фамилия", max_length=160, required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "name"}),
+    )
     email = forms.EmailField(label="Электронная почта", max_length=254)
     field_order = ["display_name", "email", "username", "password1", "password2"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].widget.attrs.pop("autofocus", None)
+        self.fields["username"].label = "Логин"
+        self.fields["email"].widget.attrs["autocomplete"] = "email"
+        self.fields["password2"].label = "Повторите пароль"
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()

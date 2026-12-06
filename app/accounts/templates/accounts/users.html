@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Пользователи · QRTrail{% endblock %}
 {% block content %}
-  <h1>Пользователи</h1>
-  <p class="muted">Заявки и доступ сотрудников</p>
-  <h2>Заявки</h2>
-  {% include 'accounts/user_rows.html' with records=pending_users empty="Заявок пока нет." %}
-  <h2>Пользователи с доступом</h2>
-  {% include 'accounts/user_rows.html' with records=active_users empty="Пользователей пока нет." %}
+  <div class="page-head"><div><h1>Пользователи</h1><p>Заявки и доступ сотрудников</p></div></div>
+  <section class="content-stack" aria-label="Пользователи системы">
+    <h2>Заявки</h2>
+    {% include 'accounts/user_rows.html' with records=pending_users empty="Заявок пока нет." %}
+    <h2>Пользователи с доступом</h2>
+    {% include 'accounts/user_rows.html' with records=active_users empty="Пользователей пока нет." %}
+  </section>
 {% endblock %}

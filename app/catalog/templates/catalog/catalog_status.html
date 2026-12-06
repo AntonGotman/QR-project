@@ -1,5 +1,12 @@
 {% if instance.is_lost %}
   {% include "catalog/loss_badge.html" %}
 {% else %}
-  <span class="catalog-status{% if instance.is_available %} catalog-available{% endif %} position-{{ instance.position }}">{{ instance.catalog_status }}</span>
+  <span class="catalog-status{% if instance.is_available %} catalog-available{% endif %} position-{{ instance.position }}">
+    {% if instance.position == 'with_holder' %}{% include 'interface/icon.html' with icon='user' %}
+    {% elif instance.position == 'under_inspection' %}{% include 'interface/icon.html' with icon='clock' %}
+    {% elif instance.position == 'check_failed' %}{% include 'interface/icon.html' with icon='alert' %}
+    {% elif instance.place_id %}{% include 'interface/icon.html' with icon='check' %}
+    {% else %}{% include 'interface/icon.html' with icon='box' %}{% endif %}
+    {{ instance.catalog_status }}
+  </span>
 {% endif %}

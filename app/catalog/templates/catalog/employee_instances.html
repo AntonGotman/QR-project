@@ -10,8 +10,8 @@
         <span id="status-{{ instance.number }}">{% include "catalog/catalog_status.html" %}</span>
         <span class="item-position" id="position-{{ instance.number }}">
           {% if instance.place_id %}{% include 'interface/icon.html' with icon='pin' %}{{ instance.place.name }}
-          {% elif instance.holder_id and not instance.is_lost %}{% include 'interface/icon.html' with icon='user' %}{{ instance.holder.get_username }}
-          {% else %}Место не назначено{% endif %}
+          {% elif instance.holder_id and not instance.is_lost %}{% include 'interface/icon.html' with icon='user' %}{{ instance.holder.access_profile.name|default:instance.holder.get_username }}
+          {% else %}{% include 'interface/icon.html' with icon='pin' %}Место не назначено{% endif %}
         </span>
       </a></li>
     {% endfor %}

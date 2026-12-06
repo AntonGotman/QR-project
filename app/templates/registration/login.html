@@ -2,14 +2,14 @@
 {% block title %}Вход · QRTrail{% endblock %}
 {% block content %}
   <section class="account-panel">
-  <h1>Вход</h1>
-  <form class="stack" method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit">Войти</button>
-  </form>
-    <p><a href="{% url 'register' %}">Зарегистрироваться</a></p>
-    <p class="muted">Для восстановления пароля обратитесь к администратору.</p>
+    <h1>Вход в систему</h1>
+    <form class="stack" method="post">
+      {% csrf_token %}
+      {% include 'interface/form_fields.html' %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="full" type="submit">Войти</button>
+      <a class="button secondary full register-button" href="{% url 'register' %}">Зарегистрироваться</a>
+    </form>
+    <p class="muted account-links">Для восстановления пароля обратитесь к администратору.</p>
   </section>
 {% endblock %}

@@ -1,19 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Настройки профиля · QRTrail{% endblock %}
 {% block content %}
-  <h1>{% if admin_edit %}Редактирование пользователя{% else %}Настройки профиля{% endif %}</h1>
+  <div class="page-head"><div>
+    <h1>{% if admin_edit %}Редактирование пользователя{% else %}Настройки профиля{% endif %}</h1>
+    {% if admin_edit %}<p>{{ target.name }}</p>{% endif %}
+  </div></div>
   <section class="panel narrow-panel">
-    {% if admin_edit %}<h2>{{ target.name }}</h2>{% endif %}
+    <div class="profile-heading">
+      <span class="avatar avatar-large" aria-hidden="true">
+        {% if target.avatar %}<img src="{% url 'profile_avatar' target.pk %}" alt="">
+        {% else %}{% include 'interface/icon.html' with icon='user' %}{% endif %}
+      </span>
+      <h2>Фото профиля</h2>
+    </div>
     <form method="post" enctype="multipart/form-data" class="stack">
-      {% csrf_token %}{{ form.as_p }}
+      {% csrf_token %}
+      {% include 'interface/form_fields.html' %}
       <div class="action-row"><a class="button secondary" href="{{ back }}">Отмена</a><button type="submit">Сохранить</button></div>
     </form>
   </section>
   <section class="panel narrow-panel">
     <h2>Электронная почта</h2>
-    <p>{{ target.email }}</p>
+    <p class="muted intro">{{ target.email }}</p>
     {% if target.email_verified_at %}
       <a class="button secondary" href="{% if admin_edit %}{% url 'admin_email_change' target.pk %}{% else %}{% url 'request_email_change' %}{% endif %}">Изменить почту</a>
+      <p class="muted intro">На прежнюю почту придёт уведомление. Новый адрес подтверждает владелец с текущим паролем.</p>
     {% else %}
       <p>Сначала владелец должен подтвердить текущий адрес.</p>
     {% endif %}

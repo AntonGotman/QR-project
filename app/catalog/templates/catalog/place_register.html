@@ -1,15 +1,31 @@
 {% extends layout %}
 {% block title %}{{ place.name }} · QRTrail{% endblock %}
 {% block employee_content %}
-  {% if catalog_url %}<a class="catalog-back" href="{{ catalog_url }}">← К результатам поиска</a>{% endif %}
-  <div class="item-identity"><span class="tile">{% include 'interface/icon.html' with icon='pin' %}</span><h1>{{ place.name }}</h1></div>
-  <p>Ведомость места · {% include "catalog/number.html" with number=place.number %}</p>
-  {% if administrator %}
-    {% include "catalog/instance_list.html" with empty_message="На этом месте нет предметов." %}
-    <p><a href="{% url 'print_label' kind='place' number=place.number %}">Этикетка места</a></p>
-    <a href="{% url 'catalog' %}">Каталог</a>
+  <div class="back-links">
+    {% if catalog_url %}<a class="button secondary" href="{{ catalog_url }}">К результатам поиска</a>{% endif %}
+    {% if administrator %}
+      <a class="button secondary" href="{% url 'print_label' kind='place' number=place.number %}">Этикетка места</a>
+      {% if not catalog_url %}<a class="button secondary" href="{% url 'catalog' %}">Каталог</a>{% endif %}
+    {% endif %}
+  </div>
+  <section class="panel place-intro" aria-label="Место хранения">
+    <div class="place-heading">
+      <span class="tile">{% include 'interface/icon.html' with icon='pin' %}</span>
+      <h1>{{ place.name }}</h1>
+    </div>
+    <p class="muted">Ведомость места · {% include "catalog/number.html" with number=place.number %}</p>
+  </section>
+  <div class="results-heading"><h2>Содержимое места</h2><span>Экземпляров: {{ instances|length }}</span></div>
+  {% if instances %}
+    {% include "catalog/employee_instances.html" %}
   {% else %}
-    {% include "catalog/employee_instances.html" with empty_message="На этом месте нет предметов." %}
-    <a class="button" href="{% url 'scanner' %}">Сканировать предмет</a>
+    <section class="catalog-empty">
+      <span class="tile">{% include 'interface/icon.html' with icon='box' %}</span>
+      <h2>На этом месте нет предметов.</h2>
+      <p>Здесь появятся размещённые или возвращённые экземпляры.</p>
+    </section>
+  {% endif %}
+  {% if not administrator %}
+    <div class="action-row"><a class="button secondary" href="{% url 'scanner' %}">Сканировать предмет</a></div>
   {% endif %}
 {% endblock %}

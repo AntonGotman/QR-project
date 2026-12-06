@@ -1,30 +1,31 @@
 {% extends layout %}
 {% block title %}{{ instance.name }} · QRTrail{% endblock %}
 {% block employee_content %}
-  {% if catalog_url %}<a class="catalog-back" href="{{ catalog_url }}">← К результатам поиска</a>{% endif %}
-  <div class="profile-layout item-detail">
+  <div class="item-detail">
     <section class="panel" aria-label="Экземпляр">
-      <div class="item-identity">
+      <div class="detail-title">
         <span class="tile">{% include 'interface/icon.html' with icon=instance.icon %}</span>
-        <h1>{{ instance.name }}</h1>
+        <div>
+          <h1>{{ instance.name }}</h1>
+          {% include "catalog/number.html" with number=instance.number %}
+          <div class="detail-status">{% include "catalog/catalog_status.html" %}</div>
+        </div>
       </div>
+      {% if instance.description %}<p class="muted intro">{{ instance.description }}</p>{% endif %}
       <dl class="details">
-        {% if instance.description %}<dt>Описание</dt><dd>{{ instance.description }}</dd>{% endif %}
-        <dt>Полный номер</dt>
-        <dd class="public-number">{% include "catalog/number.html" with number=instance.number %}</dd>
         {% if instance.place_id %}
-          <dt>Место</dt>
-          <dd><a href="{% url place_route number=instance.place.number %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">{{ instance.place.name }}</a></dd>
+          <dt>Текущее место</dt>
+          <dd>
+            <a class="location-link" href="{% url place_route number=instance.place.number %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">
+              {% include 'interface/icon.html' with icon='pin' %}
+              <span><span>{{ instance.place.name }}</span><small>Открыть ведомость места</small></span>
+            </a>
+          </dd>
         {% elif instance.holder_id %}
           <dt>Держатель</dt>
-          <dd>
-            {{ instance.holder.get_username }}
-            {% if instance.is_lost %}{% include "catalog/loss_badge.html" %}{% endif %}
-          </dd>
-        {% endif %}
-        {% if not instance.is_lost %}
-          <dt>Доступность</dt>
-          <dd>{% include "catalog/catalog_status.html" %}</dd>
+          <dd>{{ instance.holder.get_username }}</dd>
+        {% else %}
+          <dt>Текущее место</dt><dd>Место не назначено</dd>
         {% endif %}
       </dl>
       {% if error %}
@@ -34,14 +35,17 @@
       {% elif instance.holder_id %}
         <p class="notice">Этот предмет уже выдан.</p>
       {% endif %}
-      {% if take_key %}
-        <form class="movement-form" method="post" action="{% url 'take_instance' number=instance.number %}">
-          {% csrf_token %}
-          <input type="hidden" name="key" value="{{ take_key }}">
-          <button type="submit">Взять</button>
-        </form>
-      {% elif may_take and not error %}
-        <p>Чтобы взять предмет, отсканируйте его метку.</p>
+      {% if not administrator %}
+        <div class="action-row">
+          {% if take_key %}
+            <form class="movement-form" method="post" action="{% url 'take_instance' number=instance.number %}">
+              {% csrf_token %}
+              <input type="hidden" name="key" value="{{ take_key }}">
+              <button type="submit">Взять</button>
+            </form>
+          {% endif %}
+          <a class="button secondary" href="{% url 'scanner' %}">Сканировать предмет</a>
+        </div>
       {% endif %}
       {% if administrator %}
         {% if instance.position == 'awaiting_place' %}
@@ -59,11 +63,11 @@
         {% for event in history %}
           <li>
             <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d.m.Y H:i" }} UTC</time>
-            · {{ event.operation.get_action_display }} · {{ event.operation.actor.get_username }}
+            <strong>{{ event.operation.get_action_display }} · {{ event.operation.actor.get_username }}</strong>
             {% if event.operation.to_place %}
-              · <a href="{% url place_route number=event.operation.to_place.number %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">{{ event.operation.to_place.name }}</a>
+              <a href="{% url place_route number=event.operation.to_place.number %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">{{ event.operation.to_place.name }}</a>
             {% elif event.from_place %}
-              · <a href="{% url place_route number=event.from_place.number %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">{{ event.from_place.name }}</a>
+              <a href="{% url place_route number=event.from_place.number %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">{{ event.from_place.name }}</a>
             {% endif %}
             {% if event.operation.reason or event.operation.action == 'finish_check' %}
               <dl>
@@ -88,11 +92,5 @@
     {% endif %}
   </section>
   </div>
-  <div class="action-row">
-  {% if administrator %}
-    <a href="{% url 'catalog' %}">Каталог</a>
-  {% else %}
-    <a class="button" href="{% url 'scanner' %}">Сканировать предмет</a>
-  {% endif %}
-  </div>
+  {% if catalog_url %}<p class="catalog-return"><a href="{{ catalog_url }}">К результатам поиска</a></p>{% endif %}
 {% endblock %}

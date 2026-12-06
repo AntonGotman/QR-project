@@ -83,7 +83,9 @@ def place_register(request, number):
 
 def render_place_register(request, number, *, administrator=False):
     place = get_object_or_404(Place, number=number)
-    instances = place.instance_set.select_related("place", "holder").order_by("number")
+    instances = place.instance_set.select_related("place", "holder__access_profile").defer(
+        "holder__access_profile__avatar",
+    ).order_by("number")
     return render(request, "catalog/place_register.html", {
         "place": place, "instances": instances, "administrator": administrator,
         "instance_route": "catalog_instance" if administrator else "instance_card",
