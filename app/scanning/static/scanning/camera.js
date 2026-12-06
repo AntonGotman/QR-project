@@ -103,6 +103,7 @@ export function setupCamera(startButton, submitCode, showFeedback) {
     const torch = dialog.querySelector("#camera-torch");
     const torchStatus = dialog.querySelector("#camera-torch-status");
     const modeButtons = [...dialog.querySelectorAll("[data-camera-mode]")];
+    const entryModes = document.querySelectorAll("[data-entry-mode]");
     let camera = null;
     let mode = "auto";
 
@@ -136,6 +137,10 @@ export function setupCamera(startButton, submitCode, showFeedback) {
 
     function setMode(nextMode) {
         mode = nextMode;
+        for (const button of entryModes) {
+            button.setAttribute("aria-pressed", String(button.dataset.entryMode === mode));
+        }
+        document.querySelector("#entry-shutter").hidden = mode !== "photo";
         if (camera) resetTarget(camera);
         syncControls();
         if (camera?.ready) {
@@ -316,11 +321,14 @@ export function setupCamera(startButton, submitCode, showFeedback) {
             return;
         }
         showFeedback("");
-        setMode("auto");
+        setMode(mode);
         dialog.showModal();
         void startStream();
     });
 
+    for (const button of entryModes) {
+        button.addEventListener("click", () => setMode(button.dataset.entryMode));
+    }
     for (const button of modeButtons) {
         button.addEventListener("click", () => setMode(button.dataset.cameraMode));
     }

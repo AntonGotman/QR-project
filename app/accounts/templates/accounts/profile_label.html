@@ -4,7 +4,7 @@
   <section class="panel profile-label">
     <h1 class="no-print">Персональная метка</h1>
     <img class="qr-frame" src="?format=png" width="212" height="212" alt="Персональный QR-код">
-    <p>{{ target.name }} · US{{ target.pk|stringformat:'08d' }}</p>
+    <p>{{ target.name }} · US {{ target.pk|stringformat:'08d' }}</p>
     <button type="button" class="no-print" data-print>Печать</button>
   </section>
 {% endblock %}

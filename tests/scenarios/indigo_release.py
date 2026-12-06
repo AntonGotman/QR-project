@@ -12,6 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from employee_access import verification_link
 from identify_drill import choose_file
+from interface_preferences import check_preferences
 
 
 PASSWORD = "Indigo-Mill-2401!"
@@ -73,7 +74,7 @@ def register_and_approve(page, admin, url, mail_url, username, email):
 def check_catalog_layout(page, url, mobile):
     title = page.get_by_role("heading", name="Каталог", exact=True)
     expect(title).to_be_visible()
-    query = page.get_by_label("Найти предмет или место")
+    query = page.get_by_label("Найти инструмент или место")
     query.fill("234")
     page.get_by_role("button", name="Найти", exact=True).click()
     expect(query).to_have_value("234")
@@ -82,7 +83,7 @@ def check_catalog_layout(page, url, mobile):
     page.get_by_role("button", name=re.compile("^Доступность:")).click()
     page.get_by_role("button", name="Только доступные", exact=True).click()
     page.get_by_role("button", name=re.compile("^Сортировка:")).click()
-    page.get_by_role("button", name="По номеру", exact=True).click()
+    page.get_by_role("button", name="Номер: по возрастанию", exact=True).click()
     page.get_by_role("button", name="Сетка", exact=True).click()
     expect(page.get_by_role("button", name="Сетка", exact=True)).to_have_attribute("aria-pressed", "true")
     expect(page.get_by_role("link", name=re.compile(f"Дрель Север · {SEARCH_ITEM}"))).to_be_visible()
@@ -93,7 +94,7 @@ def check_catalog_layout(page, url, mobile):
     else:
         expect(breadcrumbs).to_contain_text("Карточка предмета")
     page.locator("main dl").get_by_role("link", name="Стеллаж А").click()
-    expect(page.get_by_text("Ведомость места", exact=False).last).to_be_visible()
+    expect(page.get_by_role("region", name="Место хранения").get_by_role("heading", name="Стеллаж А")).to_be_visible()
     page.get_by_role("link", name="К результатам поиска").click()
     expect(query).to_have_value("234")
     assert "view=grid" in page.url and "availability=available" in page.url and "sort=number" in page.url
@@ -169,11 +170,11 @@ def check_credentials(page, admin, browser, url, mail_url, username, old_email, 
 def check_appeals(page, admin, url, username):
     page.goto(f"{url}/profile/")
     page.get_by_role("link", name="Общие настройки").click()
-    expect(page.locator("main").get_by_role("link", name="К профилю")).to_have_count(0)
-    page.get_by_label("Тема оформления").select_option("dark")
-    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
-    page.get_by_label("Тема оформления").select_option("light")
-    page.goto(f"{url}/profile/")
+    for theme, name in (("dark", "Тёмная"), ("light", "Светлая")):
+        page.get_by_role("button", name="Тема оформления").click()
+        page.get_by_role("button", name=name, exact=True).click()
+        expect(page.locator("html")).to_have_attribute("data-theme", theme)
+    page.get_by_role("link", name="К профилю").click()
     page.get_by_role("link", name="Мои обращения").click()
     page.get_by_role("link", name="Новое обращение").click()
     title = f"Повреждена метка — {username}"
@@ -227,6 +228,7 @@ def main():
             profile_url = register_and_approve(page, admin, args.url, args.mail_url, username, email)
             check_catalog_layout(page, args.url, mobile)
             check_credentials(page, admin, browser, args.url, args.mail_url, username, email, profile_url)
+            check_preferences(page, args.url, args.labels)
             check_appeals(page, admin, args.url, username)
             check_return(page, args.url, args.labels, mobile)
             assert not errors, errors

@@ -78,7 +78,7 @@ def prepare_records(compose, labels):
 
 
 def search(page, query):
-    page.get_by_label("Найти предмет или место").fill(query)
+    page.get_by_label("Найти инструмент или место").fill(query)
     page.get_by_role("button", name="Найти", exact=True).click()
 
 
@@ -140,7 +140,7 @@ def check_navigation(page, url, viewport):
     }
     if viewport[0] < 820:
         page.get_by_role("button", name="Фильтры", exact=True).click()
-    expect(page.get_by_label("Найти предмет или место")).to_have_value("др-сев")
+    expect(page.get_by_label("Найти инструмент или место")).to_have_value("др-сев")
     expect(availability).to_have_text("Только доступные")
     expect(place).to_have_text(f"{PLACE_NAME} · {PLACE}")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

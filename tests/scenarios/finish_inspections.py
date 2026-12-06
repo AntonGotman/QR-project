@@ -28,7 +28,7 @@ FAILURE_REASON = "Перегревается под нагрузкой"
 
 def create_extra_drill(administrator, number, label):
     administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
-    create_catalog_record(administrator, "Новый предмет", "Дрель", number)
+    create_catalog_record(administrator, "Добавить предмет", "Дрель", number)
     download_label(administrator, "Этикетка предмета", label)
     administrator.get_by_role("link", name="К карточке").click()
 

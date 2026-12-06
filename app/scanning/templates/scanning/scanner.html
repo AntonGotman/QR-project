@@ -7,7 +7,8 @@
 {% endblock %}
 {% block content %}
   {% if return_step %}{% include 'movements/return_heading.html' with return_item=return_instance step=return_step %}{% endif %}
-  <section class="scanner-entry{% if return_step %} scanner-step{% endif %}" aria-labelledby="scanner-title">
+  {% if return_step %}<section class="scanner-entry scanner-step" aria-labelledby="scanner-title">
+  {% else %}<dialog class="scanner-entry camera-dialog" id="scanner-entry" aria-labelledby="scanner-title">{% endif %}
     <header class="camera-header">
       <div>
         <span class="camera-brand">QRTrail</span>
@@ -22,11 +23,20 @@
     </header>
     <div class="camera-body">
       {% if scan_help %}<p class="muted">{{ scan_help }}</p>{% endif %}
+      <div class="camera-modes" role="group" aria-label="Режим камеры">
+        <button type="button" data-entry-mode="auto" aria-pressed="true">Авто</button>
+        <button type="button" data-entry-mode="photo" aria-pressed="false">Фото</button>
+      </div>
       <div class="camera-placeholder">
+        <p id="scanner-hint" hidden>Поместите QR-код целиком в рамку.</p>
         <button type="button" id="start-camera" aria-haspopup="dialog" aria-controls="camera-dialog" disabled>
           Включить камеру
         </button>
       </div>
+      <div class="camera-tools"><button type="button" class="secondary" disabled title="Включите камеру">
+        {% include 'interface/icon.html' with icon='torch' %} Фонарик
+      </button></div>
+      <button type="button" id="entry-shutter" hidden disabled>{% include 'interface/icon.html' with icon='camera' %} Сделать снимок</button>
       <button type="button" id="choose-file" class="camera-file secondary" disabled>
         {% include 'interface/icon.html' with icon='file' %} Выбрать файл
       </button>
@@ -36,7 +46,7 @@
         Распознать фото на сервере
       </button>
     </div>
-  </section>
+  {% if return_step %}</section>{% else %}</dialog>{% endif %}
   <dialog id="camera-dialog" class="camera-dialog" aria-label="Камера">
     <header class="camera-header">
       <div>

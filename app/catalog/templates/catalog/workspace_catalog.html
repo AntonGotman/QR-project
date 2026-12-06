@@ -1,16 +1,13 @@
 {% extends "catalog/employee_layout.html" %}
 {% load static %}
 {% block title %}Каталог · QRTrail{% endblock %}
-{% block scripts %}
-  {{ block.super }}
-  <script src="{% static 'catalog/choices.js' %}" defer></script>
-{% endblock %}
+{% block scripts %}<script src="{% static 'catalog/live-search.js' %}" defer></script>{% endblock %}
 {% block employee_content %}
   <div class="page-head">
     <div><h1>Каталог</h1><p>Предметы, их состояние и местоположение</p></div>
     {% if administrator %}
     <div class="catalog-actions">
-      <a class="button" href="{% url 'create_instance' %}">{% include 'interface/icon.html' with icon='plus' %} Новый предмет</a>
+      <a class="button" href="{% url 'create_instance' %}">{% include 'interface/icon.html' with icon='plus' %} Добавить предмет</a>
       <a class="button secondary" href="{% url 'create_place' %}">Новое место</a>
       {% if not desk_registered %}<a class="button secondary" href="{% url 'register_inspection_desk' %}">Зарегистрировать стол администратора</a>{% endif %}
       <a class="button secondary" href="{% url 'intake_scan' %}">Приём на стол</a>
@@ -64,6 +61,7 @@
       </button>
     </div>
   </div>
+  <div id="catalog-results" aria-live="polite">
   {% if form.errors %}
     <p class="catalog-empty" role="status">Проверьте запрос и фильтры.</p>
   {% elif not has_records %}
@@ -103,4 +101,5 @@
       </section>
     {% endif %}
   {% endif %}
+  </div>
 {% endblock %}

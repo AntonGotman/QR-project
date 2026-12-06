@@ -1,3 +1,5 @@
+import re
+
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
@@ -7,6 +9,7 @@ from movements.models import MovementEvent
 from movements.scan import take_key_for
 
 from .forms import CatalogSearchForm
+from .labels import PUBLIC_NUMBER
 from .models import Instance, Place
 from .search import SEARCH_ORIGIN, catalog_links, filter_catalog
 
@@ -86,8 +89,10 @@ def render_place_register(request, number, *, administrator=False):
     instances = place.instance_set.select_related("place", "holder__access_profile").defer(
         "holder__access_profile__avatar",
     ).order_by("number")
+    from_item = request.GET.get("from_item", "")
     return render(request, "catalog/place_register.html", {
         "place": place, "instances": instances, "administrator": administrator,
+        "from_item": from_item if re.fullmatch(PUBLIC_NUMBER, from_item) else None,
         "instance_route": "catalog_instance" if administrator else "instance_card",
         "layout": "base.html" if administrator else "catalog/employee_layout.html",
         **search_navigation(request, administrator),

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Нет подключения · QRTrail</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+    body { margin: 0; background: #f5f4fa; color: #242139; text-align: center; }
+    header { background: #fff; padding: 18px; }
+    a { color: #5548c8; font-weight: 700; }
+    main { margin: 35px auto; max-width: 490px; padding: 0 16px; }
+    img { width: min(100%, 260px); height: auto; border-radius: 12px; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #171625; color: #f4f1ff; }
+      header { background: #211f33; }
+      a { color: #afa0ff; }
+    }
+  </style>
+</head>
+<body>
+  <header><a href="/">QRTrail</a></header>
+  <main>
+    <h1>Нет подключения к интернету</h1>
+    <img src="/static/interface/errors/offline.webp" alt="" width="640" height="400">
+    <p>Проверьте соединение и попробуйте снова.</p>
+    <a href="/">Повторить</a>
+  </main>
+</body>
+</html>

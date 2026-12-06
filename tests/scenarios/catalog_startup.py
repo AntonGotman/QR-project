@@ -152,7 +152,7 @@ def check_t03(employee, url, labels):
     employee.get_by_role("link", name=f"Дрель · {SECOND}").click()
     expect(employee.get_by_role("region", name="История").get_by_role("listitem")).to_have_count(1)
     employee.get_by_role("link", name="Мои предметы").click()
-    expect(employee.get_by_text("У вас пока нет предметов.")).to_be_visible()
+    expect(employee.get_by_text("У вас пока нет предметов")).to_be_visible()
     print("T03: D1 issued from M1 and returned to M2 with D2; one issue and one return in D1 history.")
 
 
@@ -170,7 +170,7 @@ def check_t07(browser, args, admin_password, employee_password, labels):
         create_catalog_record(administrator, "Новое место", name, number)
         administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
     for number in (FIRST, SECOND):
-        create_catalog_record(administrator, "Новый предмет", "Дрель", number)
+        create_catalog_record(administrator, "Добавить предмет", "Дрель", number)
         expect(administrator.get_by_text("Не размещено")).to_be_visible()
         administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
     check_catalog_numbers(administrator)

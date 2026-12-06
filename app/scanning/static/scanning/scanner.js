@@ -22,26 +22,47 @@ function setBusy(busy) {
     serverPhoto.disabled = busy;
 }
 
+const entry = document.querySelector("#scanner-entry");
+function openScanner() {
+    if (entry && !entry.open) entry.showModal();
+    document.querySelector("#scanner-hint").hidden = localStorage.getItem("qrtrail-scan-hints") === "0";
+}
+openScanner();
+if (entry && document.referrer) {
+    const previous = new URL(document.referrer);
+    if (previous.origin === location.origin && previous.pathname !== location.pathname && previous.pathname !== "/login/") {
+        entry.querySelector(".camera-close").href = previous.href;
+    }
+}
+entry?.addEventListener("cancel", event => {
+    event.preventDefault();
+    entry.querySelector(".camera-close").click();
+});
+
 let scanAudio;
 
-for (const button of [startCamera, chooseFile]) {
+for (const button of [startCamera, chooseFile, chooseCameraFile]) {
     button.addEventListener("click", () => {
         if (localStorage.getItem("qrtrail-scan-sound") !== "1" || !window.AudioContext) return;
-        scanAudio ??= new AudioContext();
-        scanAudio.resume().catch(() => {});
+        try {
+            scanAudio ??= new AudioContext();
+            scanAudio.resume().catch(() => {});
+        } catch { /* Reading a label also works without audio. */ }
     });
 }
 
 function signalRead() {
-    if (localStorage.getItem("qrtrail-scan-vibration") === "1") navigator.vibrate?.(70);
-    if (scanAudio?.state !== "running") return;
+    if (localStorage.getItem("qrtrail-scan-vibration") === "1") navigator.vibrate?.(60);
+    if (localStorage.getItem("qrtrail-scan-sound") !== "1" || scanAudio?.state !== "running") return;
     const tone = scanAudio.createOscillator();
     const gain = scanAudio.createGain();
-    gain.gain.value = 0.08;
-    tone.frequency.value = 740;
+    const now = scanAudio.currentTime;
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    tone.frequency.value = 760;
     tone.connect(gain).connect(scanAudio.destination);
-    tone.start();
-    tone.stop(scanAudio.currentTime + 0.09);
+    tone.start(now);
+    tone.stop(now + 0.12);
 }
 
 function submitCode(code) {
@@ -124,6 +145,7 @@ photoFile.addEventListener("change", async () => {
 form.addEventListener("submit", () => setBusy(true));
 window.addEventListener("pageshow", event => {
     if (!event.persisted) return;
+    openScanner();
     form.reset();
     photoFile.value = "";
     serverPhoto.hidden = true;

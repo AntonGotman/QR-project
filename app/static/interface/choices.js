@@ -1,4 +1,4 @@
-function enhanceCatalogSelect(select) {
+function enhanceChoice(select) {
   const field = select.parentElement;
   const label = select.labels[0];
   const trigger = document.createElement("button");
@@ -7,12 +7,11 @@ function enhanceCatalogSelect(select) {
   trigger.className = "catalog-choice";
   trigger.setAttribute("aria-expanded", "false");
 
-  const panel = document.createElement("div");
+  const panel = document.createElement("dialog");
   panel.id = `${select.id}-choices`;
   panel.className = "catalog-choice-panel";
-  panel.setAttribute("role", "group");
+  trigger.setAttribute("aria-haspopup", "dialog");
   panel.setAttribute("aria-label", label.textContent.replace(/:$/, ""));
-  panel.hidden = true;
   trigger.setAttribute("aria-controls", panel.id);
 
   const list = document.createElement("div");
@@ -21,8 +20,10 @@ function enhanceCatalogSelect(select) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = option.text;
+    button.setAttribute("aria-label", option.text);
     button.addEventListener("click", () => {
       select.value = option.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
       updateSelection();
       closePanel(true);
     });
@@ -60,25 +61,67 @@ function enhanceCatalogSelect(select) {
   }
 
   function closePanel(restoreFocus) {
-    panel.hidden = true;
+    panel.close();
     trigger.setAttribute("aria-expanded", "false");
     if (restoreFocus) trigger.focus();
   }
 
+  function positionPanel() {
+    if (!panel.open) return;
+    const rect = trigger.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const left = viewport?.offsetLeft ?? 0;
+    const top = viewport?.offsetTop ?? 0;
+    const width = viewport?.width ?? innerWidth;
+    const bottom = top + (viewport?.height ?? innerHeight);
+    if (rect.bottom < top || rect.top > bottom) {
+      closePanel(false);
+      return;
+    }
+    const panelWidth = Math.min(Math.max(rect.width, 250), width - 16);
+    const below = bottom - rect.bottom - 12;
+    const above = rect.top - top - 12;
+    const desired = Math.min(340, list.scrollHeight + (search.isConnected ? 64 : 10));
+    const opensBelow = below >= desired || below >= above;
+    panel.style.width = panelWidth + "px";
+    panel.style.left = Math.min(Math.max(rect.left, left + 8), left + width - panelWidth - 8) + "px";
+    panel.style.maxHeight = Math.min(340, Math.max(0, opensBelow ? below : above)) + "px";
+    panel.style.top = (opensBelow ? rect.bottom + 5 : rect.top - panel.offsetHeight - 5) + "px";
+  }
+
+  window.addEventListener("scroll", positionPanel, true);
+  window.addEventListener("resize", positionPanel);
+  window.visualViewport?.addEventListener("resize", positionPanel);
   trigger.addEventListener("click", () => {
-    if (!panel.hidden) {
+    if (panel.open) {
       closePanel(true);
       return;
     }
-    panel.hidden = false;
+    search.value = "";
+    if (search.isConnected) search.dispatchEvent(new Event("input"));
+    panel.show();
+    positionPanel();
     trigger.setAttribute("aria-expanded", "true");
     const selected = options.find(({ option }) => option.selected);
     (search.isConnected ? search : selected.button).focus();
   });
   field.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !panel.hidden) {
+    if (event.key === "Escape" && panel.open) {
       event.preventDefault();
       closePanel(true);
+    }
+    if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+      event.preventDefault();
+      if (!panel.open) {
+        trigger.click();
+        return;
+      }
+      const visible = options.map(({ button }) => button).filter(button => !button.hidden);
+      const index = visible.indexOf(document.activeElement);
+      if (event.key === "Home") visible[0]?.focus();
+      if (event.key === "End") visible.at(-1)?.focus();
+      if (event.key === "ArrowDown") visible[Math.min(visible.length - 1, index + 1)]?.focus();
+      if (event.key === "ArrowUp") visible[Math.max(0, index - 1)]?.focus();
     }
     if (event.key === "Enter" && event.target === search) event.preventDefault();
   });
@@ -95,6 +138,6 @@ function enhanceCatalogSelect(select) {
   updateSelection();
 }
 
-for (const select of document.querySelectorAll(".catalog-filters select")) {
-  enhanceCatalogSelect(select);
+for (const select of document.querySelectorAll(".catalog-filters select, #interface-theme")) {
+  enhanceChoice(select);
 }

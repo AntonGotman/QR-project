@@ -8,10 +8,10 @@
   <ul class="catalog-list">
     {% for appeal in appeals %}
       <li><a class="panel-row" href="{% url 'appeal_detail' appeal.pk %}">
-        <span class="item-identity"><span class="tile">{% include 'interface/icon.html' with icon='messages' %}</span>
-          <span><strong>{{ appeal.subject }}</strong><small>{{ appeal.author.get_username }} · {{ appeal.created_at|date:"d.m.Y H:i" }}</small></span></span>
+        <span class="tile">{% include 'interface/icon.html' with icon='messages' %}</span>
+          <span><strong>{{ appeal.subject }}</strong><small>{{ appeal.author.get_username }} · {{ appeal.created_at|date:"d.m.Y H:i" }}</small></span>
         {% include 'accounts/appeal_status.html' %}
       </a></li>
-    {% empty %}<li>Обращений пока нет.</li>{% endfor %}
+    {% empty %}<li class="catalog-empty"><span class="tile">{% include 'interface/icon.html' with icon='messages' %}</span><h2>Обращений пока нет.</h2></li>{% endfor %}
   </ul>
 {% endblock %}

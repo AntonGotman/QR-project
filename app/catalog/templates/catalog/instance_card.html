@@ -16,7 +16,7 @@
         {% if instance.place_id %}
           <dt>Текущее место</dt>
           <dd>
-            <a class="location-link" href="{% url place_route number=instance.place.number %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">
+            <a class="location-link" href="{% url place_route number=instance.place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">
               {% include 'interface/icon.html' with icon='pin' %}
               <span><span>{{ instance.place.name }}</span><small>Открыть ведомость места</small></span>
             </a>
@@ -65,9 +65,9 @@
             <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d.m.Y H:i" }} UTC</time>
             <strong>{{ event.operation.get_action_display }} · {{ event.operation.actor.get_username }}</strong>
             {% if event.operation.to_place %}
-              <a href="{% url place_route number=event.operation.to_place.number %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">{{ event.operation.to_place.name }}</a>
+              <a href="{% url place_route number=event.operation.to_place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">{{ event.operation.to_place.name }}</a>
             {% elif event.from_place %}
-              <a href="{% url place_route number=event.from_place.number %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">{{ event.from_place.name }}</a>
+              <a href="{% url place_route number=event.from_place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">{{ event.from_place.name }}</a>
             {% endif %}
             {% if event.operation.reason or event.operation.action == 'finish_check' %}
               <dl>

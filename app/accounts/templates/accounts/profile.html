@@ -1,16 +1,15 @@
 {% extends "base.html" %}
+{% load static %}
+{% block scripts %}<script src="{% static 'interface/profile-photo.js' %}" defer></script>{% endblock %}
 {% block title %}{% if own %}Мой профиль{% else %}Профиль пользователя{% endif %} · QRTrail{% endblock %}
 {% block content %}
   <div class="page-head"><h1>{% if own %}Мой профиль{% else %}Профиль пользователя{% endif %}</h1></div>
   <div class="profile-layout">
     <section class="panel" aria-label="Учётная запись">
       <div class="profile-heading">
-        <span class="avatar avatar-large">
-          {% if target.avatar %}<img src="{% url 'profile_avatar' target.pk %}" alt="">
-          {% else %}{% include 'interface/icon.html' with icon='user' %}{% endif %}
-        </span>
+        {% include "accounts/photo_button.html" with editable=own %}
         <div>
-          {% include "accounts/user_status.html" %}
+          {% if own and target.is_approved %}<span class="catalog-status catalog-available">Активен</span>{% else %}{% include "accounts/user_status.html" %}{% endif %}
           <h2>{{ target.name }}</h2>
         </div>
       </div>
@@ -44,9 +43,13 @@
       <h2>Персональная метка</h2>
       <img class="qr-frame" src="{% url 'profile_label' target.pk %}?format=png" alt="Персональный QR-код" width="212" height="212">
       {% with id=target.pk|stringformat:'08d' %}
-        {% include "accounts/profile_copy.html" with label="Номер профиля" value="US"|add:id icon="brand" %}
+        <button type="button" class="secondary profile-id" data-copy="US {{ id }}" aria-label="Скопировать номер профиля">
+          <span>US {{ id }}</span><span class="copy-icon">{% include 'interface/icon.html' with icon='copy' %}</span>
+          <span class="check-icon">{% include 'interface/icon.html' with icon='check' %}</span><span role="status"></span>
+        </button>
       {% endwith %}
       <a class="button" href="{% url 'profile_label' target.pk %}">{% include 'interface/icon.html' with icon='printer' %} Распечатать метку</a>
     </section>
   </div>
+  {% include "accounts/photo_dialog.html" with editable=own immediate=True %}
 {% endblock %}

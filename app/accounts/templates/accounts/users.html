@@ -3,8 +3,8 @@
 {% block content %}
   <div class="page-head"><div><h1>Пользователи</h1><p>Заявки и доступ сотрудников</p></div></div>
   <section class="content-stack" aria-label="Пользователи системы">
-    <h2>Заявки</h2>
-    {% include 'accounts/user_rows.html' with records=pending_users empty="Заявок пока нет." %}
+    {% if pending_users %}<h2>Заявки</h2>
+    {% include 'accounts/user_rows.html' with records=pending_users empty="Заявок пока нет." %}{% endif %}
     <h2>Пользователи с доступом</h2>
     {% include 'accounts/user_rows.html' with records=active_users empty="Пользователей пока нет." %}
   </section>

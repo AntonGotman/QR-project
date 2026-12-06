@@ -43,21 +43,24 @@ class ConfirmAccountForm(forms.Form):
     password = forms.CharField(label="Текущий пароль", widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
 
 
-class ProfileForm(forms.ModelForm):
+class PhotoForm(forms.Form):
     avatar_file = forms.ImageField(label="Фото профиля", required=False)
     clear_avatar = forms.BooleanField(label="Удалить фото", required=False)
-    field_order = ["avatar_file", "clear_avatar", "display_name"]
-
-    class Meta:
-        model = AccessProfile
-        fields = ["display_name"]
-        labels = {"display_name": "Отображаемое имя"}
 
     def clean_avatar_file(self):
         photo = self.cleaned_data["avatar_file"]
         if photo and (photo.size > 4 * 1024 * 1024 or photo.image.width * photo.image.height > 16_000_000):
             raise forms.ValidationError("Выберите фото до 4 МБ и 16 Мп.")
         return photo
+
+
+class ProfileForm(PhotoForm, forms.ModelForm):
+    field_order = ["avatar_file", "clear_avatar", "display_name"]
+
+    class Meta:
+        model = AccessProfile
+        fields = ["display_name"]
+        labels = {"display_name": "Отображаемое имя"}
 
 
 class AdminProfileForm(ProfileForm):

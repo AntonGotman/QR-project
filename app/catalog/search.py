@@ -13,7 +13,7 @@ TERM_SEPARATOR = re.compile(r"[\s\-‐‑‒–—]+")
 
 
 def filter_catalog(query, availability, place, sort, number=""):
-    ordering = {"number": ("number",), "name-desc": ("-name", "number")}.get(sort, ("name", "number"))
+    ordering = {"number": ("number",), "number-desc": ("-number",), "name-desc": ("-name", "number")}.get(sort, ("name", "number"))
     instances = Instance.objects.select_related("place", "holder__access_profile").defer(
         "holder__access_profile__avatar",
     ).order_by(*ordering)

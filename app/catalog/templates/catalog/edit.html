@@ -11,13 +11,13 @@
     {% for field in form %}
       {% if field.is_hidden %}{{ field }}
       {% elif field.name == 'icon' %}
-        <fieldset class="item-icon-options">
+        <fieldset class="item-icon-field">
           <legend>{{ field.label }}</legend>
           {{ field.errors }}
-          <div>
+          <div class="item-icon-options">
             {% for option in field %}
-              <label for="{{ option.id_for_label }}">{{ option.tag }}
-                {% include 'interface/icon.html' with icon=option.data.value %} {{ option.choice_label }}
+              <label class="item-icon-option" for="{{ option.id_for_label }}">{{ option.tag }}
+                <span>{% include 'interface/icon.html' with icon=option.data.value %} {{ option.choice_label }}</span>
               </label>
             {% endfor %}
           </div>
@@ -26,11 +26,10 @@
         <p>{{ field.label_tag }}{{ field }}{{ field.help_text }}</p>{{ field.errors }}
       {% endif %}
     {% endfor %}
-    <button type="submit">{{ submit }}</button>
-    {% if instance %}
-      <a href="{% url 'catalog_instance' number=instance.number %}">Отмена</a>
-    {% else %}
-      <a href="{% url 'catalog' %}">Отмена</a>
-    {% endif %}
+    <div class="action-row">
+      {% if instance %}<a class="button secondary" href="{% url 'catalog_instance' number=instance.number %}">Отмена</a>
+      {% else %}<a class="button secondary" href="{% url 'catalog' %}">Отмена</a>{% endif %}
+      <button type="submit">{{ submit }}</button>
+    </div>
   </form>
 {% endblock %}

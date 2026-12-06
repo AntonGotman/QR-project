@@ -9,12 +9,12 @@
           <div class="item-identity">
             <span class="tile">{% include 'interface/icon.html' with icon=instance.icon %}</span>
             <span>
-              <a class="item-name" href="{% url 'instance_card' instance.number %}" aria-label="{{ instance.name }} · {{ instance.number }}">{{ instance.name }}</a>
+              <a class="item-name" href="{% url instance_route instance.number %}" aria-label="{{ instance.name }} · {{ instance.number }}">{{ instance.name }}</a>
               {% include "catalog/number.html" with number=instance.number %}
             </span>
           </div>
           {% include "catalog/catalog_status.html" %}
-          {% if not instance.is_lost %}
+          {% if not shell_admin and not instance.is_lost %}
             <form method="post" action="{% url 'start_return' instance.number %}">
               {% csrf_token %}
               <button type="submit" class="secondary" aria-label="Вернуть {{ instance.name }} {{ instance.number }}">Вернуть</button>
@@ -24,13 +24,12 @@
         </li>
       {% endfor %}
     </ul>
-    <div class="action-row"><a class="button secondary" href="{% url 'scanner' %}">Сканировать предмет</a></div>
   {% else %}
     <section class="catalog-empty">
       <span class="tile">{% include 'interface/icon.html' with icon='box' %}</span>
-      <h2>У вас пока нет предметов.</h2>
+      <h2>У вас пока нет предметов</h2>
       <p>Предметы появятся здесь после выдачи.</p>
-      <a class="button secondary" href="{% url 'scanner' %}">Сканировать предмет</a>
+      <a class="button secondary" href="{% url scanner_route %}">Открыть сканер</a>
     </section>
   {% endif %}
 {% endblock %}

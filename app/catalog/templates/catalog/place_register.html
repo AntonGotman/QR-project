@@ -2,7 +2,9 @@
 {% block title %}{{ place.name }} · QRTrail{% endblock %}
 {% block employee_content %}
   <div class="back-links">
+    {% if from_item %}<a class="button secondary" href="{% url instance_route number=from_item %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">К карточке экземпляра</a>{% endif %}
     {% if catalog_url %}<a class="button secondary" href="{{ catalog_url }}">К результатам поиска</a>{% endif %}
+    {% if not catalog_url and not administrator %}<a class="button secondary" href="{% url 'employee_catalog' %}">К результатам поиска</a>{% endif %}
     {% if administrator %}
       <a class="button secondary" href="{% url 'print_label' kind='place' number=place.number %}">Этикетка места</a>
       {% if not catalog_url %}<a class="button secondary" href="{% url 'catalog' %}">Каталог</a>{% endif %}
@@ -13,7 +15,7 @@
       <span class="tile">{% include 'interface/icon.html' with icon='pin' %}</span>
       <h1>{{ place.name }}</h1>
     </div>
-    <p class="muted">Ведомость места · {% include "catalog/number.html" with number=place.number %}</p>
+    {% include "catalog/number.html" with number=place.number %}
   </section>
   <div class="results-heading"><h2>Содержимое места</h2><span>Экземпляров: {{ instances|length }}</span></div>
   {% if instances %}

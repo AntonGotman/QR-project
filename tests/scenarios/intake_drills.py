@@ -103,8 +103,8 @@ def check_t09(browser, args, admin_password, employee_password, other_password, 
 
     check_intake(administrator, employee, labels / "lost-reprint.png", FIRST, EMPLOYEE, FOUND, compose)
     employee.get_by_role("link", name="Мои предметы").click()
-    expect(employee.get_by_text("У вас пока нет предметов.")).to_be_visible()
-    employee.get_by_role("link", name="Сканировать предмет").click()
+    expect(employee.get_by_text("У вас пока нет предметов")).to_be_visible()
+    employee.get_by_role("link", name="Сканер", exact=True).click()
     choose_file(employee, labels / "drill-1.png")
     expect(employee.get_by_text("Проверяется", exact=True)).to_be_visible()
     expect(employee.get_by_role("button", name="Взять", exact=True)).to_have_count(0)

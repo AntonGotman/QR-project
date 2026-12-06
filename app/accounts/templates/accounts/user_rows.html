@@ -1,12 +1,11 @@
 <ul class="catalog-list">
   {% for target in records %}
     <li><a class="panel-row user-row" href="{% url 'user_profile' target.pk %}">
-      <span class="item-identity"><span class="avatar" aria-hidden="true">
+      <span class="avatar" aria-hidden="true">
         {% if target.has_avatar %}<img src="{% url 'profile_avatar' target.pk %}" alt="">
         {% else %}{{ target.initials }}{% endif %}
       </span>
-        <span><strong>{{ target.name }}</strong><small>{{ target.get_role_display }} · {{ target.user.get_username }}</small></span>
-      </span>
+      <span><strong>{{ target.name }}</strong><small>{{ target.get_role_display }} · {{ target.user.get_username }}</small></span>
       {% include 'accounts/user_status.html' %}
     </a></li>
   {% empty %}<li>{{ empty }}</li>{% endfor %}
