@@ -41,24 +41,28 @@ class CatalogTests(TestCase):
         self.admin.force_login(self.admin_user)
         self.client.force_login(self.employee)
 
-    def create_drill(self, number=FIRST):
-        response = self.admin.post(reverse("create_instance"), {"number": number, "name": "Дрель"})
-        self.assertRedirects(response, reverse("catalog_instance", args=[number]))
-        return Instance.objects.get(number=number)
+    def create_drill(self, number=None):
+        if number is not None:
+            return Instance.objects.create(name="Дрель", number=number, position=Instance.Position.AWAITING_PLACEMENT)
+        response = self.admin.post(reverse("create_instance"), {"name": "Дрель"})
+        drill = Instance.objects.latest("pk")
+        self.assertRedirects(response, reverse("catalog_instance", args=[drill.number]))
+        self.assertRegex(drill.number, r"^[0-9]{10}$")
+        return drill
 
     def test_admin_creates_two_same_named_instances_with_unique_full_numbers(self):
         first = self.create_drill()
-        second = self.create_drill(SECOND)
+        second = self.create_drill()
         self.assertEqual(first.position, Instance.Position.AWAITING_PLACEMENT)
         self.assertIsNone(first.place_id)
         self.assertIsNone(first.holder_id)
         self.assertEqual(first.name, second.name)
         self.assertNotEqual(first.number, second.number)
-        self.assertContains(self.admin.get(reverse("catalog"), {"number": FIRST}), FIRST)
+        self.assertContains(self.admin.get(reverse("catalog"), {"number": first.number}), first.number)
 
         for invalid_number in (FIRST, "1", "０００００００３"):
             response = self.admin.post(reverse("create_instance"), {"number": invalid_number, "name": "Дрель"})
-            self.assertTrue(response.context["form"].errors["number"])
+            self.assertTrue(response.context["form"].non_field_errors())
         self.assertEqual(Instance.objects.count(), 2)
         with self.assertRaises(IntegrityError), transaction.atomic():
             Instance.objects.filter(pk=first.pk).update(place=self.first_place)
@@ -121,7 +125,7 @@ class CatalogTests(TestCase):
         self.assertIsNone(MovementEvent.objects.get(operation=operation).from_place_id)
 
     def test_print_and_reprint_encode_same_number_without_changing_catalog_or_history(self):
-        drill = self.create_drill()
+        drill = self.create_drill(FIRST)
         self.admin.post(reverse("initial_placement", args=[drill.number]), {
             "key": uuid4(), "place": self.first_place.pk,
         })

@@ -66,7 +66,7 @@ for number in ("00000014", "00000015"):
 
 
 def prepare_records(compose, labels):
-    subprocess.run([*compose, "exec", "-T", "web", "python", "app/manage.py", "seed_demo"], check=True)
+    subprocess.run([*compose, "exec", "-T", "web", "python", "app/manage.py", "seed_demo", "--legacy"], check=True)
     subprocess.run(
         [*compose, "exec", "-T", "web", "python", "app/manage.py", "shell"], input=FIXTURE, text=True, check=True,
     )

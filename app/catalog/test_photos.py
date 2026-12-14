@@ -50,10 +50,10 @@ class CardPhotoTests(TestCase):
     def test_create_orients_portrait_strips_metadata_and_limits_both_sizes(self):
         for route, model in (("create_instance", Instance), ("create_place", Place)):
             response = self.client.post(reverse(route), {
-                "number": "00000002", "name": "Новое", "photo_file": upload(size=(2400, 360), orientation=6),
+                "name": "Новое", "photo_file": upload(size=(2400, 360), orientation=6),
             })
             self.assertEqual(response.status_code, 302)
-            photo = model.objects.get(number="00000002").photo
+            photo = model.objects.get(name="Новое").photo
             for data, size in ((photo.image, (240, 1600)), (photo.thumbnail, (27, 180))):
                 with Image.open(BytesIO(data)) as decoded:
                     self.assertEqual(decoded.format, "WEBP")

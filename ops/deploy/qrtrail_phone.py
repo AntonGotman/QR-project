@@ -38,7 +38,7 @@ services:
       - -ec
       - |
         python app/manage.py migrate --noinput --settings=config.phone
-        python app/manage.py seed_demo --settings=config.phone
+        python app/manage.py seed_demo --legacy --settings=config.phone
         exec python app/manage.py runserver 0.0.0.0:8021 --noreload --insecure --settings=config.phone
   tunnel:
     image: cloudflare/cloudflared:latest

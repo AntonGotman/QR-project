@@ -5,7 +5,7 @@
         {% if target.has_avatar %}<img src="{% url 'profile_avatar' target.pk %}" alt="">
         {% else %}{{ target.initials }}{% endif %}
       </span>
-      <span><strong>{{ target.name }}</strong><small>{{ target.get_role_display }} · {{ target.user.get_username }}</small></span>
+      <span><strong>{{ target.name }}</strong><small>{{ target.get_role_display }} · {{ target.user.get_username }} · US {{ target.number }}</small></span>
       {% include 'accounts/user_status.html' %}
     </a></li>
   {% empty %}<li>{{ empty }}</li>{% endfor %}

@@ -10,11 +10,12 @@ from django.views.decorators.http import require_http_methods, require_safe
 from qrcode.image.svg import SvgPathImage
 
 from accounts.access import administrator_required
+from identifiers.models import NumberUnavailable
 from movements.commands import MovementConflict
 from movements.placement import place_instance_for_first_time
 
 from .addresses import PlaceTree
-from .forms import DUPLICATE_NUMBER, InitialPlacementForm, InspectionDeskForm, InstanceForm, PlaceForm
+from .forms import InitialPlacementForm, InspectionDeskForm, InstanceForm, PlaceForm
 from .labels import ITEM, PLACE, label_value
 from .models import INSPECTION_DESK_NAME, Instance, Place
 from .photos import apply_photo
@@ -70,10 +71,8 @@ def create_record(request, form_class, title, detail_route, *, draft=None):
             with transaction.atomic():
                 record.save()
                 apply_photo(form)
-        except IntegrityError:
-            if not form_class.Meta.model.objects.filter(number=record.number).exists():
-                raise
-            form.add_error("number", DUPLICATE_NUMBER)
+        except NumberUnavailable as error:
+            form.add_error(None, str(error))
         else:
             return redirect(reverse(detail_route, args=[record.number], query=request.GET))
     return render(request, "catalog/edit.html", {
@@ -136,8 +135,6 @@ def save_description(form, actor):
     changes = []
     fields = []
     for name in form.Meta.fields:
-        if name == "number":
-            continue
         field = form.fields[name]
         before = form.initial[name]
         after = form.cleaned_data[name]

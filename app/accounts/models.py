@@ -2,8 +2,13 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from identifiers import PROFILE_DIGITS
+from identifiers.models import NumberedRecord
 
-class AccessProfile(models.Model):
+
+class AccessProfile(NumberedRecord):
+    number = models.CharField(max_length=PROFILE_DIGITS, unique=True, editable=False)
+
     class Role(models.TextChoices):
         EMPLOYEE = "employee", "Сотрудник"
         ADMINISTRATOR = "administrator", "Администратор"

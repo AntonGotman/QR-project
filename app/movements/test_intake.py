@@ -163,9 +163,9 @@ class IntakeTests(TestCase):
         Place.objects.create(number="00000002", name=INSPECTION_DESK_NAME)
         self.assertContains(self.client.get(self.scan_url), "Зарегистрируйте стол", status_code=409)
         url = reverse("register_inspection_desk")
-        self.assertEqual(self.client.post(url, {"number": "00000003"}).status_code, 302)
-        self.assertEqual(self.client.post(url, {"number": "00000004"}).status_code, 302)
-        self.assertEqual(Place.objects.get(inspection_desk=True).number, "00000003")
+        self.assertEqual(self.client.post(url, {}).status_code, 302)
+        self.assertEqual(self.client.post(url, {}).status_code, 302)
+        self.assertRegex(Place.objects.get(inspection_desk=True).number, r"^[0-9]{10}$")
         with self.assertRaises(IntegrityError), transaction.atomic():
             Place.objects.create(number="00000004", name=INSPECTION_DESK_NAME, inspection_desk=True)
         self.assertEqual(self.employee.post(url, {"number": "00000005"}).status_code, 403)

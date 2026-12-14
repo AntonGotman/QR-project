@@ -42,7 +42,7 @@
     <section class="panel profile-label" aria-label="Персональная метка">
       <h2>Персональная метка</h2>
       <img class="qr-frame" src="{% url 'profile_label' target.pk %}?format=png" alt="Персональный QR-код" width="212" height="212">
-      {% with id=target.pk|stringformat:'08d' %}
+      {% with id=target.number %}
         <button type="button" class="secondary profile-id" data-copy="US {{ id }}" aria-label="Скопировать номер профиля">
           <span>US {{ id }}</span><span class="copy-icon">{% include 'interface/icon.html' with icon='copy' %}</span>
           <span class="check-icon">{% include 'interface/icon.html' with icon='check' %}</span><span role="status"></span>

@@ -232,13 +232,24 @@ class ConcurrentTakeTests(TransactionTestCase):
 
 @override_settings(DEMO_MODE=True)
 class DemoSeedTests(TestCase):
+    def test_fresh_demo_has_four_distinct_numbers_and_reuses_them_on_repeat(self):
+        call_command("seed_demo", stdout=StringIO())
+        places = set(Place.objects.values_list("number", flat=True))
+        items = set(Instance.objects.values_list("number", flat=True))
+        self.assertEqual(len(places | items), 4)
+        for number in places | items:
+            self.assertRegex(number, r"^[0-9]{10}$")
+        call_command("seed_demo", stdout=StringIO())
+        self.assertSetEqual(places, set(Place.objects.values_list("number", flat=True)))
+        self.assertSetEqual(items, set(Instance.objects.values_list("number", flat=True)))
+
     @patch.dict("os.environ", {"QR_PHONE_PASSWORD": "phone-demo-password"})
     def test_seed_upgrades_old_demo_employee_and_preserves_issued_drill(self):
         actor = employee(DEMO_USERNAME, may_take=False, has_profile=False)
         actor.set_password(DEMO_PASSWORD)
         actor.save(update_fields=["password"])
 
-        call_command("seed_demo", stdout=StringIO())
+        call_command("seed_demo", legacy=True, stdout=StringIO())
         instance = Instance.objects.get(number="00000001")
         key = uuid4()
         self.assertEqual(
