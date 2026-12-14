@@ -1,5 +1,6 @@
 import re
 
+from django.db.models import F
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
@@ -58,7 +59,10 @@ def instance_card(request, number):
 
 
 def render_instance_card(request, number, *, error=None, status=200, administrator=False):
-    instance = get_object_or_404(Instance.objects.select_related("place", "holder"), number=number)
+    records = Instance.objects.select_related("place", "holder").annotate(
+        photo_id=F("photo__pk"), place_photo_id=F("place__photo__pk"),
+    )
+    instance = get_object_or_404(records, number=number)
     may_take = instance.is_available and can_take_instance(request.user)
     navigation = search_navigation(request, administrator)
     history = MovementEvent.objects.filter(operation__instance=instance).select_related(
@@ -90,10 +94,10 @@ def place_register(request, number):
 
 
 def render_place_register(request, number, *, administrator=False):
-    place = get_object_or_404(Place, number=number)
+    place = get_object_or_404(Place.objects.annotate(photo_id=F("photo__pk")), number=number)
     instances = place.instance_set.select_related("place", "holder__access_profile").defer(
         "holder__access_profile__avatar",
-    ).order_by("number")
+    ).annotate(photo_id=F("photo__pk")).order_by("number")
     from_item = request.GET.get("from_item", "")
     return render(request, "catalog/place_register.html", {
         "edits": place.edits.select_related("actor") if administrator else None,

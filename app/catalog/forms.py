@@ -1,22 +1,50 @@
 from django import forms
 
+from photos import MAX_BYTES
+
 from .models import Instance, Place
+from .photos import prepare_photo
 
 
 DUPLICATE_NUMBER = "Этот номер уже используется."
 
 
 class CardForm(forms.ModelForm):
+    extra_fields = ()
+    photo_file = forms.FileField(
+        label="Фотография", required=False,
+        widget=forms.FileInput(attrs={
+            "accept": "image/jpeg,image/png,image/webp", "data-limit": MAX_BYTES, "aria-describedby": "photo-limits",
+        }),
+    )
+    remove_photo = forms.BooleanField(label="Удалить фотографию", required=False)
+
+    def clean_photo_file(self):
+        upload = self.cleaned_data["photo_file"]
+        return prepare_photo(upload) if upload else None
+
+    @property
+    def primary_fields(self):
+        return [field for field in self if field.name not in ("photo_file", "remove_photo", *self.extra_fields)]
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if not self.instance.pk or not self.initial_photo_id:
+            self.fields.pop("remove_photo", None)
         if self.instance.pk:
             del self.fields["number"]
             self.fields["version"] = forms.IntegerField(
                 initial=self.instance.description_version, widget=forms.HiddenInput,
             )
 
+    @property
+    def initial_photo_id(self):
+        return getattr(self.instance, "photo_id", None)
+
     def clean(self):
         cleaned = super().clean()
+        if cleaned.get("photo_file") and cleaned.get("remove_photo"):
+            raise forms.ValidationError("Выберите замену или удаление фотографии.")
         if self.data.keys() - self.fields.keys() - {"csrfmiddlewaretoken"}:
             raise forms.ValidationError("Форма содержит недоступные для изменения поля.")
         if self.instance.pk:
@@ -49,9 +77,7 @@ class InstanceForm(CardForm):
         model = Instance
         fields = ("name", "number", "icon", "description", *Instance.EXTRA_FIELDS)
 
-    @property
-    def primary_fields(self):
-        return [field for field in self if field.name not in Instance.EXTRA_FIELDS]
+    extra_fields = Instance.EXTRA_FIELDS
 
     @property
     def additional_fields(self):
@@ -66,6 +92,9 @@ class InstanceForm(CardForm):
 
 
 class InspectionDeskForm(PlaceForm):
+    photo_file = None
+    remove_photo = None
+
     class Meta(PlaceForm.Meta):
         fields = ("number",)
 

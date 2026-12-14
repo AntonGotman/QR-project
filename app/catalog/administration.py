@@ -2,6 +2,7 @@ from uuid import uuid4
 
 import qrcode
 from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,6 +16,7 @@ from movements.placement import place_instance_for_first_time
 from .forms import DUPLICATE_NUMBER, InitialPlacementForm, InspectionDeskForm, InstanceForm, PlaceForm
 from .labels import ITEM, PLACE, label_value
 from .models import INSPECTION_DESK_NAME, Instance, Place
+from .photos import apply_photo
 from .views import render_catalog, render_instance_card, render_place_register, search_navigation
 
 LABEL_MODELS = {ITEM: Instance, PLACE: Place}
@@ -58,7 +60,7 @@ def register_inspection_desk(request):
 
 def create_record(request, form_class, title, detail_route, *, draft=None):
     navigation = search_navigation(request, True)
-    form = form_class(request.POST if request.method == "POST" else None, instance=draft)
+    form = form_class(request.POST if request.method == "POST" else None, request.FILES or None, instance=draft)
     if request.method == "POST" and form.is_valid():
         record = form.save(commit=False)
         if isinstance(record, Instance):
@@ -66,6 +68,7 @@ def create_record(request, form_class, title, detail_route, *, draft=None):
         try:
             with transaction.atomic():
                 record.save()
+                apply_photo(form)
         except IntegrityError:
             if not form_class.Meta.model.objects.filter(number=record.number).exists():
                 raise
@@ -91,7 +94,7 @@ def edit_place(request, number):
 
 @transaction.atomic
 def edit_record(request, number, form_class, title, detail_route):
-    records = form_class.Meta.model.objects.all()
+    records = form_class.Meta.model.objects.annotate(photo_id=F("photo__pk"))
     if form_class is PlaceForm:
         records = records.filter(inspection_desk__isnull=True)
     if request.method == "POST":
@@ -99,7 +102,7 @@ def edit_record(request, number, form_class, title, detail_route):
     record = get_object_or_404(records, number=number)
     navigation = search_navigation(request, True)
     card_url = reverse(detail_route, args=[number], query=request.GET)
-    form = form_class(request.POST if request.method == "POST" else None, instance=record)
+    form = form_class(request.POST if request.method == "POST" else None, request.FILES or None, instance=record)
     status = 200
     if form.is_valid():
         if form.cleaned_data["version"] != record.description_version:
@@ -131,7 +134,10 @@ def save_description(form, actor):
         changes.append({
             "field": field.label, "before": choices.get(before, before), "after": choices.get(after, after),
         })
-    if not fields:
+    photo_change = apply_photo(form)
+    if photo_change:
+        changes.append(photo_change)
+    if not changes:
         return
     record.description_version += 1
     record.save(update_fields=[*fields, "description_version"])

@@ -1,5 +1,6 @@
 {% extends layout %}
 {% block title %}{{ instance.name }} · QRTrail{% endblock %}
+{% block scripts %}{% include 'catalog/photo_assets.html' %}{% endblock %}
 {% block employee_content %}
   <div class="item-detail">
     <section class="panel" aria-label="Экземпляр">
@@ -11,6 +12,9 @@
           <div class="detail-status">{% include "catalog/catalog_status.html" %}</div>
         </div>
       </div>
+      {% if instance.photo_id %}
+        {% include "catalog/photo.html" with photo_id=instance.photo_id name=instance.name size="large" only %}
+      {% endif %}
       {% if instance.description %}<p class="muted intro">{{ instance.description }}</p>{% endif %}
       <dl class="details">
         {% for label, value in extra_details %}
@@ -18,7 +22,10 @@
         {% endfor %}
         {% if instance.place_id %}
           <dt>Текущее место</dt>
-          <dd>
+          <dd class="current-location">
+            {% if instance.place_photo_id %}
+              {% include "catalog/photo.html" with photo_id=instance.place_photo_id name=instance.place.name size="location" only %}
+            {% endif %}
             <a class="location-link" href="{% url place_route number=instance.place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">
               {% include 'interface/icon.html' with icon='pin' %}
               <span><span>{{ instance.place.name }}</span><small>Открыть ведомость места</small></span>
@@ -103,4 +110,5 @@
     </div>
   </div>
   {% if catalog_url %}<p class="catalog-return"><a href="{{ catalog_url }}">К результатам поиска</a></p>{% endif %}
+  {% include "catalog/photo_dialog.html" %}
 {% endblock %}

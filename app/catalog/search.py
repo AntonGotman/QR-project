@@ -1,7 +1,7 @@
 import re
 from urllib.parse import urlencode
 
-from django.db.models import Q
+from django.db.models import F, Q
 from django.urls import reverse
 
 from .models import Instance, Place
@@ -16,8 +16,8 @@ def filter_catalog(query, availability, place, sort, number=""):
     ordering = {"number": ("number",), "number-desc": ("-number",), "name-desc": ("-name", "number")}.get(sort, ("name", "number"))
     instances = Instance.objects.select_related("place", "holder__access_profile").defer(
         "holder__access_profile__avatar",
-    ).order_by(*ordering)
-    places = Place.objects.order_by(*ordering)
+    ).annotate(photo_id=F("photo__pk")).order_by(*ordering)
+    places = Place.objects.annotate(photo_id=F("photo__pk")).order_by(*ordering)
     for term in filter(None, TERM_SEPARATOR.split(query)):
         matches = Q(name__icontains=term) | Q(number__contains=term)
         matches |= Q(description__icontains=term)

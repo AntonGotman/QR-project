@@ -1,7 +1,4 @@
-from io import BytesIO
-
 import qrcode
-from PIL import Image, ImageOps
 
 from django.conf import settings
 from django.contrib import messages
@@ -19,6 +16,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
+
+from photos import oriented_photo, webp
 
 from .access import administrator_required, approved_for, profile_for
 from .forms import AdminProfileForm, ConfirmAccountForm, EmailChangeForm, LoginForm, PhotoForm, ProfileForm
@@ -137,13 +136,7 @@ def save_profile(form, actor, target_id):
             fields.append("avatar")
             target.avatar = None
         if photo:
-            photo.seek(0)
-            with Image.open(photo) as original:
-                image = ImageOps.exif_transpose(original)
-                image.thumbnail((256, 256))
-                buffer = BytesIO()
-                image.convert("RGB").save(buffer, format="WEBP", quality=83)
-            target.avatar = buffer.getvalue()
+            target.avatar = webp(oriented_photo(photo), 256)
         if "username" in form.cleaned_data:
             user.username = form.cleaned_data["username"]
             user.save(update_fields=["username"])

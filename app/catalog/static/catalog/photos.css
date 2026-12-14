@@ -1,0 +1,37 @@
+.catalog-list > li { position: relative; }
+.catalog-list .record-link { color: inherit; text-decoration: none; }
+.record-link::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.catalog-list .catalog-row:hover { background: var(--soft); border-color: #b6afe9; }
+.record-link:focus-visible::after, .card-photo:focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 2px;
+}
+button.card-photo {
+  position: relative; z-index: 1; padding: 0; border: 0; overflow: hidden;
+  border-radius: 11px; background: var(--canvas); cursor: zoom-in;
+}
+button.card-photo:hover { box-shadow: 0 0 0 2px var(--focus); }
+.card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.item-identity .card-photo img { object-fit: contain; }
+.card-photo.large { display: block; width: 100%; margin-top: 16px; }
+.card-photo.large img, .photo-editor img { width: 100%; height: auto; max-height: 280px; object-fit: contain; }
+.current-location { display: flex; align-items: center; gap: 10px; }
+.current-location .location-link { flex: 1; min-width: 0; }
+.card-photo.location { flex: none; width: 70px; height: 70px; }
+.photo-editor { margin-bottom: 16px; }
+.photo-editor img { display: block; margin-top: 12px; background: var(--canvas); border-radius: 10px; }
+.stack .photo-editor .remove-photo {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer;
+}
+.photo-editor .remove-photo input[type=checkbox] {
+  flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent);
+}
+.photo-editor [role=status]:empty { display: none; }
+#photo-dialog {
+  box-sizing: border-box; padding: 14px; border: 1px solid var(--line); border-radius: 16px;
+  width: max-content; max-width: 95vw; max-height: 95dvh; margin: auto;
+}
+#photo-dialog::backdrop { background: rgb(8 7 20 / 78%); }
+#photo-dialog header { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 12px; }
+#photo-dialog h2 { margin: 0; overflow-wrap: anywhere; }
+#photo-dialog button { padding: 8px; width: 44px; }
+#photo-dialog img { display: block; max-width: 100%; max-height: 73dvh; margin: auto; object-fit: contain; }

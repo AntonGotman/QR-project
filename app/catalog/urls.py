@@ -1,9 +1,11 @@
 from django.urls import include, path, re_path
 
-from . import administration, views
+from . import administration, photos, views
 from .labels import ITEM, PLACE, PUBLIC_NUMBER
 
 urlpatterns = [
+    path("photos/<int:photo_id>/", photos.picture, name="card_photo"),
+    path("photos/<int:photo_id>/thumb/", photos.picture, {"thumbnail": True}, name="card_thumbnail"),
     path("work/catalog/", views.employee_catalog, name="employee_catalog"),
     re_path(rf"^items/(?P<number>{PUBLIC_NUMBER})/$", views.instance_card, name="instance_card"),
     re_path(rf"^places/(?P<number>{PUBLIC_NUMBER})/$", views.place_register, name="place_register"),

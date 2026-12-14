@@ -63,7 +63,7 @@ def backup(compose, config, directory):
         payload = directory / DUMP_FILE
         dump = [
             *compose, "exec", "-T", "db", "sh", "-c",
-            'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --quick '
+            'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --quick --hex-blob '
             '--set-gtid-purged=OFF --no-tablespaces --skip-add-drop-table "$MYSQL_DATABASE"',
         ]
         with subprocess.Popen(dump, stdout=subprocess.PIPE) as process, gzip.open(payload, "wb") as compressed:

@@ -1,5 +1,12 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} · QRTrail{% endblock %}
+{% load static %}
+{% block scripts %}
+  {% if form.photo_file %}
+    <link rel="stylesheet" href="{% static 'catalog/photos.css' %}">
+    <script src="{% static 'catalog/photo_editor.js' %}" defer></script>
+  {% endif %}
+{% endblock %}
 {% block content %}
   <h1>{{ title }}</h1>
   {% if number %}
@@ -7,7 +14,7 @@
   {% elif instance %}
     <p>{{ instance.name }} · {{ instance.number }}</p>
   {% endif %}
-  <form class="stack panel" method="post">
+  <form class="stack panel" method="post"{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}>
     {% csrf_token %}
     {{ form.non_field_errors }}
     {% for field in form.primary_fields|default:form %}
@@ -28,6 +35,7 @@
         {% include "catalog/edit_field.html" %}
       {% endif %}
     {% endfor %}
+    {% if form.photo_file %}{% include "catalog/photo_editor.html" %}{% endif %}
     {% if form.additional_fields %}
       <details class="card-extras"{% if form.errors or form.has_extra_values %} open{% endif %}>
         <summary>Дополнительная информация</summary>

@@ -1,7 +1,10 @@
 {% extends "catalog/employee_layout.html" %}
 {% load static %}
 {% block title %}Каталог · QRTrail{% endblock %}
-{% block scripts %}<script src="{% static 'catalog/live-search.js' %}" defer></script>{% endblock %}
+{% block scripts %}
+  {% include 'catalog/photo_assets.html' %}
+  <script src="{% static 'catalog/live-search.js' %}" defer></script>
+{% endblock %}
 {% block employee_content %}
   <div class="page-head">
     <div><h1>Каталог</h1><p>Предметы, их состояние и местоположение</p></div>
@@ -90,16 +93,21 @@
         <div class="results-heading"><h2 id="catalog-places">Места</h2><span>Найдено: {{ places|length }}</span></div>
         <ul class="catalog-list place-list">
           {% for place in places %}
-            <li><a class="location-link place-result" href="{% url place_route number=place.number %}?{{ catalog_query }}"
-                     aria-label="{{ place.name }} · {{ place.number }}">
-              <span class="tile">{% include 'interface/icon.html' with icon='pin' %}</span>
-              <strong>{{ place.name }}</strong>
+            <li class="location-link place-result">
+              {% if place.photo_id %}
+                {% include "catalog/photo.html" with photo_id=place.photo_id name=place.name size="tile" only %}
+              {% else %}
+                <span class="tile">{% include 'interface/icon.html' with icon='pin' %}</span>
+              {% endif %}
+              <strong><a class="record-link" href="{% url place_route number=place.number %}?{{ catalog_query }}"
+                         aria-label="{{ place.name }} · {{ place.number }}">{{ place.name }}</a></strong>
               {% include "catalog/number.html" with number=place.number %}
-            </a></li>
+            </li>
           {% endfor %}
         </ul>
       </section>
     {% endif %}
   {% endif %}
   </div>
+  {% include "catalog/photo_dialog.html" %}
 {% endblock %}
