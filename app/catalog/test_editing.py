@@ -131,6 +131,19 @@ class CardEditingTests(TestCase):
             self.assertEqual(edit.changes, [{"field": "Название", "before": original, "after": "Первый"}])
             self.assertIsNotNone(edit.edited_at)
 
+    def test_place_shows_departed_items_and_edits_only_to_admin(self):
+        self.worker.post(reverse("scanner"), {"code": label_value(ITEM, self.number)})
+        self.worker.post(reverse("take_instance", args=[self.number]), {"key": self.worker.session[TAKE_SCAN]["key"]})
+        self.client.post(self.place_url, {"version": 0, "name": "Шкаф"})
+        register = self.client.get(reverse("catalog_place", args=[self.number]))
+        self.assertContains(register, "Выдача · employee", count=1)
+        self.assertContains(register, "Дрель · " + self.number)
+        self.assertContains(register, "Стеллаж → Шкаф")
+        worker = self.worker.get(reverse("place_register", args=[self.number]))
+        self.assertNotContains(worker, "Выдача · employee")
+        self.assertNotContains(worker, "Стеллаж → Шкаф")
+        self.assertIsNone(worker.context["history"])
+
     def test_edit_opened_before_issue_preserves_holder_history_qr_and_filters(self):
         filters = {"from_catalog": "1", "q": "др", "sort": "name", "view": "grid"}
         url = reverse("edit_instance", args=[self.number], query=filters)

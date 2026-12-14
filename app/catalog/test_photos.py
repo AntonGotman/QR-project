@@ -12,7 +12,7 @@ from PIL import Image
 from accounts.access import grant_employee_permissions
 from accounts.testing import create_approved_profile
 from movements.scan import TAKE_SCAN
-from photos import MAX_BYTES
+from photos import MAX_BYTES, oriented_photo
 
 from .labels import ITEM, PLACE, label_value
 from .models import CardEdit, CardPhoto, Instance, Place
@@ -47,6 +47,16 @@ class CardPhotoTests(TestCase):
         self.edit = reverse("edit_instance", args=[self.number])
         self.card = reverse("instance_card", args=[self.number])
 
+    def test_crop_keeps_center_and_discards_both_edges(self):
+        for size, box in [((80, 40), (20, 0, 60, 40)), ((40, 80), (0, 20, 40, 60))]:
+            source = Image.new("RGB", size, "red")
+            source.paste("blue", box)
+            buffer = BytesIO()
+            source.save(buffer, format="PNG")
+            result = oriented_photo(SimpleUploadedFile("sample.png", buffer.getvalue()))
+            self.assertEqual(result.size, (40, 40))
+            self.assertEqual(result.getcolors(), [(1600, (0, 0, 255))])
+
     def test_create_orients_portrait_strips_metadata_and_limits_both_sizes(self):
         for route, model in (("create_instance", Instance), ("create_place", Place)):
             response = self.client.post(reverse(route), {
@@ -54,7 +64,7 @@ class CardPhotoTests(TestCase):
             })
             self.assertEqual(response.status_code, 302)
             photo = model.objects.get(name="Новое").photo
-            for data, size in ((photo.image, (240, 1600)), (photo.thumbnail, (27, 180))):
+            for data, size in ((photo.image, (360, 360)), (photo.thumbnail, (180, 180))):
                 with Image.open(BytesIO(data)) as decoded:
                     self.assertEqual(decoded.format, "WEBP")
                     self.assertEqual(decoded.size, size)

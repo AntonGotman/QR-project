@@ -178,6 +178,23 @@ class ProfileSecurityTests(TestCase):
         self.assertEqual(self.client.get(reset).status_code, 400)
         self.assertFalse(AccountLink.objects.filter(profile=self.profile, purpose=PASSWORD_RESET).exists())
 
+    def test_live_user_search_matches_profile_fields_and_combines_role(self):
+        self.profile.display_name = "Анна Белова"
+        self.profile.avatar = b""
+        self.profile.email = "unique-address@example.test"
+        self.profile.save()
+        url = reverse("users")
+        for query in ("бел", "REW", "Unique-Address", self.profile.number[2:5]):
+            response = self.admin.get(url, {"q": query, "role": "employee"})
+            self.assertContains(response, "US " + self.profile.number)
+            self.assertContains(response, "АБ")
+            self.assertNotContains(response, reverse("profile_avatar", args=[self.profile.pk]))
+            self.assertNotContains(response, "US " + self.admin_profile.number)
+        admins = self.admin.get(url, {"role": "administrator"})
+        self.assertNotContains(admins, "US " + self.profile.number)
+        self.assertContains(admins, "US " + self.admin_profile.number)
+        self.assertEqual(self.client.get(url, {"q": "бел"}).status_code, 403)
+
     def test_profile_avatar_is_resized_and_administrator_can_change_login(self):
         photo = BytesIO()
         Image.new("RGB", (512, 280), "navy").save(photo, format="PNG")
@@ -188,7 +205,7 @@ class ProfileSecurityTests(TestCase):
         }), reverse("profile"))
         result = self.client.get(reverse("profile_avatar", args=[self.profile.pk]))
         self.assertEqual(result["Content-Type"], "image/webp")
-        self.assertEqual(Image.open(BytesIO(result.content)).size, (256, 140))
+        self.assertEqual(Image.open(BytesIO(result.content)).size, (256, 256))
         self.assertEqual(self.admin.post(reverse("edit_user", args=[self.profile.pk]), {
             "display_name": "Имя сотрудника", "username": "crew-renamed",
         }).status_code, 302)

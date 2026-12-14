@@ -29,5 +29,10 @@ def oriented_photo(upload, *, formats=None):
     with Image.open(upload, formats=formats) as source:
         check_size(upload, source)
         image = ImageOps.exif_transpose(source)
+        edge = min(image.size)
+        if image.width != image.height:
+            left = (image.width - edge) // 2
+            top = (image.height - edge) // 2
+            image = image.crop((left, top, left + edge, top + edge))
         image.info.clear()
         return image

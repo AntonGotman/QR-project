@@ -1,6 +1,6 @@
 import re
 
-from django.db.models import F
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
@@ -111,7 +111,13 @@ def render_place_register(request, number, *, administrator=False):
     query = request.GET.copy()
     query.pop("contents", None)
     from_item = request.GET.get("from_item", "")
+    history = None
+    if administrator:
+        history = MovementEvent.objects.filter(
+            Q(from_place=place) | Q(operation__to_place=place),
+        ).select_related("operation__actor", "operation__instance", "previous_holder")
     return render(request, "catalog/place_register.html", {
+        "history": history,
         "edits": place.edits.select_related("actor") if administrator else None,
         "parent": tree.places.get(place.parent_id), "children": children,
         "descendants": descendants, "contents_query": query.urlencode(),

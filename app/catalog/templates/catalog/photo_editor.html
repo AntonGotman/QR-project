@@ -1,6 +1,6 @@
 <section class="photo-editor" aria-labelledby="photo-label">
   <label id="photo-label" for="{{ form.photo_file.id_for_label }}">Фотография</label>
-  <small class="muted" id="photo-limits">JPEG, PNG или WebP до 4 МБ и 16 Мп.</small>
+  <small class="muted" id="photo-limits">JPEG, PNG или WebP до 4 МБ и 16 Мп. Фото обрезается по центру до квадрата.</small>
   <img alt="Предпросмотр фотографии" {% if form.initial_photo_id %}src="{% url 'card_photo' form.initial_photo_id %}"{% else %}hidden{% endif %}>
   {{ form.photo_file }}
   {{ form.photo_file.errors }}

@@ -48,7 +48,6 @@ button, .button {
 .secondary, .link-button { background: #fff; color: #255f55; }
 .link-button { border-color: transparent; }
 button:disabled { cursor: wait; opacity: .65; }
-:focus-visible { outline: 3px solid #8d4e02; outline-offset: 3px; }
 
 .notice, #feedback:not(:empty) {
   margin-top: 1rem;

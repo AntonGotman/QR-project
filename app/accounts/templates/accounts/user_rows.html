@@ -2,10 +2,10 @@
   {% for target in records %}
     <li><a class="panel-row user-row" href="{% url 'user_profile' target.pk %}">
       <span class="avatar" aria-hidden="true">
-        {% if target.has_avatar %}<img src="{% url 'profile_avatar' target.pk %}" alt="">
-        {% else %}{{ target.initials }}{% endif %}
+        {{ target.initials }}
+        {% if target.has_avatar %}<img src="{% url 'profile_avatar' target.pk %}" alt="">{% endif %}
       </span>
-      <span><strong>{{ target.name }}</strong><small>{{ target.get_role_display }} · {{ target.user.get_username }} · US {{ target.number }}</small></span>
+      <span><strong>{{ target.name }}</strong><small>{{ target.get_role_display }} · {{ target.user.get_username }} · <span class="user-number">US {{ target.number }}</span></small></span>
       {% include 'accounts/user_status.html' %}
     </a></li>
   {% empty %}<li>{{ empty }}</li>{% endfor %}
