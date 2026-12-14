@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "QRTrail",
+  "short_name": "QRTrail",
+  "lang": "ru",
+  "description": "Каталог предметов и учёт по QR-меткам",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#5548c8",
+  "background_color": "#f5f4fa",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

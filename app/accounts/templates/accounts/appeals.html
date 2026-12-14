@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Обращения · QRTrail{% endblock %}
 {% block content %}
-  <h1>Обращения</h1>
-  {% if can_create %}<p><a class="button" href="{% url 'create_appeal' %}">Новое обращение</a></p>{% endif %}
+  <div class="page-head">
+    <div><h1>Обращения</h1><p>Сообщения сотрудников по учёту инструментов</p></div>
+    {% if can_create %}<a class="button" href="{% url 'create_appeal' %}">{% include 'interface/icon.html' with icon='plus' %} Новое обращение</a>{% endif %}
+  </div>
   <ul class="catalog-list">
     {% for appeal in appeals %}
       <li><a class="panel-row" href="{% url 'appeal_detail' appeal.pk %}">
-        <span class="item-identity"><span class="tile">{% include 'interface/icon.html' with icon='messages' %}</span>
-          <span><strong>{{ appeal.subject }}</strong><small>{{ appeal.author.get_username }} · {{ appeal.created_at|date:"d.m.Y H:i" }}</small></span></span>
+        <span class="tile">{% include 'interface/icon.html' with icon='messages' %}</span>
+          <span><strong>{{ appeal.subject }}</strong><small>{{ appeal.author.get_username }} · {{ appeal.created_at|date:"d.m.Y H:i" }}</small></span>
         {% include 'accounts/appeal_status.html' %}
       </a></li>
-    {% empty %}<li>Обращений пока нет.</li>{% endfor %}
+    {% empty %}<li class="catalog-empty"><span class="tile">{% include 'interface/icon.html' with icon='messages' %}</span><h2>Обращений пока нет.</h2></li>{% endfor %}
   </ul>
 {% endblock %}

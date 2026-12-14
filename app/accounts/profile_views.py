@@ -11,6 +11,7 @@ from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
+from django.db.models.lookups import IsNull
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -20,7 +21,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from .access import administrator_required, approved_for, profile_for
-from .forms import AdminProfileForm, ConfirmAccountForm, EmailChangeForm, LoginForm, ProfileForm
+from .forms import AdminProfileForm, ConfirmAccountForm, EmailChangeForm, LoginForm, PhotoForm, ProfileForm
 from .models import AccessProfile, AccountLink
 from .security import (
     EMAIL_CHANGE, LINK_EXPIRY, PASSWORD_RESET, AccountConflict, InvalidAccountLink, change_password,
@@ -91,7 +92,9 @@ def profile_page(request, profile_id=None):
 @require_safe
 @never_cache
 def users(request):
-    queryset = AccessProfile.objects.select_related("user").defer("avatar").order_by("user__username")
+    queryset = AccessProfile.objects.select_related("user").defer("avatar").annotate(
+        has_avatar=IsNull("avatar", False),
+    ).order_by("user__username")
     return render(request, "accounts/users.html", {
         "pending_users": queryset.filter(role=AccessProfile.Role.EMPLOYEE, approved_at__isnull=True),
         "active_users": queryset.filter(approved_at__isnull=False),
@@ -121,13 +124,14 @@ def profile_label(request, profile_id):
     return render(request, "accounts/profile_label.html", {"target": target})
 
 
-def save_profile(form, actor):
-    target_id = form.instance.pk
+def save_profile(form, actor, target_id):
     with transaction.atomic():
         user, target = locked_account(target_id, require_verified=False)
         may_manage_account(actor, user)
-        target.display_name = form.cleaned_data["display_name"]
-        fields = ["display_name"]
+        fields = []
+        if "display_name" in form.cleaned_data:
+            target.display_name = form.cleaned_data["display_name"]
+            fields.append("display_name")
         photo = form.cleaned_data["avatar_file"]
         if photo or form.cleaned_data["clear_avatar"]:
             fields.append("avatar")
@@ -144,6 +148,21 @@ def save_profile(form, actor):
             user.username = form.cleaned_data["username"]
             user.save(update_fields=["username"])
         target.save(update_fields=fields)
+
+
+@login_required
+@require_POST
+def change_photo(request):
+    target = own_profile(request.user)
+    form = PhotoForm(request.POST, request.FILES)
+    if form.is_valid():
+        try:
+            save_profile(form, request.user, target.pk)
+        except (OSError, ValueError):
+            messages.error(request, "Не удалось обработать фото. Выберите другое изображение.")
+    else:
+        messages.error(request, " ".join(message for errors in form.errors.values() for message in errors))
+    return redirect("profile")
 
 
 @login_required
@@ -165,7 +184,7 @@ def edit_account(request, target, *, administrator=False):
     form = form_class(request.POST or None, request.FILES or None, instance=target)
     if request.method == "POST" and form.is_valid():
         try:
-            save_profile(form, request.user)
+            save_profile(form, request.user, target.pk)
         except IntegrityError:
             form.add_error("username", "Этот логин уже используется.")
         except (OSError, ValueError):
@@ -177,6 +196,13 @@ def edit_account(request, target, *, administrator=False):
         "form": form, "target": target, "admin_edit": administrator,
         "back": profile_destination(target, request.user),
     })
+
+
+@login_required
+@require_safe
+def user_guide(request):
+    own_profile(request.user)
+    return render(request, "accounts/user_guide.html")
 
 
 @login_required

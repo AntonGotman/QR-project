@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} · QRTrail{% endblock %}
 {% block content %}
-  <section class="account-panel">
+  <section class="account-panel{% if shell_account %} workspace-form{% endif %}">
     <h1>{{ title }}</h1>
-    {% if target %}<p class="muted">{{ target.name }}</p>{% endif %}
-    {% if description %}<p class="muted">{{ description }}</p>{% endif %}
+    {% if target %}<p class="muted intro">{{ target.name }}</p>{% endif %}
+    {% if description %}<p class="muted intro">{{ description }}</p>{% endif %}
     {% if form %}
       <form class="stack" method="post">
         {% csrf_token %}
-        {{ form.as_p }}
+        {% include 'interface/form_fields.html' %}
         <button type="submit">{{ submit|default:"Сохранить" }}</button>
       </form>
     {% else %}

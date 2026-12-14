@@ -1,18 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Подтвердить возврат · QRTrail{% endblock %}
 {% block content %}
-  {% include 'movements/return_progress.html' with step=3 %}
-  <h1>Подтвердить возврат</h1>
-  <dl class="details panel">
-    <dt>Предмет</dt>
-    <dd>{{ instance.name }} · {{ instance.number }}</dd>
-    <dt>Место возврата</dt>
-    <dd>{{ place.name }} · {{ place.number }}</dd>
-  </dl>
-  <form method="post" action="{% url 'confirm_return' number=instance.number key=key %}" class="movement-form">
-    {% csrf_token %}
-    <input type="hidden" name="place" value="{{ place.number }}">
-    <button type="submit">Подтвердить возврат</button>
-  </form>
-  <a href="{% url 'my_items' %}">К моим предметам</a>
+  {% include 'movements/return_heading.html' with return_item=instance step=3 %}
+  <section class="panel narrow-panel" aria-labelledby="return-confirm-title">
+    <h2 id="return-confirm-title">Подтвердить возврат</h2>
+    <dl class="details">
+      <dt>Предмет</dt>
+      <dd>{{ instance.name }} · {% include 'catalog/number.html' with number=instance.number %}</dd>
+      <dt>Место возврата</dt>
+      <dd>{{ place.name }} · {% include 'catalog/number.html' with number=place.number %}</dd>
+    </dl>
+    <form method="post" action="{% url 'confirm_return' number=instance.number key=key %}">
+      {% csrf_token %}
+      <input type="hidden" name="place" value="{{ place.number }}">
+      <button type="submit">Подтвердить возврат</button>
+    </form>
+  </section>
 {% endblock %}

@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Ошибка · QRTrail{% endblock %}
+{% block body_class %}guest{% endblock %}
+{% block sidebar %}{% endblock %}
+{% block page_header %}{% include 'interface/guest_header.html' with hide_logout=True %}{% endblock %}
 {% block content %}
-  <section class="error-panel">
-    <p class="muted">{{ error_code }}</p>
-    <h1>{{ error_title }}</h1>
+  <section class="error-panel" aria-labelledby="error-title">
+    <span class="error-code">{{ error_code }}</span>
+    <h1 id="error-title">{{ error_title }}</h1>
     {% static 'interface/errors/' as art %}
     <img class="error-illustration" src="{{ art }}{{ error_code }}.webp" width="640" height="400" alt="">
-    <p {% if error_code == '409' %}role="alert"{% endif %}>{{ error_text }}</p>
+    <p class="muted intro" {% if error_code == '409' %}role="alert"{% endif %}>{{ error_text }}</p>
     <div class="action-row"><a class="button" href="{% url 'home' %}">На главную</a></div>
   </section>
 {% endblock %}

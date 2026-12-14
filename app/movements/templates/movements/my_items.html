@@ -1,7 +1,35 @@
 {% extends "base.html" %}
 {% block title %}Мои предметы · QRTrail{% endblock %}
 {% block content %}
-  <h1>Мои предметы</h1>
-  {% include "catalog/instance_list.html" with empty_message="У вас пока нет предметов." with_holder_actions=True %}
-  <a class="button" href="{% url 'scanner' %}">Сканировать предмет</a>
+  <div class="page-head"><div><h1>Мои предметы</h1><p>Инструменты, которые числятся за вами</p></div></div>
+  {% if instances %}
+    <ul class="catalog-list">
+      {% for instance in instances %}
+        <li class="owned-record">
+          <div class="item-identity">
+            <span class="tile">{% include 'interface/icon.html' with icon=instance.icon %}</span>
+            <span>
+              <a class="item-name" href="{% url instance_route instance.number %}" aria-label="{{ instance.name }} · {{ instance.number }}">{{ instance.name }}</a>
+              {% include "catalog/number.html" with number=instance.number %}
+            </span>
+          </div>
+          {% include "catalog/catalog_status.html" %}
+          {% if not shell_admin and not instance.is_lost %}
+            <form method="post" action="{% url 'start_return' instance.number %}">
+              {% csrf_token %}
+              <button type="submit" class="secondary" aria-label="Вернуть {{ instance.name }} {{ instance.number }}">Вернуть</button>
+            </form>
+            <a class="link-button" href="{% url 'loss_confirmation' instance.number %}" aria-label="Сообщить об утере {{ instance.name }} {{ instance.number }}">Сообщить об утере</a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <section class="catalog-empty">
+      <span class="tile">{% include 'interface/icon.html' with icon='box' %}</span>
+      <h2>У вас пока нет предметов</h2>
+      <p>Предметы появятся здесь после выдачи.</p>
+      <a class="button secondary" href="{% url scanner_route %}">Открыть сканер</a>
+    </section>
+  {% endif %}
 {% endblock %}

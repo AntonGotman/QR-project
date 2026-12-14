@@ -42,6 +42,21 @@ class IntakeTests(TestCase):
         self.scan_url = reverse("intake_scan")
         self.form = {"desk_number": self.desk.number, "reason": "Найден после утери"}
 
+    def test_administrator_personal_list_only_shows_own_assignments_and_has_no_employee_actions(self):
+        url = reverse("my_items")
+        response = self.client.get(url)
+        self.assertContains(response, "У вас пока нет предметов")
+        self.assertNotContains(response, self.drill.number)
+        self.assertContains(response, reverse("intake_scan"))
+
+        self.drill.holder = self.administrator
+        self.drill.is_lost = False
+        self.drill.save(update_fields=["holder", "is_lost"])
+        response = self.client.get(url)
+        self.assertContains(response, reverse("catalog_instance", args=[self.drill.number]))
+        self.assertNotContains(response, reverse("start_return", args=[self.drill.number]))
+        self.assertEqual(self.client.post(reverse("start_return", args=[self.drill.number])).status_code, 403)
+
     def scan_drill(self):
         response = self.client.post(self.scan_url, {"code": label_value(ITEM, self.drill.number)})
         self.assertEqual(response.status_code, 302)

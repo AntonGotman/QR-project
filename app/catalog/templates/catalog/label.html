@@ -5,19 +5,31 @@
   <link rel="stylesheet" href="{% static 'catalog/label.css' %}">
 {% endblock %}
 {% block content %}
-  <h1 class="print-controls">Этикетка {% if kind == 'item' %}предмета{% else %}места{% endif %}</h1>
-  {% url 'label_png' kind=kind number=record.number as image_url %}
-  <figure class="qr-label">
-    <img src="{{ image_url }}" alt="QR-код {{ record.number }}">
-    <figcaption>{{ record.name }} · <span class="public-number">{{ record.number }}</span></figcaption>
-  </figure>
-  <nav class="print-controls" aria-label="Действия с этикеткой">
-    <button type="button" onclick="window.print()">Печать</button>
-    <a class="button secondary" href="{{ image_url }}" download="{{ kind }}-{{ record.number }}.png">Скачать PNG</a>
+  {% url 'label_svg' kind=kind number=record.number as label_url %}
+  <header class="no-print">
+    <h1>Печать этикетки</h1>
+    <p class="intro">
+      {% if kind == 'item' %}Предмет{% else %}Место{% endif %} · {{ record.name }}
+      {% include "catalog/number.html" with number=record.number %}
+    </p>
+  </header>
+  <div class="panel label-preview">
+    {% include "catalog/paper_label.svg" %}
+  </div>
+  <div class="no-print">
+    <p class="muted intro">Размер этикетки 59 × 50 мм. При печати установите масштаб 100 % и отключите колонтитулы.</p>
+    <div class="action-row">
+      <button type="button" onclick="window.print()">
+        {% include 'interface/icon.html' with icon='printer' %} Печать
+      </button>
+      <a class="button secondary" href="{{ label_url }}" download>Скачать этикетку</a>
+      <a class="button secondary" href="{% url 'label_png' kind=kind number=record.number %}"
+         download="{{ kind }}-{{ record.number }}.png">Скачать QR в PNG</a>
+    </div>
     {% if kind == 'item' %}
-      <a href="{% url 'catalog_instance' number=record.number %}">К карточке</a>
+      <a href="{% url 'catalog_instance' number=record.number %}">К карточке предмета</a>
     {% else %}
-      <a href="{% url 'catalog_place' number=record.number %}">К месту</a>
+      <a href="{% url 'catalog_place' number=record.number %}">К ведомости места</a>
     {% endif %}
-  </nav>
+  </div>
 {% endblock %}

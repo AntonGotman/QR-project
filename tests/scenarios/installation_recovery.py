@@ -49,7 +49,7 @@ def check_held_card(page, installation, labels):
 def add_item_at_place(administrator, a, labels):
     administrator.get_by_role("link", name="К карточке").click()
     administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
-    create_catalog_record(administrator, "Новый предмет", SECOND_ITEM, SECOND)
+    create_catalog_record(administrator, "Добавить предмет", SECOND_ITEM, SECOND)
     administrator.get_by_role("link", name="Первичное размещение").click()
     administrator.get_by_label("Место").select_option(label=f"{a.place_name} · {NUMBER}")
     administrator.get_by_role("button", name="Разместить", exact=True).click()
@@ -106,7 +106,7 @@ def check_t12(browser, args, a, b, recovered, labels):
     history = restored_employee.get_by_role("region", name="История")
     expect(history.get_by_role("listitem")).to_have_count(1)
     details.get_by_role("link", name=a.place_name).click()
-    expect(restored_employee.get_by_text(f"Ведомость места · {NUMBER}")).to_be_visible()
+    expect(restored_employee.get_by_role("region", name="Место хранения").get_by_text(NUMBER, exact=True)).to_be_visible()
     expect(restored_employee.get_by_role("link", name=f"{SECOND_ITEM} · {SECOND}")).to_be_visible()
     print("T12: recovered A accepted its original credentials and both original QR labels.")
 

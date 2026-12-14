@@ -1,0 +1,5 @@
+<button type="button" class="avatar avatar-large profile-photo" data-open-photo aria-haspopup="dialog" aria-label="{% if editable %}Изменить{% else %}Посмотреть{% endif %} фото профиля">
+  {% if target.avatar %}<img src="{% url 'profile_avatar' target.pk %}" alt="">
+  {% endif %}<span class="photo-fallback" {% if target.avatar %}hidden{% endif %}>{% include 'interface/icon.html' with icon='user' %}</span>
+  {% if editable %}<span class="avatar-edit">{% include 'interface/icon.html' with icon='edit' %}</span>{% endif %}
+</button>

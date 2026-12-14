@@ -5,6 +5,7 @@ from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_safe
+from qrcode.image.svg import SvgPathImage
 
 from accounts.access import administrator_required
 from movements.commands import MovementConflict
@@ -33,7 +34,7 @@ def create_place(request):
 @administrator_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def create_instance(request):
-    return create_record(request, InstanceForm, "Новый предмет", "catalog_instance")
+    return create_record(request, InstanceForm, "Добавить предмет", "catalog_instance")
 
 
 @administrator_required
@@ -113,7 +114,7 @@ def initial_placement(request, number):
 @require_safe
 def print_label(request, kind, number):
     record = get_object_or_404(LABEL_MODELS[kind], number=number)
-    return render(request, "catalog/label.html", {"record": record, "kind": kind})
+    return render(request, "catalog/label.html", {"record": record, **paper_label(kind, record.number)})
 
 
 @administrator_required
@@ -123,3 +124,24 @@ def label_png(request, kind, number):
     response = HttpResponse(content_type="image/png")
     qrcode.make(label_value(kind, record.number)).save(response, format="PNG")
     return response
+
+
+@administrator_required
+@require_safe
+def label_svg(request, kind, number):
+    record = get_object_or_404(LABEL_MODELS[kind], number=number)
+    response = render(
+        request, "catalog/paper_label.svg", paper_label(kind, record.number), content_type="image/svg+xml",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{kind}-{number}.svg"'
+    return response
+
+
+def paper_label(kind, number):
+    qr = qrcode.make(label_value(kind, number), image_factory=SvgPathImage)
+    return {
+        "kind": kind,
+        "number": number,
+        "qr_path": qr.path.get("d"),
+        "qr_size": qr.units(qr.pixel_size, text=False),
+    }
