@@ -1,19 +1,47 @@
 {% extends "base.html" %}
+{% load static %}
+{% block scripts %}<script src="{% static 'catalog/live-search.js' %}?v=users-2" defer></script>{% endblock %}
 {% block title %}Пользователи · QRTrail{% endblock %}
 {% block content %}
   <div class="page-head"><div><h1>Пользователи</h1><p>Заявки и доступ сотрудников</p></div></div>
-  <form class="catalog-search" method="get" role="search">
+  <form id="catalog-search" class="catalog-search user-search" action="{% url 'users' %}" method="get" role="search">
     <div class="catalog-field">
-      <label for="user-number">Номер пользователя</label>
-      <input id="user-number" name="q" placeholder="US 01234567 или часть номера" value="{{ query }}">
+      <label for="user-number">Найти пользователя</label>
+      <div class="catalog-searchbox">
+        <span class="search-symbol" aria-hidden="true">{% include 'interface/icon.html' with icon='search' %}</span>
+        <input type="search" id="user-number" name="q" placeholder="Имя, логин, почта или US" value="{{ query }}">
+      </div>
     </div>
-    <button type="submit">Найти</button>
-    {% if query %}<a href="{% url 'users' %}">Сбросить</a>{% endif %}
+    <div class="user-filters">
+      <div class="catalog-field">
+        <label for="user-role">Роль</label>
+        <select id="user-role" name="role">
+          <option value="">Все роли</option>
+          {% for value, label in roles %}
+            <option value="{{ value }}"{% if role == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="catalog-field">
+        <label for="user-status">Статус</label>
+        <select id="user-status" name="status">
+          <option value="">Все статусы</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <a class="link-button catalog-reset" href="{% url 'users' %}">Сбросить</a>
+    </div>
   </form>
-  <section class="content-stack" aria-label="Пользователи системы">
+  <section id="catalog-results" aria-live="polite" class="content-stack" aria-label="Пользователи системы">
     {% if pending_users %}<h2>Заявки</h2>
     {% include 'accounts/user_rows.html' with records=pending_users empty="Заявок пока нет." %}{% endif %}
-    <h2>Пользователи с доступом</h2>
-    {% include 'accounts/user_rows.html' with records=active_users empty="Пользователи не найдены." %}
+    {% if active_users %}
+      <h2>Учётные записи</h2>
+      {% include 'accounts/user_rows.html' with records=active_users %}
+    {% elif not pending_users %}
+      <p>Пользователи не найдены.</p>
+    {% endif %}
   </section>
 {% endblock %}

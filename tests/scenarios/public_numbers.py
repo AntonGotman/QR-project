@@ -84,7 +84,6 @@ def main():
         admin.goto("/users/")
         number = re.search(r"US ([0-9]{8})", admin.locator(".user-row").first.inner_text())[1]
         admin.locator("#user-number").fill("US-" + number)
-        admin.locator("#user-number").press("Enter")
         expect(admin.locator(".user-row")).to_have_count(1)
         staff = browser.new_page(base_url=args.url, viewport={"width": 390, "height": 844})
         log_in(staff, args.url, password=os.getenv("QR_PHONE_PASSWORD", "qrtrail-demo-only"))

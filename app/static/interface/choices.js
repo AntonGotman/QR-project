@@ -5,7 +5,8 @@ function enhanceChoice(select) {
   trigger.type = "button";
   trigger.id = `${select.id}-button`;
   trigger.className = "catalog-choice";
-  trigger.disabled = select.disabled;
+  const caption = document.createElement("span");
+  trigger.append(caption);
   if (select.getAttribute("aria-invalid") === "true") trigger.setAttribute("aria-invalid", "true");
   trigger.setAttribute("aria-expanded", "false");
 
@@ -13,12 +14,13 @@ function enhanceChoice(select) {
   panel.id = `${select.id}-choices`;
   panel.className = "catalog-choice-panel";
   trigger.setAttribute("aria-haspopup", "dialog");
-  panel.setAttribute("aria-label", label.textContent.replace(/:$/, ""));
+  panel.setAttribute("aria-label", label?.textContent.replace(/:$/, "") || select.getAttribute("aria-label"));
   trigger.setAttribute("aria-controls", panel.id);
 
   const list = document.createElement("div");
   list.className = "catalog-choice-list";
-  const options = Array.from(select.options, (option) => {
+  let options;
+  function createOption(option) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = option.text;
@@ -32,7 +34,13 @@ function enhanceChoice(select) {
     });
     list.append(button);
     return { option, button };
-  });
+  }
+
+  function refreshOptions() {
+    list.replaceChildren();
+    options = Array.from(select.options, createOption);
+    updateSelection();
+  }
 
   const search = document.createElement("input");
   const category = select.name === "category";
@@ -57,7 +65,8 @@ function enhanceChoice(select) {
   }
 
   function updateSelection() {
-    trigger.textContent = select.selectedOptions[0].text;
+    trigger.disabled = select.disabled || !options.length;
+    caption.textContent = select.selectedOptions[0]?.text || panel.getAttribute("aria-label");
     trigger.setAttribute("aria-label", `${panel.getAttribute("aria-label")}: ${trigger.textContent}`);
     for (const { option, button } of options) {
       button.setAttribute("aria-pressed", String(option.selected));
@@ -107,7 +116,8 @@ function enhanceChoice(select) {
     positionPanel();
     trigger.setAttribute("aria-expanded", "true");
     const selected = options.find(({ option }) => option.selected);
-    (search.isConnected ? search : selected.button).focus();
+    const focusTarget = search.isConnected ? search : (selected ?? options[0]).button;
+    focusTarget.focus();
   });
   field.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && panel.open) {
@@ -137,11 +147,20 @@ function enhanceChoice(select) {
   });
 
   select.hidden = true;
-  label.htmlFor = trigger.id;
+  if (label) label.htmlFor = trigger.id;
   select.after(trigger, panel);
-  updateSelection();
+  refreshOptions();
+  if (select.hasAttribute("data-dynamic-choice")) {
+    // Camera devices and their labels become available only after permission.
+    const observer = new MutationObserver(changes => {
+      if (changes.some(change => change.type === "childList")) refreshOptions();
+      else updateSelection();
+      if (trigger.disabled && panel.open) closePanel(false);
+    });
+    observer.observe(select, { childList: true, attributeFilter: ["disabled"] });
+  }
 }
 
-for (const select of document.querySelectorAll(".catalog-filters select, #interface-theme, #id_category, #id_parent")) {
+for (const select of document.querySelectorAll(".catalog-filters select, #interface-theme, #user-role, #user-status, #id_category, #id_parent, [data-dynamic-choice]")) {
   enhanceChoice(select);
 }

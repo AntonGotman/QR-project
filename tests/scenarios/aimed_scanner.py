@@ -139,6 +139,11 @@ def make_frame(labels, case, target="drill-1", size=LANDSCAPE):
     return frame
 
 
+def select_zoom(dialog):
+    dialog.locator("#camera-device-button").click()
+    dialog.locator("#camera-device-choices").get_by_role("button", name="Camera 4, Facing back").click()
+
+
 def open_camera(page, photo):
     page.get_by_role("button", name="Включить камеру").click()
     dialog = page.get_by_role("dialog", name="Сканировать предмет")
@@ -244,7 +249,7 @@ def check_aimed_camera(browser, url, labels, *, photo):
         if case == "crossing":
             page.set_viewport_size({"width": 850, "height": 400})
             check_frame_alignment(page, LANDSCAPE)
-            dialog.get_by_role("combobox").select_option("zoom")
+            select_zoom(dialog)
             size = PORTRAIT
             check_frame_alignment(page, size)
         frame = make_frame(labels, case, target, size)
@@ -309,8 +314,7 @@ def check_confirmation_and_orientation(browser, url, labels):
     ):
         read_frame(page, dialog, frame, photo=False)
         assert not posts
-    selector = dialog.get_by_role("combobox", name="Выбрать камеру")
-    selector.select_option("zoom")
+    select_zoom(dialog)
     check_frame_alignment(page, PORTRAIT)
     page.set_viewport_size({"width": 850, "height": 400})
     check_frame_alignment(page, PORTRAIT)
@@ -329,15 +333,15 @@ def check_default_lens(browser, url):
     page.add_init_script(CAMERA_SCRIPT)
     log_in(page, url)
     dialog = open_camera(page, photo=False)
-    selector = dialog.get_by_role("combobox", name="Выбрать камеру")
+    selector = dialog.locator("#camera-device")
     expect(selector).to_have_value("main")
     assert page.evaluate("window.aimTest.opened") == ["zoom", "main"]
     assert page.evaluate("localStorage.getItem('qrtrail-preferred-camera')") is None
-    selector.select_option("zoom")
+    select_zoom(dialog)
     check_frame_alignment(page, PORTRAIT)
     page.reload()
     dialog = open_camera(page, photo=False)
-    expect(dialog.get_by_role("combobox")).to_have_value("zoom")
+    expect(dialog.locator("#camera-device")).to_have_value("zoom")
     assert page.evaluate("window.aimTest.opened") == ["zoom"]
     page.close()
 
@@ -351,7 +355,7 @@ def check_default_lens(browser, url):
         log_in(page, url)
         page.evaluate("labels => window.aimTest.setLabels(labels)", labels)
         dialog = open_camera(page, photo=False)
-        expect(dialog.get_by_role("combobox")).to_have_value(expected)
+        expect(dialog.locator("#camera-device")).to_have_value(expected)
         page.close()
     print("Lens: default Camera 0 chosen over Camera 4 and front Camera 0; explicit choice survived reload; primary rear and browser fallbacks passed.")
 
@@ -405,8 +409,7 @@ def check_viewfinder_controls(browser, url, labels):
     expect(torch).to_have_attribute("aria-pressed", "false")
     assert shutter.bounding_box() == shot
 
-    selector = dialog.get_by_role("combobox", name="Выбрать камеру")
-    selector.select_option("zoom")
+    select_zoom(dialog)
     check_frame_alignment(page, PORTRAIT)
     expect(torch).to_be_disabled()
     expect(dialog.get_by_text("Не удалось переключить фонарик.")).to_be_hidden()

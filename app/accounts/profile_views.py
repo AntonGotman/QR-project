@@ -93,17 +93,30 @@ def profile_page(request, profile_id=None):
 @never_cache
 def users(request):
     queryset = AccessProfile.objects.select_related("user").defer("avatar").annotate(
-        has_avatar=Q(avatar__isnull=False),
+        has_avatar=Q(avatar__isnull=False) & ~Q(avatar=b""),
     ).order_by("user__username")
     query = request.GET.get("q", "").strip()
     if query:
+        match = Q(display_name__icontains=query) | Q(user__username__icontains=query) | Q(email__icontains=query)
         digits = query.upper().removeprefix("US").strip().removeprefix("-").strip()
         if digits.isascii() and digits.isdecimal() and len(digits) <= PROFILE_DIGITS:
-            queryset = queryset.filter(number__contains=digits)
-        else:
-            queryset = queryset.none()
+            match |= Q(number__contains=digits)
+        queryset = queryset.filter(match)
+    role = request.GET.get("role", "")
+    if role in AccessProfile.Role.values:
+        queryset = queryset.filter(role=role)
+    status = request.GET.get("status", "")
+    statuses = {
+        "open": ("Доступ открыт", Q(user__is_active=True, approved_at__isnull=False, email_verified_at__isnull=False)),
+        "pending": ("Ожидает одобрения", Q(user__is_active=True, approved_at__isnull=True, email_verified_at__isnull=False)),
+        "unverified": ("Почта не подтверждена", Q(user__is_active=True, email_verified_at__isnull=True)),
+        "closed": ("Доступ закрыт", Q(user__is_active=False)),
+    }
+    if status in statuses:
+        queryset = queryset.filter(statuses[status][1])
     return render(request, "accounts/users.html", {
-        "query": query,
+        "status": status, "statuses": [(key, label) for key, (label, _) in statuses.items()],
+        "query": query, "role": role, "roles": AccessProfile.Role.choices,
         "pending_users": queryset.filter(role=AccessProfile.Role.EMPLOYEE, approved_at__isnull=True),
         "active_users": queryset.filter(approved_at__isnull=False),
     })

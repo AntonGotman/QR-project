@@ -2,25 +2,17 @@
 {% block title %}{{ place.name }} · QRTrail{% endblock %}
 {% block scripts %}{% include 'catalog/photo_assets.html' %}{% endblock %}
 {% block employee_content %}
-  <div class="back-links">
-    {% if from_item %}<a class="button secondary" href="{% url instance_route number=from_item %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">К карточке экземпляра</a>{% endif %}
-    {% if catalog_url %}<a class="button secondary" href="{{ catalog_url }}">К результатам поиска</a>{% endif %}
-    {% if not catalog_url and not administrator %}<a class="button secondary" href="{% url 'employee_catalog' %}">К результатам поиска</a>{% endif %}
-    {% if administrator %}
-      {% if not place.inspection_desk %}
-        {% url 'edit_place' number=place.number as edit_url %}
-        {% include "catalog/edit_button.html" %}
-      {% endif %}
-      {% include "catalog/print_button.html" with kind="place" number=place.number only %}
-      {% if not catalog_url %}<a class="button secondary" href="{% url 'catalog' %}">Каталог</a>{% endif %}
-    {% endif %}
-  </div>
+  {% include "catalog/card_navigation.html" %}
   <section class="panel place-intro" aria-label="Место хранения">
     <div class="place-heading">
       <span class="tile">{% include 'interface/icon.html' with icon='pin' %}</span>
       <h1>{{ place.name }}</h1>
     </div>
     {% include "catalog/number.html" with number=place.number %}
+    {% if administrator %}
+      {% if not place.inspection_desk %}{% url 'edit_place' number=place.number as edit_url %}{% endif %}
+      {% include "catalog/card_actions.html" with kind="place" number=place.number %}
+    {% endif %}
     {% if place.parent_id %}
       <p class="place-address">{{ place.address }}</p>
       <a href="{% url place_route number=parent.number %}?{{ contents_query }}">Выше · {{ parent.name }}</a>
@@ -61,7 +53,10 @@
       <p>Здесь появятся размещённые или возвращённые экземпляры.</p>
     </section>
   {% endif %}
-  {% include "catalog/edit_history.html" %}
+  {% if administrator %}
+    {% include "catalog/movement_history.html" %}
+    {% include "catalog/edit_history.html" %}
+  {% endif %}
   {% if not administrator %}
     <div class="action-row"><a class="button secondary" href="{% url 'scanner' %}">Сканировать предмет</a></div>
   {% endif %}

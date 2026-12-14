@@ -2,6 +2,7 @@
 {% block title %}{{ instance.name }} · QRTrail{% endblock %}
 {% block scripts %}{% include 'catalog/photo_assets.html' %}{% endblock %}
 {% block employee_content %}
+  {% include "catalog/card_navigation.html" %}
   <div class="item-detail">
     <section class="panel" aria-label="Экземпляр">
       <div class="detail-title">
@@ -12,6 +13,10 @@
           <div class="detail-status">{% include "catalog/catalog_status.html" %}</div>
         </div>
       </div>
+      {% if administrator %}
+        {% url 'edit_instance' number=instance.number as edit_url %}
+        {% include "catalog/card_actions.html" with kind="item" number=instance.number %}
+      {% endif %}
       {% if instance.photo_id %}
         {% include "catalog/photo.html" with photo_id=instance.photo_id name=instance.name size="large" only %}
       {% endif %}
@@ -57,59 +62,20 @@
           {% endif %}
           <a class="button secondary" href="{% url 'scanner' %}">Сканировать предмет</a>
         </div>
-      {% endif %}
-      {% if administrator %}
+      {% elif instance.position == 'awaiting_place' %}
         <div class="action-row">
-          {% if instance.position == 'awaiting_place' %}
-            <a class="button" href="{% url 'initial_placement' number=instance.number %}">Первичное размещение</a>
-          {% elif instance.position == 'under_inspection' %}
-            <a class="button" href="{% url 'inspection_result' number=instance.number %}">Завершить проверку</a>
-          {% endif %}
-          {% url 'edit_instance' number=instance.number as edit_url %}
-          {% include "catalog/edit_button.html" %}
-          {% include "catalog/print_button.html" with kind="item" number=instance.number only %}
+          <a class="button" href="{% url 'initial_placement' number=instance.number %}">Первичное размещение</a>
+        </div>
+      {% elif instance.position == 'under_inspection' %}
+        <div class="action-row">
+          <a class="button" href="{% url 'inspection_result' number=instance.number %}">Завершить проверку</a>
         </div>
       {% endif %}
     </section>
     <div>
-      <section class="panel" aria-labelledby="movement-history">
-        <h2 id="movement-history">История</h2>
-        {% if history %}
-          <ul class="item-history">
-            {% for event in history %}
-              <li>
-                <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d.m.Y H:i" }} UTC</time>
-                <strong>{{ event.operation.get_action_display }} · {{ event.operation.actor.get_username }}</strong>
-                {% if event.operation.to_place %}
-                  <a href="{% url place_route number=event.operation.to_place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">{{ event.operation.to_place.name }} · {{ event.operation.to_place.number }}</a>
-                {% elif event.from_place %}
-                  <a href="{% url place_route number=event.from_place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">{{ event.from_place.name }} · {{ event.from_place.number }}</a>
-                {% endif %}
-                {% if event.operation.reason or event.operation.action == 'finish_check' %}
-                  <dl>
-                    {% if event.operation.action == 'intake' %}
-                      <dt>Прежний держатель</dt>
-                      <dd>{{ event.previous_holder.get_username|default:"Без держателя" }}</dd>
-                    {% elif event.operation.action == 'finish_check' %}
-                      <dt>Результат</dt>
-                      <dd>{{ event.operation.get_outcome_display }}</dd>
-                    {% endif %}
-                    {% if event.operation.reason %}
-                      <dt>Причина</dt>
-                      <dd>{{ event.operation.reason }}</dd>
-                    {% endif %}
-                  </dl>
-                {% endif %}
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p>Пока нет событий.</p>
-        {% endif %}
-      </section>
+      {% include "catalog/movement_history.html" %}
       {% include "catalog/edit_history.html" %}
     </div>
   </div>
-  {% if catalog_url %}<p class="catalog-return"><a href="{{ catalog_url }}">К результатам поиска</a></p>{% endif %}
   {% include "catalog/photo_dialog.html" %}
 {% endblock %}

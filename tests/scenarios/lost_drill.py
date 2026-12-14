@@ -79,7 +79,7 @@ def report_loss_as_holder(holder, other, args, labels, compose):
 
 def reprint_and_scan(administrator, holder, args, labels, compose):
     marked = checked_catalog_rows(compose)
-    administrator.get_by_label("Полный номер").fill(FIRST)
+    administrator.get_by_label("Найти инструмент или место").fill(FIRST)
     administrator.get_by_role("button", name="Найти").click()
     expect(administrator.get_by_role("link", name=f"Дрель · {SECOND}", exact=True)).to_have_count(0)
     administrator.get_by_role("link", name=f"Дрель · {FIRST}", exact=True).click()

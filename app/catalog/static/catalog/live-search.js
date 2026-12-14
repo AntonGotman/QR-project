@@ -7,8 +7,10 @@ function showCategory() {
   filterLabel.textContent = category.value ? "Фильтры · " + category.selectedOptions[0].text : "Фильтры";
 }
 
-showCategory();
-form.elements.category.addEventListener("change", showCategory);
+if (form.elements.category) {
+  showCategory();
+  form.elements.category.addEventListener("change", showCategory);
+}
 
 let pending;
 let delay;
@@ -51,9 +53,19 @@ function updateScope() {
   direct.closest("label").hidden = !form.elements.place.value;
   if (!form.elements.place.value) direct.checked = false;
 }
-form.elements.place.addEventListener("change", updateScope);
-updateScope();
+if (form.elements.place) {
+  form.elements.place.addEventListener("change", updateScope);
+  updateScope();
+}
 form.addEventListener("submit", () => {
   clearTimeout(delay);
   pending?.abort();
 });
+
+// Keep initials visible when an avatar fails, including after a live search.
+results.addEventListener("error", (event) => {
+  if (event.target.matches(".user-row .avatar img")) event.target.remove();
+}, true);
+for (const avatar of results.querySelectorAll(".user-row .avatar img")) {
+  if (avatar.complete && !avatar.naturalWidth) avatar.remove();
+}

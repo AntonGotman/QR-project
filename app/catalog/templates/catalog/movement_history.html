@@ -1,0 +1,37 @@
+<section class="panel" aria-labelledby="movement-history">
+  <h2 id="movement-history">История</h2>
+  {% if history %}
+    <ul class="item-history">
+      {% for event in history %}
+        <li>
+          <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d.m.Y H:i" }} UTC</time>
+          <strong>{{ event.operation.get_action_display }} · {{ event.operation.actor.get_username }}</strong>
+          {% if place %}
+            <a href="{% url instance_route number=event.operation.instance.number %}">{{ event.operation.instance.name }} · {{ event.operation.instance.number }}</a>
+          {% elif event.operation.to_place %}
+            <a href="{% url place_route number=event.operation.to_place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">{{ event.operation.to_place.name }} · {{ event.operation.to_place.number }}</a>
+          {% elif event.from_place %}
+            <a href="{% url place_route number=event.from_place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">{{ event.from_place.name }} · {{ event.from_place.number }}</a>
+          {% endif %}
+          {% if event.operation.reason or event.operation.action == 'finish_check' %}
+            <dl>
+              {% if event.operation.action == 'intake' %}
+                <dt>Прежний держатель</dt>
+                <dd>{{ event.previous_holder.get_username|default:"Без держателя" }}</dd>
+              {% elif event.operation.action == 'finish_check' %}
+                <dt>Результат</dt>
+                <dd>{{ event.operation.get_outcome_display }}</dd>
+              {% endif %}
+              {% if event.operation.reason %}
+                <dt>Причина</dt>
+                <dd>{{ event.operation.reason }}</dd>
+              {% endif %}
+            </dl>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Пока нет событий.</p>
+  {% endif %}
+</section>
