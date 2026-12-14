@@ -124,12 +124,17 @@ def save_description(form, actor):
     for name in form.Meta.fields:
         if name == "number":
             continue
+        field = form.fields[name]
         before = form.initial[name]
         after = form.cleaned_data[name]
-        if before == after:
+        if name == "category":
+            if before == record.category_id:
+                continue
+            before = str(field.queryset.get(pk=before)) if before else "Без категории"
+            after = str(after) if after else "Без категории"
+        elif before == after:
             continue
-        field = form.fields[name]
-        choices = dict(getattr(field, "choices", ()))
+        choices = dict(field.choices) if name == "icon" else {}
         fields.append(name)
         changes.append({
             "field": field.label, "before": choices.get(before, before), "after": choices.get(after, after),

@@ -17,6 +17,7 @@
       {% endif %}
       {% if instance.description %}<p class="muted intro">{{ instance.description }}</p>{% endif %}
       <dl class="details">
+        <dt>Категория</dt><dd>{{ instance.category|default:"Без категории" }}</dd>
         {% for label, value in extra_details %}
           <dt>{{ label }}</dt><dd>{{ value }}</dd>
         {% endfor %}

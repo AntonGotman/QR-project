@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Категории · QRTrail{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div><h1>Категории</h1><p>Общие группы и подкатегории предметов</p></div>
+    <a class="button secondary" href="{{ catalog_url }}">К каталогу</a>
+  </div>
+  <div class="item-detail category-directory">
+    <section class="panel">
+      <h2>{% if group.pk %}{{ old_path }}{% else %}Новая категория{% endif %}</h2>
+      <form class="stack" method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}{% include "catalog/edit_field.html" %}{% endfor %}
+        {% if confirmation %}
+          <p class="notice" role="status">Перенести «{{ old_path }}» в «{{ group.parent|default:"Верхний уровень" }}»?
+            Изменится путь для карточек: {{ count }}. Столько же предметов сменят группу в фильтре.</p>
+          <input type="hidden" name="confirm" value="{{ confirmation }}">
+        {% endif %}
+        <div class="action-row">
+          <button type="submit">{% if confirmation %}Подтвердить перенос{% elif group.pk %}Сохранить{% else %}Создать{% endif %}</button>
+          {% if group.pk %}<a class="button secondary" href="{{ back }}">Отмена</a>{% endif %}
+        </div>
+      </form>
+      {% if group.pk %}
+        {% if blocked %}<p class="notice" role="alert">Удалить можно только пустую категорию без подкатегорий.</p>{% endif %}
+        {% if count %}
+          <p>Связанных карточек: {{ count }}. Перед удалением назначьте им другую категорию.</p>
+          <a href="{% url 'catalog' %}?category={{ group.pk }}">Открыть предметы</a>
+        {% endif %}
+        {% if children %}<p>Подкатегорий: {{ children }}. Сначала перенесите или удалите их.</p>{% endif %}
+        {% if not children and not count %}
+          <form method="post">{% csrf_token %}<button class="secondary" name="action" value="delete">Удалить категорию</button></form>
+        {% endif %}
+      {% endif %}
+    </section>
+    <section class="panel">
+      <h2>Все категории</h2>
+      {% if group.pk %}<a href="{{ back }}">Новая категория</a>{% endif %}
+      <ul class="catalog-list">
+        {% for entry in groups %}
+          <li{% if entry.parent_id %} class="subcategory"{% endif %}>
+            <a class="location-link" href="{% url 'edit_category' entry.pk %}?{{ catalog_query }}">{{ entry }}</a>
+          </li>
+        {% empty %}
+          <li class="muted">Категорий пока нет. Создайте общую группу, затем добавьте в неё подкатегории.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+{% endblock %}

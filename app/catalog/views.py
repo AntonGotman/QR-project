@@ -28,7 +28,7 @@ def render_catalog(request, *, administrator=False):
     if form.is_valid():
         instances, places = filter_catalog(
             form.cleaned_data["q"], form.cleaned_data["availability"], form.cleaned_data["place"],
-            form.cleaned_data["sort"], number,
+            form.cleaned_data["sort"], number, category=form.cleaned_data["category"],
         )
     else:
         instances, places = Instance.objects.none(), Place.objects.none()
@@ -59,7 +59,7 @@ def instance_card(request, number):
 
 
 def render_instance_card(request, number, *, error=None, status=200, administrator=False):
-    records = Instance.objects.select_related("place", "holder").annotate(
+    records = Instance.objects.select_related("category__parent", "place", "holder").annotate(
         photo_id=F("photo__pk"), place_photo_id=F("place__photo__pk"),
     )
     instance = get_object_or_404(records, number=number)
@@ -95,7 +95,7 @@ def place_register(request, number):
 
 def render_place_register(request, number, *, administrator=False):
     place = get_object_or_404(Place.objects.annotate(photo_id=F("photo__pk")), number=number)
-    instances = place.instance_set.select_related("place", "holder__access_profile").defer(
+    instances = place.instance_set.select_related("category__parent", "place", "holder__access_profile").defer(
         "holder__access_profile__avatar",
     ).annotate(photo_id=F("photo__pk")).order_by("number")
     from_item = request.GET.get("from_item", "")

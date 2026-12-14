@@ -13,6 +13,7 @@
                        aria-label="{{ instance.name }} · {{ instance.number }}"
                        aria-describedby="status-{{ instance.number }} position-{{ instance.number }}">{{ instance.name }}</a></strong>
             {% include "catalog/number.html" with number=instance.number %}
+            {% if catalog_query and instance.category_id %}<small class="category-path">{{ instance.category }}</small>{% endif %}
           </span>
         </span>
         <span id="status-{{ instance.number }}">{% include "catalog/catalog_status.html" %}</span>
