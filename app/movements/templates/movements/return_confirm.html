@@ -8,7 +8,7 @@
       <dt>Предмет</dt>
       <dd>{{ instance.name }} · {% include 'catalog/number.html' with number=instance.number %}</dd>
       <dt>Место возврата</dt>
-      <dd>{{ place.name }} · {% include 'catalog/number.html' with number=place.number %}</dd>
+      <dd class="place-address">{{ place.address }} · {% include 'catalog/number.html' with number=place.number %}</dd>
     </dl>
     <form method="post" action="{% url 'confirm_return' number=instance.number key=key %}">
       {% csrf_token %}

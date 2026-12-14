@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}{{ scan_title|default:"Сканировать предмет" }} · QRTrail{% endblock %}
+{% block title %}{{ scan_title|default:"Сканировать предмет или место" }} · QRTrail{% endblock %}
 {% block scripts %}
   <link rel="stylesheet" href="{% static 'scanning/scanner.css' %}">
   <script type="module" src="{% static 'scanning/scanner.js' %}"></script>
@@ -13,7 +13,7 @@
       <div>
         <span class="camera-brand">QRTrail</span>
         {% if return_step %}<h2 id="scanner-title">{{ scan_title }}</h2>
-        {% else %}<h1 id="scanner-title">{{ scan_title|default:"Сканировать предмет" }}</h1>{% endif %}
+        {% else %}<h1 id="scanner-title">{{ scan_title|default:"Сканировать предмет или место" }}</h1>{% endif %}
       </div>
       {% if not return_step %}
         <a href="{% url 'home' %}" class="button secondary camera-close" id="stop-camera" aria-label="Закрыть сканер" autofocus>

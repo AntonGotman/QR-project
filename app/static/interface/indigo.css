@@ -204,6 +204,20 @@ dialog { border-color: var(--line); background: var(--paper); color: var(--ink);
 .catalog-field { min-width: 0; position: relative; }
 .catalog-filter-toggle { display: none; }
 .catalog-reset { white-space: nowrap; }
+.catalog-filters:has(.direct-place:not([hidden])) { align-items: start; }
+.catalog-filters:has(.direct-place:not([hidden])) .catalog-reset { margin-top: 26px; }
+.catalog-field .direct-place:not([hidden]) { margin: 12px 0 0; font-weight: 500; display: flex; align-items: center; gap: 9px; cursor: pointer; font-size: .9rem; }
+.direct-place input[type=checkbox] { margin: 0; width: 19px; height: 19px; accent-color: var(--accent); }
+.place-address, .place-move, .item-position span { overflow-wrap: anywhere; min-width: 0; }
+.place-address { color: var(--muted); line-height: 1.55; }
+.place-intro a { overflow-wrap: anywhere; }
+.place-move { padding: 15px; margin-bottom: 16px; }
+.place-move dl { margin: 0; }
+.place-move dd { margin: 4px 0 10px; }
+.place-move p { margin: 0; }
+.place-children { margin: 22px 0; }
+.place-children .location-link { justify-content: space-between; }
+.place-children h2 { margin-bottom: 12px; }
 
 .catalog-choice { justify-content: space-between; text-align: left; overflow-wrap: anywhere; }
 .catalog-choice::after { content: ""; width: .5rem; height: .5rem; border: solid var(--accent-text); border-width: 0 2px 2px 0; transform: rotate(45deg); flex: none; }
@@ -411,6 +425,7 @@ button.copy-row:hover { background: transparent; color: var(--accent-text); }
 @media (max-width: 440px) {
   .preference-row { gap: 8px; }
   .preference-row > svg { width: 16px; height: 16px; }
+  .return-progress { grid-template-columns: 1fr 1.15fr 1.7fr; }
   .return-progress li { font-size: .8125rem; padding-inline: 7px; }
 }
 
@@ -430,6 +445,8 @@ button.copy-row:hover { background: transparent; color: var(--accent-text); }
   #navigation-open { color: var(--accent-text); background: transparent; border-color: var(--line); }
   #navigation-open:hover { background: var(--soft); }
   .profile-layout { grid-template-columns: 1fr; }
+  .catalog-filters:has(.direct-place:not([hidden])) .catalog-reset { margin-top: 0; }
+  .catalog-filters:has(.direct-place:not([hidden])) .catalog-field:has(#id_place, #id_availability) { grid-column: 1 / -1; }
   .catalog-filter-toggle:not([hidden]) { display: inline-flex; margin-top: 10px; }
   .catalog-filter-toggle:not([hidden]) + .catalog-filters:not(.filters-open) { display: none; }
   .catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }

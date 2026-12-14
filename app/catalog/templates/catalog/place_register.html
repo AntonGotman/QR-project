@@ -21,12 +21,37 @@
       <h1>{{ place.name }}</h1>
     </div>
     {% include "catalog/number.html" with number=place.number %}
+    {% if place.parent_id %}
+      <p class="place-address">{{ place.address }}</p>
+      <a href="{% url place_route number=parent.number %}?{{ contents_query }}">Выше · {{ parent.name }}</a>
+    {% endif %}
     {% if place.photo_id %}
       {% include "catalog/photo.html" with photo_id=place.photo_id name=place.name size="large" only %}
     {% endif %}
     {% if place.description %}<p class="muted intro">{{ place.description }}</p>{% endif %}
   </section>
-  <div class="results-heading"><h2>Содержимое места</h2><span>Экземпляров: {{ instances|length }}</span></div>
+  {% if not place.inspection_desk %}
+    <section class="place-children" aria-labelledby="child-places">
+      <h2 id="child-places">Вложенные места</h2>
+      <ul class="catalog-list">
+        {% for child in children %}
+          <li><a class="location-link place-result" href="{% url place_route number=child.number %}?{{ contents_query }}">
+            <strong>{{ child.name }}</strong>{% include "catalog/number.html" with number=child.number %}
+          </a></li>
+        {% empty %}<li class="muted">Вложенных мест нет.</li>{% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  {% if children %}
+    <div class="action-row">
+      {% if descendants %}
+        <a class="button secondary" href="?{{ contents_query }}">Только это место</a>
+      {% else %}
+        <a class="button secondary" href="?contents=all{% if contents_query %}&amp;{{ contents_query }}{% endif %}">Всё содержимое с вложенными местами</a>
+      {% endif %}
+    </div>
+  {% endif %}
+  <div class="results-heading"><h2>{% if descendants %}Всё содержимое{% else %}В этом месте{% endif %}</h2><span>Экземпляров: {{ instances|length }}</span></div>
   {% if instances %}
     {% include "catalog/employee_instances.html" %}
   {% else %}

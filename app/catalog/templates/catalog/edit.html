@@ -2,6 +2,7 @@
 {% block title %}{{ title }} · QRTrail{% endblock %}
 {% load static %}
 {% block scripts %}
+  {% if number and form.parent %}<script type="module" src="{% static 'catalog/place_move.js' %}"></script>{% endif %}
   {% if form.photo_file %}
     <link rel="stylesheet" href="{% static 'catalog/photos.css' %}">
     <script src="{% static 'catalog/photo_editor.js' %}" defer></script>
@@ -17,6 +18,9 @@
   <form class="stack panel" method="post"{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}>
     {% csrf_token %}
     {{ form.non_field_errors }}
+    {% if number and form.parent %}
+      <div id="move-preview">{% if move %}{% include "catalog/place_move.html" %}{% endif %}</div>
+    {% endif %}
     {% for field in form.primary_fields|default:form %}
       {% if field.is_hidden %}{{ field }}{{ field.errors }}
       {% elif field.name == 'icon' %}
@@ -48,7 +52,7 @@
       {% if cancel_url %}<a class="button secondary" href="{{ cancel_url }}">Отмена</a>
       {% elif instance %}<a class="button secondary" href="{% url 'catalog_instance' number=instance.number %}">Отмена</a>
       {% else %}<a class="button secondary" href="{% url 'catalog' %}">Отмена</a>{% endif %}
-      <button type="submit">{{ submit }}</button>
+      <button type="submit">{% if move %}Подтвердить перенос{% else %}{{ submit }}{% endif %}</button>
     </div>
   </form>
 {% endblock %}

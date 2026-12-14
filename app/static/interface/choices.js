@@ -34,7 +34,7 @@ function enhanceChoice(select) {
 
   const search = document.createElement("input");
   const category = select.name === "category";
-  if (select.name === "place" || category) {
+  if (select.name === "place" || select.hasAttribute("data-place") || category) {
     search.type = "search";
     search.placeholder = category ? "Найти категорию" : "Найти место";
     search.setAttribute("aria-label", search.placeholder + " в списке");
