@@ -24,8 +24,6 @@ def take_instance(*, actor_id, number, key, scan):
         raise MovementConflict(SCAN_REQUIRED)
 
     instance = lock_instance(number, instance_id=scan["instance_id"], error=SCAN_REQUIRED)
-    if instance.position == Instance.Position.AWAITING_PLACEMENT:
-        raise MovementConflict("Предмет ожидает первичного размещения.")
     if instance.position == Instance.Position.UNDER_INSPECTION:
         raise MovementConflict("Предмет проверяется. Выдача недоступна.")
     if instance.position == Instance.Position.CHECK_FAILED:

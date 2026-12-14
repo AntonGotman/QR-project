@@ -1,13 +1,15 @@
-{% extends "base.html" %}
+{% extends layout %}
 {% block title %}{{ place.name }} · QRTrail{% endblock %}
-{% block content %}
+{% block employee_content %}
+  {% if catalog_url %}<a class="catalog-back" href="{{ catalog_url }}">← К результатам поиска</a>{% endif %}
   <h1>{{ place.name }}</h1>
-  <p>Ведомость места · {{ place.number }}</p>
-  {% include "catalog/instance_list.html" with empty_message="На этом месте нет предметов." %}
+  <p>Ведомость места · {% include "catalog/number.html" with number=place.number %}</p>
   {% if administrator %}
+    {% include "catalog/instance_list.html" with empty_message="На этом месте нет предметов." %}
     <p><a href="{% url 'print_label' kind='place' number=place.number %}">Этикетка места</a></p>
     <a href="{% url 'catalog' %}">Каталог</a>
   {% else %}
+    {% include "catalog/employee_instances.html" with empty_message="На этом месте нет предметов." %}
     <a class="button" href="{% url 'scanner' %}">Сканировать предмет</a>
   {% endif %}
 {% endblock %}

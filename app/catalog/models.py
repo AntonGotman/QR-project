@@ -34,6 +34,9 @@ class Instance(models.Model):
         RELEASED = "released", "Освобождён после проверки"
         CHECK_FAILED = "check_failed", "Проверка не пройдена"
 
+    UNPLACED_POSITIONS = (Position.AWAITING_PLACEMENT, Position.RELEASED)
+    AVAILABLE_POSITIONS = (Position.AT_PLACE, *UNPLACED_POSITIONS)
+
     number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
     place = models.ForeignKey(Place, blank=True, null=True, on_delete=models.PROTECT)
@@ -64,7 +67,15 @@ class Instance(models.Model):
 
     @property
     def is_available(self):
-        return self.position in (self.Position.AT_PLACE, self.Position.RELEASED)
+        return self.position in self.AVAILABLE_POSITIONS
+
+    @property
+    def catalog_status(self):
+        if self.position in self.UNPLACED_POSITIONS:
+            return "Не размещено"
+        if self.is_available:
+            return "Доступен"
+        return self.get_position_display()
 
     @property
     def is_on_inspection_desk(self):

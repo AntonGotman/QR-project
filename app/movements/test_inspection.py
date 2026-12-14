@@ -68,7 +68,7 @@ class InspectionTests(TestCase):
         self.assertEqual(self.drill.holder, self.employee_user)
         self.assertEqual(MovementEvent.objects.get(operation__action=MovementOperation.Action.TAKE).from_place, self.place)
 
-    def test_pass_without_place_is_explicitly_released_and_only_released_item_can_be_issued(self):
+    def test_released_and_new_cards_are_distinct_unplaced_states_and_both_can_be_issued(self):
         self.assertEqual(self.client.post(self.url, self.form).status_code, 302)
         self.drill.refresh_from_db()
         awaiting = Instance.objects.create(name="Дрель", number="00000002", position=Instance.Position.AWAITING_PLACEMENT)
@@ -77,12 +77,16 @@ class InspectionTests(TestCase):
         self.assertIsNone(awaiting.place_id)
         self.assertEqual(self.drill.position, Instance.Position.RELEASED)
         self.assertEqual(MovementEvent.objects.get().operation.outcome, MovementOperation.Outcome.PASSED_RELEASED)
-        self.assertContains(self.take_with_valid_scan(awaiting), "ожидает первичного размещения", status_code=409)
-        self.assertEqual(self.take_with_valid_scan(self.drill).status_code, 302)
-        self.drill.refresh_from_db()
-        self.assertEqual(self.drill.holder, self.employee_user)
-        self.assertIsNone(MovementEvent.objects.get(operation__action=MovementOperation.Action.TAKE).from_place_id)
-        self.assertEqual(MovementOperation.objects.count(), 2)
+        for item in (awaiting, self.drill):
+            self.assertEqual(item.catalog_status, "Не размещено")
+            self.assertEqual(self.take_with_valid_scan(item).status_code, 302)
+            item.refresh_from_db()
+            self.assertEqual(item.holder, self.employee_user)
+            event = MovementEvent.objects.get(
+                operation__instance=item, operation__action=MovementOperation.Action.TAKE,
+            )
+            self.assertIsNone(event.from_place_id)
+        self.assertEqual(MovementOperation.objects.count(), 3)
 
     def test_failed_inspection_requires_reason_and_blocks_issue_with_valid_scan(self):
         form = {**self.form, "outcome": MovementOperation.Outcome.CHECK_FAILED}

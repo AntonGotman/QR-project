@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -35,7 +35,7 @@ def create_extra_drill(administrator, number, label):
 
 def prepare_independent_checks(administrator, employee, labels, compose):
     create_extra_drill(administrator, FOURTH, labels / "new-drill.png")
-    expect(administrator.get_by_text("Ожидает первичного размещения", exact=True)).to_be_visible()
+    expect(administrator.get_by_text("Не размещено", exact=True)).to_be_visible()
     create_extra_drill(administrator, THIRD, labels / "drill-3.png")
     administrator.get_by_role("link", name="Первичное размещение").click()
     administrator.get_by_label("Место").select_option(label=f"{FIRST_PLACE} · {FIRST}")
@@ -126,11 +126,11 @@ def check_t10(browser, args, admin_password, employee_password, other_password, 
 
     save_result(administrator, employee, args.url, SECOND, RELEASED, compose)
     details = administrator.locator("dl.details")
-    expect(details.get_by_text("Освобождён после проверки", exact=True)).to_be_visible()
+    expect(details.get_by_text("Не размещено", exact=True)).to_be_visible()
     expect(details.get_by_text("Место", exact=True)).to_have_count(0)
     employee.goto(f"{args.url}/scanner/")
     choose_file(employee, labels / "drill-2.png")
-    expect(employee.get_by_text("Освобождён после проверки", exact=True)).to_be_visible()
+    expect(employee.get_by_text("Не размещено", exact=True)).to_be_visible()
     employee.get_by_role("button", name="Взять", exact=True).click()
     expect(employee.get_by_text("Предмет у вас.", exact=True)).to_be_visible()
     employee.get_by_role("link", name="Мои предметы").click()
@@ -145,11 +145,18 @@ def check_t10(browser, args, admin_password, employee_password, other_password, 
         employee, args.url, THIRD, labels / "drill-3.png", "Проверка не пройдена", "Предмет не прошёл проверку",
         compose,
     )
-    check_blocked_issue(
-        employee, args.url, FOURTH, labels / "new-drill.png", "Ожидает первичного размещения",
-        "Предмет ожидает первичного размещения", compose,
-    )
-    print("T10: both blocked items refused a direct issue with a valid scan; employee could not finish inspection.")
+    before = checked_catalog_rows(compose)
+    assert post_from_browser(employee, f"{args.url}/items/{FOURTH}/take/", {"key": str(uuid4())}).status == 409
+    assert checked_catalog_rows(compose) == before
+    employee.goto(f"{args.url}/scanner/")
+    choose_file(employee, labels / "new-drill.png")
+    expect(employee.get_by_text("Не размещено", exact=True)).to_be_visible()
+    employee.get_by_role("button", name="Взять", exact=True).click()
+    expect(employee.get_by_text("Предмет у вас.", exact=True)).to_be_visible()
+    history = employee.get_by_role("region", name="История")
+    expect(history.get_by_role("listitem")).to_have_count(1)
+    expect(history.get_by_text(f"Выдача · {EMPLOYEE}", exact=False)).to_be_visible()
+    print("T10: failed item refused a valid scan; employee could not finish inspection; new item issued after scan.")
     print("T10: all three result replays returned the previous outcome; changed reason conflicted without ledger changes.")
 
 

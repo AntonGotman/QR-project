@@ -8,7 +8,8 @@
   <link rel="stylesheet" href="{% static 'site.css' %}">
   {% block scripts %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
+  {% block header %}
   <header class="site-header">
     <span class="brand">QRTrail</span>
     {% if request.user.is_authenticated %}
@@ -24,6 +25,7 @@
       </nav>
     {% endif %}
   </header>
-  <main>{% block content %}{% endblock %}</main>
+  {% endblock %}
+  <main>{% block content %}{% block employee_content %}{% endblock %}{% endblock %}</main>
 </body>
 </html>
