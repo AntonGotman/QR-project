@@ -1,5 +1,6 @@
 {% extends layout %}
 {% block title %}{{ place.name }} · QRTrail{% endblock %}
+{% block scripts %}{% include 'catalog/photo_assets.html' %}{% endblock %}
 {% block employee_content %}
   <div class="back-links">
     {% if from_item %}<a class="button secondary" href="{% url instance_route number=from_item %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">К карточке экземпляра</a>{% endif %}
@@ -20,6 +21,9 @@
       <h1>{{ place.name }}</h1>
     </div>
     {% include "catalog/number.html" with number=place.number %}
+    {% if place.photo_id %}
+      {% include "catalog/photo.html" with photo_id=place.photo_id name=place.name size="large" only %}
+    {% endif %}
     {% if place.description %}<p class="muted intro">{{ place.description }}</p>{% endif %}
   </section>
   <div class="results-heading"><h2>Содержимое места</h2><span>Экземпляров: {{ instances|length }}</span></div>
@@ -36,4 +40,5 @@
   {% if not administrator %}
     <div class="action-row"><a class="button secondary" href="{% url 'scanner' %}">Сканировать предмет</a></div>
   {% endif %}
+  {% include "catalog/photo_dialog.html" %}
 {% endblock %}

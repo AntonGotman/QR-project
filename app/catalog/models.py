@@ -120,3 +120,19 @@ class CardEdit(models.Model):
                 name="card_edit_one_record",
             ),
         ]
+
+
+class CardPhoto(models.Model):
+    instance = models.OneToOneField(Instance, on_delete=models.CASCADE, null=True, related_name="photo")
+    place = models.OneToOneField(Place, on_delete=models.CASCADE, null=True, related_name="photo")
+    image = models.BinaryField()
+    thumbnail = models.BinaryField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(instance__isnull=False, place__isnull=True)
+                | models.Q(instance__isnull=True, place__isnull=False),
+                name="card_photo_one_record",
+            ),
+        ]

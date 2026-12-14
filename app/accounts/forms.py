@@ -3,6 +3,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.contrib.auth.forms import AuthenticationForm, UsernameField, UserCreationForm
 
+from photos import check_size
+
 from .models import AccessProfile, Appeal
 
 
@@ -49,8 +51,8 @@ class PhotoForm(forms.Form):
 
     def clean_avatar_file(self):
         photo = self.cleaned_data["avatar_file"]
-        if photo and (photo.size > 4 * 1024 * 1024 or photo.image.width * photo.image.height > 16_000_000):
-            raise forms.ValidationError("Выберите фото до 4 МБ и 16 Мп.")
+        if photo:
+            check_size(photo, photo.image)
         return photo
 
 

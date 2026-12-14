@@ -1,0 +1,5 @@
+<button type="button" class="card-photo {{ size }}" data-photo="{% url 'card_photo' photo_id %}"
+        aria-haspopup="dialog" aria-label="Увеличить фото «{{ name }}»">
+  <img loading="lazy" alt="{{ name }}"
+       src="{% if size == 'large' %}{% url 'card_photo' photo_id %}{% else %}{% url 'card_thumbnail' photo_id %}{% endif %}">
+</button>
