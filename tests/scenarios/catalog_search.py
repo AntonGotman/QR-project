@@ -83,8 +83,7 @@ def search(page, query):
 
 
 def open_catalog(page, url):
-    page.goto(f"{url}/work/")
-    page.get_by_role("link", name="Открыть каталог").click()
+    page.goto(f"{url}/work/catalog/")
     expect(page.get_by_role("heading", name="Каталог", exact=True)).to_be_visible()
 
 
@@ -112,6 +111,8 @@ def check_navigation(page, url, viewport):
     search(page, "др-сев")
     expect(available).to_be_visible()
     expect(held).to_be_visible()
+    if viewport[0] < 820:
+        page.get_by_role("button", name="Фильтры", exact=True).click()
     availability = page.get_by_role("button", name="Доступность:")
     availability.focus()
     availability.press("Enter")
@@ -134,7 +135,11 @@ def check_navigation(page, url, viewport):
     expect(page.get_by_role("heading", name=PLACE_NAME)).to_be_visible()
     expect(available).to_be_visible()
     page.get_by_role("link", name="К результатам поиска").click()
-    assert parse_qs(urlsplit(page.url).query) == {"q": ["др-сев"], "availability": ["available"], "place": [PLACE]}
+    assert parse_qs(urlsplit(page.url).query) == {
+        "q": ["др-сев"], "availability": ["available"], "place": [PLACE], "view": ["list"],
+    }
+    if viewport[0] < 820:
+        page.get_by_role("button", name="Фильтры", exact=True).click()
     expect(page.get_by_label("Найти предмет или место")).to_have_value("др-сев")
     expect(availability).to_have_text("Только доступные")
     expect(place).to_have_text(f"{PLACE_NAME} · {PLACE}")

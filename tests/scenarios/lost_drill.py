@@ -26,7 +26,7 @@ def check_held_drill(page):
     holder = page.get_by_role("definition").filter(has_text=EMPLOYEE)
     badge = holder.get_by_text("Утерян", exact=True)
     expect(badge).to_be_visible()
-    expect(badge).to_have_css("background-color", "rgb(37, 37, 37)")
+    expect(badge).to_have_css("background-color", "rgb(52, 54, 66)")
     expect(badge).to_have_css("border-top-color", "rgb(85, 85, 85)")
     expect(holder).to_have_text(f"{EMPLOYEE} Утерян")
     event = page.get_by_role("region", name="История").get_by_role("listitem").filter(

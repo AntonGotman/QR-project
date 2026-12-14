@@ -1,0 +1,98 @@
+{% extends "catalog/employee_layout.html" %}
+{% load static %}
+{% block title %}Каталог · QRTrail{% endblock %}
+{% block scripts %}
+  {{ block.super }}
+  <script src="{% static 'catalog/choices.js' %}" defer></script>
+{% endblock %}
+{% block employee_content %}
+  <h1>Каталог</h1>
+  <p class="catalog-title">Предметы, их состояние и местоположение</p>
+  {% if administrator %}
+    <div class="action-row">
+      <a class="button" href="{% url 'create_instance' %}">Новый предмет</a>
+      <a class="button secondary" href="{% url 'create_place' %}">Новое место</a>
+      {% if not desk_registered %}<a class="button secondary" href="{% url 'register_inspection_desk' %}">Зарегистрировать стол администратора</a>{% endif %}
+      <a class="button secondary" href="{% url 'intake_scan' %}">Приём на стол</a>
+    </div>
+  {% endif %}
+  <form class="catalog-search" action="{% url catalog_route %}" method="get">
+    <div class="catalog-field">
+      {{ form.q.label_tag }}
+      <div class="catalog-searchbox">{% include 'interface/icon.html' with icon='search' %}{{ form.q }}</div>
+      {{ form.q.errors }}
+    </div>
+    <button type="button" class="secondary catalog-filter-toggle" id="catalog-filter-toggle" aria-expanded="false" aria-controls="catalog-filters" hidden>
+      {% include 'interface/icon.html' with icon='settings' %} Фильтры
+    </button>
+    <div class="catalog-filters" id="catalog-filters">
+      <div class="catalog-field">
+        {{ form.availability.label_tag }}
+        {{ form.availability }}
+        {{ form.availability.errors }}
+      </div>
+      <div class="catalog-field">
+        {{ form.place.label_tag }}
+        {{ form.place }}
+        {{ form.place.errors }}
+      </div>
+      <div class="catalog-field">{{ form.sort.label_tag }}{{ form.sort }}{{ form.sort.errors }}</div>
+      <div class="catalog-actions">
+        {% if form.q.value or form.availability.value or form.place.value or form.sort.value or number %}
+          <a href="{% url catalog_route %}">Сбросить</a>
+        {% endif %}
+      </div>
+    </div>
+    <input type="hidden" name="view" value="{% if grid_view %}grid{% else %}list{% endif %}">
+    {% if administrator %}
+      <div class="catalog-field exact-catalog-field">
+        <label for="catalog-number">Полный номер</label>
+        <input id="catalog-number" name="number" inputmode="numeric" maxlength="8" value="{{ number }}">
+      </div>
+    {% endif %}
+    <div class="action-row"><button type="submit">Найти</button></div>
+    <div class="catalog-view" role="group" aria-label="Вид каталога">
+      <button type="submit" class="secondary" name="view" value="list" aria-pressed="{% if grid_view %}false{% else %}true{% endif %}">
+        {% include 'interface/icon.html' with icon='list' %} Список
+      </button>
+      <button type="submit" class="secondary" name="view" value="grid" aria-pressed="{% if grid_view %}true{% else %}false{% endif %}">
+        {% include 'interface/icon.html' with icon='grid' %} Сетка
+      </button>
+    </div>
+  </form>
+  {% if form.errors %}
+    <p class="catalog-empty" role="status">Проверьте запрос и фильтры.</p>
+  {% elif not has_records %}
+    <div class="catalog-empty">
+      <h2>Каталог пуст</h2>
+      {% if administrator %}<p>Мест пока нет.</p><p>Предметов пока нет.</p>
+      {% else %}<p>Предметы и места появятся после добавления администратором.</p>{% endif %}
+    </div>
+  {% elif not instances and not places %}
+    <div class="catalog-empty">
+      <h2>Ничего не найдено</h2>
+      <p>Попробуйте другой запрос или <a href="{% url catalog_route %}">сбросьте фильтры</a>.</p>
+    </div>
+  {% else %}
+    {% if instances %}
+      <section class="catalog-results" aria-labelledby="catalog-instances">
+        <h2 id="catalog-instances">Экземпляры <span>{{ instances|length }}</span></h2>
+        {% include "catalog/employee_instances.html" %}
+      </section>
+    {% endif %}
+    {% if places %}
+      <section class="catalog-results" aria-labelledby="catalog-places">
+        <h2 id="catalog-places">Места <span>{{ places|length }}</span></h2>
+        <ul class="catalog-list place-list">
+          {% for place in places %}
+            <li><a class="catalog-row" href="{% url place_route number=place.number %}?{{ catalog_query }}"
+                     aria-label="{{ place.name }} · {{ place.number }}">
+              <strong>{{ place.name }}</strong>
+              {% include "catalog/number.html" with number=place.number %}
+            </a></li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+  {% endif %}
+{% endblock %}

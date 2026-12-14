@@ -22,14 +22,14 @@ CLOSED_ACCESS = "Д2 доставлена после закрытия досту
 
 
 def register_desk(administrator):
-    administrator.get_by_role("link", name="Каталог").click()
+    administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
     administrator.get_by_role("link", name="Приём на стол").click()
     expect(administrator.get_by_role("alert")).to_contain_text("Зарегистрируйте стол администратора")
     administrator.get_by_role("link", name="Зарегистрировать стол администратора").click()
     administrator.get_by_label("Полный номер").fill(DESK)
     administrator.get_by_role("button", name="Создать", exact=True).click()
     expect(administrator.get_by_role("heading", name=DESK_NAME)).to_be_visible()
-    administrator.get_by_role("link", name="Каталог", exact=True).click()
+    administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
     administrator.get_by_role("link", name="Приём на стол").click()
 
 
@@ -117,7 +117,7 @@ def check_t09(browser, args, admin_password, employee_password, other_password, 
     expect(other.get_by_text("Предмет у вас.", exact=True)).to_be_visible()
     close_holder_access(other, args.url, compose)
 
-    administrator.get_by_role("link", name="Каталог", exact=True).click()
+    administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
     administrator.get_by_role("link", name="Приём на стол").click()
     check_intake(administrator, employee, labels / "drill-2.png", SECOND, OTHER_EMPLOYEE, CLOSED_ACCESS, compose)
     administrator.locator("dl.details").get_by_role("link", name=DESK_NAME).click()

@@ -1,0 +1,22 @@
+<nav class="nav-list" aria-label="Основная навигация">
+  <div class="nav-group">
+    <h2>Рабочее пространство</h2>
+    {% for label, url, icon, active in shell_work %}
+      <a href="{% if icon == 'catalog' and catalog_url %}{{ catalog_url }}{% else %}{{ url }}{% endif %}"{% if active %} aria-current="page"{% endif %}>
+        {% include 'interface/icon.html' %} {{ label }}
+      </a>
+    {% endfor %}
+  </div>
+  {% if shell_management %}
+    <div class="nav-group">
+      <h2>Админ-панель</h2>
+      {% for label, url, icon, active in shell_management %}
+        <a href="{{ url }}"{% if active %} aria-current="page"{% endif %}>{% include 'interface/icon.html' %} {{ label }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+</nav>
+<a class="side-account" href="{% url 'profile' %}">
+  <span class="avatar">{% include 'interface/icon.html' with icon='user' %}</span>
+  <span><strong>{{ shell_account.name }}</strong><small>{{ shell_account.get_role_display }}</small></span>
+</a>

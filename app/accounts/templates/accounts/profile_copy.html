@@ -1,0 +1,9 @@
+<button type="button" class="copy-row" data-copy="{{ value }}" aria-label="Скопировать {{ label|lower }}">
+  <span class="tile">{% include 'interface/icon.html' %}</span>
+  <span><small>{{ label }}</small><strong>{{ value }}</strong></span>
+  <span class="copy-feedback">
+    <span role="status"></span>
+    <span class="copy-icon">{% include 'interface/icon.html' with icon='copy' %}</span>
+    <span class="check-icon">{% include 'interface/icon.html' with icon='check' %}</span>
+  </span>
+</button>

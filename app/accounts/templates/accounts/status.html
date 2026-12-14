@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Мой доступ · QRTrail{% endblock %}
 {% block content %}
+  <section class="account-panel">
   <h1>Мой доступ</h1>
   {% if not profile %}
     <p role="status">Для этой учётной записи рабочий доступ не настроен.</p>
@@ -24,6 +25,7 @@
     <a class="button" href="{% url 'catalog' %}">Каталог</a>
   {% else %}
     <p role="status">Доступ сотрудника открыт</p>
-    <a class="button" href="{% url 'work' %}">Открыть рабочую зону</a>
+    <a class="button" href="{% url 'employee_catalog' %}">Открыть каталог</a>
   {% endif %}
+  </section>
 {% endblock %}

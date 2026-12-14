@@ -1,4 +1,3 @@
-import re
 from uuid import uuid4
 
 import qrcode
@@ -12,9 +11,9 @@ from movements.commands import MovementConflict
 from movements.placement import place_instance_for_first_time
 
 from .forms import InitialPlacementForm, InspectionDeskForm, InstanceForm, PlaceForm
-from .labels import ITEM, PLACE, PUBLIC_NUMBER, label_value
+from .labels import ITEM, PLACE, label_value
 from .models import INSPECTION_DESK_NAME, Instance, Place
-from .views import render_instance_card, render_place_register
+from .views import render_catalog, render_instance_card, render_place_register
 
 LABEL_MODELS = {ITEM: Instance, PLACE: Place}
 
@@ -22,20 +21,7 @@ LABEL_MODELS = {ITEM: Instance, PLACE: Place}
 @administrator_required
 @require_safe
 def catalog(request):
-    number = request.GET.get("number", "").strip()
-    places = Place.objects.order_by("number")
-    instances = Instance.objects.order_by("number")
-    if number:
-        if re.fullmatch(PUBLIC_NUMBER, number):
-            places = places.filter(number=number)
-            instances = instances.filter(number=number)
-        else:
-            places = places.none()
-            instances = instances.none()
-    return render(request, "catalog/catalog.html", {
-        "places": places, "instances": instances, "number": number,
-        "desk_registered": Place.objects.filter(inspection_desk=True).exists(),
-    })
+    return render_catalog(request, administrator=True)
 
 
 @administrator_required

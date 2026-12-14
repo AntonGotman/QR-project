@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ appeal.subject }} · QRTrail{% endblock %}
+{% block content %}
+  <h1>{{ appeal.subject }}</h1>
+  <section class="panel narrow-panel">
+    {% include 'accounts/appeal_status.html' %}
+    <dl class="details">
+      <dt>Автор</dt><dd>{{ appeal.author.get_username }}</dd>
+      <dt>Сообщение</dt><dd>{{ appeal.message|linebreaksbr }}</dd>
+      {% if appeal.resolved_at %}<dt>Кто обработал</dt><dd>{{ appeal.resolved_by.get_username }} · {{ appeal.resolved_at|date:"d.m.Y H:i" }}</dd>{% endif %}
+    </dl>
+    {% if shell_admin and not appeal.resolved_at %}
+      <form action="{% url 'resolve_appeal' appeal.pk %}" method="post">{% csrf_token %}<button type="submit">Отметить решённым</button></form>
+    {% endif %}
+  </section>
+  <div class="action-row"><a href="{% url 'appeals' %}">К обращениям</a></div>
+{% endblock %}

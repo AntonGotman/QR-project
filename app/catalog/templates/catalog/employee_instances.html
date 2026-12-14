@@ -1,14 +1,16 @@
 {% if instances %}
-  <ul class="catalog-list">
+  <ul class="catalog-list{% if grid_view %} catalog-grid{% endif %}">
     {% for instance in instances %}
-      <li><a class="catalog-row item-row" href="{% url 'instance_card' number=instance.number %}{% if catalog_query %}?{{ catalog_query }}{% endif %}"
+      <li><a class="catalog-row item-row" href="{% url instance_route|default:'instance_card' number=instance.number %}{% if catalog_query %}?{{ catalog_query }}{% endif %}"
              aria-label="{{ instance.name }} · {{ instance.number }}"
              aria-describedby="status-{{ instance.number }} position-{{ instance.number }}">
-        <span class="item-identity"><strong>{{ instance.name }}</strong>{% include "catalog/number.html" with number=instance.number %}</span>
+        <span class="item-identity"><span class="tile">{% include 'interface/icon.html' with icon=instance.icon %}</span>
+          <span><strong>{{ instance.name }}</strong>{% include "catalog/number.html" with number=instance.number %}</span>
+        </span>
         <span id="status-{{ instance.number }}">{% include "catalog/catalog_status.html" %}</span>
         <span class="item-position" id="position-{{ instance.number }}">
-          {% if instance.place_id %}{{ instance.place.name }}
-          {% elif instance.holder_id and not instance.is_lost %}{{ instance.holder.get_username }}
+          {% if instance.place_id %}{% include 'interface/icon.html' with icon='pin' %}{{ instance.place.name }}
+          {% elif instance.holder_id and not instance.is_lost %}{% include 'interface/icon.html' with icon='user' %}{{ instance.holder.get_username }}
           {% else %}Место не назначено{% endif %}
         </span>
       </a></li>

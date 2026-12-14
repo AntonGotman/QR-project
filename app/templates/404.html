@@ -1,0 +1,2 @@
+{% extends "interface/error.html" %}
+{% block content %}{% with error_code="404" error_title="Страница не найдена" error_text="Проверьте адрес или вернитесь на главную." %}{{ block.super }}{% endwith %}{% endblock %}

@@ -10,6 +10,8 @@ class AccessProfile(models.Model):
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="access_profile")
     email = models.EmailField(unique=True)
+    display_name = models.CharField(max_length=160, blank=True)
+    avatar = models.BinaryField(null=True, editable=False)
     role = models.CharField(max_length=16, choices=Role.choices, default=Role.EMPLOYEE)
     email_verified_at = models.DateTimeField(null=True)
     approved_at = models.DateTimeField(null=True)
@@ -34,5 +36,35 @@ class AccessProfile(models.Model):
         ]
 
     @property
+    def name(self):
+        return self.display_name or self.user.get_username()
+
+    @property
     def is_approved(self):
         return self.email_verified_at is not None and self.approved_at is not None
+
+
+class AccountLink(models.Model):
+    class Purpose(models.TextChoices):
+        EMAIL_CHANGE = "email", "Смена почты"
+        PASSWORD_RESET = "password", "Восстановление пароля"
+
+    profile = models.ForeignKey(AccessProfile, on_delete=models.CASCADE, related_name="account_links")
+    purpose = models.CharField(max_length=8, choices=Purpose.choices)
+    nonce = models.UUIDField()
+    new_email = models.EmailField(blank=True)
+    requested_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["profile", "purpose"], name="accounts_one_link_per_purpose"),
+        ]
+
+
+class Appeal(models.Model):
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="appeals")
+    subject = models.CharField(max_length=140)
+    message = models.TextField(max_length=3000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, related_name="+")

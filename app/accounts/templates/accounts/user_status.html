@@ -1,0 +1,9 @@
+{% if not target.user.is_active %}
+  <span class="catalog-status position-check_failed">Доступ закрыт</span>
+{% elif target.is_approved %}
+  <span class="catalog-status catalog-available">Доступ открыт</span>
+{% elif target.email_verified_at %}
+  <span class="catalog-status">Ожидает одобрения</span>
+{% else %}
+  <span class="catalog-status">Почта не подтверждена</span>
+{% endif %}

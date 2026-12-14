@@ -15,26 +15,36 @@ from .search import SEARCH_ORIGIN, catalog_links, filter_catalog
 @require_safe
 @never_cache
 def employee_catalog(request):
+    return render_catalog(request)
+
+
+def render_catalog(request, *, administrator=False):
     form = CatalogSearchForm(request.GET)
+    number = request.GET.get("number", "").strip() if administrator else ""
     if form.is_valid():
         instances, places = filter_catalog(
             form.cleaned_data["q"], form.cleaned_data["availability"], form.cleaned_data["place"],
+            form.cleaned_data["sort"], number,
         )
     else:
         instances, places = Instance.objects.none(), Place.objects.none()
-    return render(request, "catalog/employee_catalog.html", {
-        "form": form,
-        "instances": instances,
-        "places": places,
+    return render(request, "catalog/workspace_catalog.html", {
+        "form": form, "instances": instances, "places": places, "number": number,
         "has_records": Instance.objects.exists() or Place.objects.exists(),
-        **catalog_links(request.GET),
+        "grid_view": form.is_valid() and form.cleaned_data["view"] == "grid",
+        "administrator": administrator,
+        "instance_route": "catalog_instance" if administrator else "instance_card",
+        "place_route": "catalog_place" if administrator else "place_register",
+        "catalog_route": "catalog" if administrator else "employee_catalog",
+        "desk_registered": administrator and Place.objects.filter(inspection_desk=True).exists(),
+        **catalog_links(request.GET, administrator),
     })
 
 
 def search_navigation(request, administrator):
     key, value = SEARCH_ORIGIN
-    if not administrator and request.GET.get(key) == value:
-        return catalog_links(request.GET)
+    if request.GET.get(key) == value:
+        return catalog_links(request.GET, administrator)
     return {}
 
 

@@ -18,7 +18,7 @@ DEMO_QR_ORIGIN = "https://qrtrail-a.example"
 
 
 def login(page, url, username, password):
-    page.goto(f"{url}/login/")
+    page.goto(f"{url}/login/?next=/access/")
     page.locator("[name=username]").fill(username)
     page.locator("[name=password]").fill(password)
     page.get_by_role("button", name="Войти", exact=True).click()
@@ -52,7 +52,7 @@ def confirm_issue(page, url, key):
 
 def check_stage(page, url, status, *, with_e1, approved):
     expect(page.get_by_role("status")).to_have_text(status)
-    expect(page.get_by_role("link", name="Открыть рабочую зону")).to_have_count(int(approved))
+    expect(page.get_by_role("link", name="Открыть каталог")).to_have_count(int(approved))
     assert page.request.get(f"{url}/work/").status == (200 if approved else 403)
     assert page.request.get(f"{url}/access/approvals/").status == 403
     if not with_e1:
@@ -62,8 +62,8 @@ def check_stage(page, url, status, *, with_e1, approved):
         assert confirm_issue(page, url, uuid4()).status == 403
         return
 
-    page.get_by_role("link", name="Открыть рабочую зону").click()
-    page.get_by_role("link", name="Сканировать предмет").click()
+    page.get_by_role("link", name="Открыть каталог").click()
+    page.get_by_role("link", name="Сканер", exact=True).click()
     csrf = next(cookie["value"] for cookie in page.context.cookies() if cookie["name"] == "csrftoken")
     scan = page.request.post(
         f"{url}/scanner/", form={"code": f"{DEMO_QR_ORIGIN}/q/item/{D1}/"},
@@ -112,8 +112,8 @@ def check_access(browser, url, mail_url, admin_password, employee_password, with
     employee.reload()
     check_stage(employee, url, "Доступ сотрудника открыт", with_e1=with_e1, approved=True)
     if not with_e1:
-        employee.get_by_role("link", name="Открыть рабочую зону").click()
-        expect(employee.get_by_role("heading", name="Рабочая зона")).to_be_visible()
+        employee.get_by_role("link", name="Открыть каталог").click()
+        expect(employee.get_by_role("heading", name="Каталог", exact=True)).to_be_visible()
     print("T06 after approval: work HTTP 200; employee cannot open approvals." + (" E1 scan and direct take HTTP 302; card shows the holder." if with_e1 else ""))
 
 

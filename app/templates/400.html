@@ -1,0 +1,2 @@
+{% extends "interface/error.html" %}
+{% block content %}{% with error_code="400" error_title="Некорректный запрос" error_text="Проверьте введённые данные и повторите действие." %}{{ block.super }}{% endwith %}{% endblock %}

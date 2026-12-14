@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · QRTrail{% endblock %}
+{% block content %}
+  <section class="account-panel">
+    <h1>{{ title }}</h1>
+    {% if target %}<p class="muted">{{ target.name }}</p>{% endif %}
+    {% if description %}<p class="muted">{{ description }}</p>{% endif %}
+    {% if form %}
+      <form class="stack" method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">{{ submit|default:"Сохранить" }}</button>
+      </form>
+    {% else %}
+      <a class="button" href="{% url 'home' %}">На главную</a>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Настройки профиля · QRTrail{% endblock %}
+{% block content %}
+  <h1>{% if admin_edit %}Редактирование пользователя{% else %}Настройки профиля{% endif %}</h1>
+  <section class="panel narrow-panel">
+    {% if admin_edit %}<h2>{{ target.name }}</h2>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="stack">
+      {% csrf_token %}{{ form.as_p }}
+      <div class="action-row"><a class="button secondary" href="{{ back }}">Отмена</a><button type="submit">Сохранить</button></div>
+    </form>
+  </section>
+  <section class="panel narrow-panel">
+    <h2>Электронная почта</h2>
+    <p>{{ target.email }}</p>
+    {% if target.email_verified_at %}
+      <a class="button secondary" href="{% if admin_edit %}{% url 'admin_email_change' target.pk %}{% else %}{% url 'request_email_change' %}{% endif %}">Изменить почту</a>
+    {% else %}
+      <p>Сначала владелец должен подтвердить текущий адрес.</p>
+    {% endif %}
+  </section>
+  <section class="panel narrow-panel">
+    {% if admin_edit %}
+      <h2>Восстановление пароля</h2>
+      {% if target.email_verified_at %}
+        <p>Письмо придёт на последний подтверждённый адрес {{ target.email }}.</p>
+        <form method="post" action="{% url 'send_password_reset' target.pk %}">{% csrf_token %}
+          <button type="submit" class="secondary">Отправить письмо для восстановления</button>
+        </form>
+      {% else %}<p>Сначала владелец должен подтвердить текущий адрес.</p>{% endif %}
+    {% else %}
+      <h2>Пароль</h2>
+      <a class="button secondary" href="{% url 'edit_password' %}">Изменить пароль</a>
+    {% endif %}
+  </section>
+{% endblock %}

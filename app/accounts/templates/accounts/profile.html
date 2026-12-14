@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{% if own %}Мой профиль{% else %}Профиль пользователя{% endif %} · QRTrail{% endblock %}
+{% block content %}
+  <h1>{% if own %}Мой профиль{% else %}Профиль пользователя{% endif %}</h1>
+  <div class="profile-layout">
+    <section class="panel" aria-label="Учётная запись">
+      <div class="profile-heading">
+        <span class="avatar avatar-large">
+          {% if target.avatar %}<img src="{% url 'profile_avatar' target.pk %}" alt="">
+          {% else %}{% include 'interface/icon.html' with icon='user' %}{% endif %}
+        </span>
+        <div>
+          <h2>{{ target.name }}</h2>
+          {% include "accounts/user_status.html" %}
+        </div>
+      </div>
+      {% include "accounts/profile_copy.html" with label="Логин" value=target.user.get_username icon="user" %}
+      {% include "accounts/profile_copy.html" with label="Почта" value=target.email icon="mail" %}
+      {% if pending_change %}<p class="muted">Новый адрес ожидает подтверждения.</p>{% endif %}
+      <div class="profile-heading"><span class="tile">{% include 'interface/icon.html' with icon='users' %}</span><p>Права · {{ target.get_role_display }}</p></div>
+      {% if own %}
+        <div class="action-row">
+          <a class="button secondary" href="{% url 'edit_profile' %}">Настройки профиля</a>
+          <a class="button secondary" href="{% url 'preferences' %}">Общие настройки</a>
+          {% if not shell_admin %}<a class="button secondary" href="{% url 'appeals' %}">Мои обращения</a>{% endif %}
+        </div>
+        <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit" class="secondary">Выйти</button></form>
+      {% elif shell_admin %}
+        <div class="action-row">
+          <a class="button secondary" href="{% url 'edit_user' target.pk %}">Редактировать пользователя</a>
+          {% if target.role == 'employee' and target.email_verified_at and not target.approved_at %}
+            <form action="{% url 'approve_employee' target.pk %}" method="post">{% csrf_token %}
+              <input type="hidden" name="from_profile" value="1"><button type="submit">Одобрить доступ</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+    <section class="panel profile-label" aria-label="Персональная метка">
+      <h2>Персональная метка</h2>
+      <img class="qr-frame" src="{% url 'profile_label' target.pk %}?format=png" alt="Персональный QR-код" width="212" height="212">
+      {% with id=target.pk|stringformat:'08d' %}
+        {% include "accounts/profile_copy.html" with label="Номер профиля" value="US"|add:id icon="brand" %}
+      {% endwith %}
+      <a class="button" href="{% url 'profile_label' target.pk %}">{% include 'interface/icon.html' with icon='printer' %} Распечатать метку</a>
+    </section>
+  </div>
+{% endblock %}

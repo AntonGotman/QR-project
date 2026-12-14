@@ -6,6 +6,7 @@
   <script type="module" src="{% static 'scanning/scanner.js' %}"></script>
 {% endblock %}
 {% block content %}
+  {% if return_step %}{% include 'movements/return_progress.html' with step=return_step %}{% endif %}
   <div class="scanner-entry">
     <h1>{{ scan_title|default:"Сканировать предмет" }}</h1>
     {% if return_instance %}

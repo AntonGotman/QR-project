@@ -26,6 +26,18 @@ class Place(models.Model):
 
 
 class Instance(models.Model):
+    class Icon(models.TextChoices):
+        BOX = "box", "Коробка"
+        TOOL = "tool", "Дрель"
+        SCREWDRIVER = "screwdriver", "Отвёртка"
+        WRENCH = "wrench", "Ключ"
+        CASE = "case", "Кейс"
+        METER = "meter", "Прибор"
+        TAPE = "tape", "Рулетка"
+        TORCH = "torch", "Фонарик"
+        CABLE = "cable", "Кабель"
+        HELMET = "helmet", "Каска"
+
     class Position(models.TextChoices):
         AWAITING_PLACEMENT = "awaiting_place", "Ожидает первичного размещения"
         AT_PLACE = "at_place", "На месте"
@@ -39,6 +51,8 @@ class Instance(models.Model):
 
     number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
+    description = models.CharField(max_length=240, blank=True)
+    icon = models.CharField(max_length=12, choices=Icon.choices, default=Icon.BOX)
     place = models.ForeignKey(Place, blank=True, null=True, on_delete=models.PROTECT)
     holder = models.ForeignKey(settings.AUTH_USER_MODEL, blank=True, null=True, on_delete=models.PROTECT)
     position = models.CharField(max_length=16, choices=Position.choices, default=Position.AT_PLACE)

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Регистрация сотрудника · QRTrail{% endblock %}
 {% block content %}
+  <section class="account-panel">
   <h1>Регистрация сотрудника</h1>
   <form class="stack" method="post">
     {% csrf_token %}
@@ -8,4 +9,5 @@
     <button type="submit">Зарегистрироваться</button>
   </form>
   <p><a href="{% url 'login' %}">Войти</a></p>
+  </section>
 {% endblock %}
