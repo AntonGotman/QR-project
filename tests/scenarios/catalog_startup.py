@@ -214,7 +214,7 @@ def check_t07(browser, args, admin_password, employee_password, labels):
     administrator.reload()
     check_catalog_numbers(administrator)
 
-    administrator.get_by_label("Полный номер").fill(FIRST)
+    administrator.get_by_label("Найти инструмент или место").fill(FIRST)
     administrator.get_by_role("button", name="Найти").click()
     expect(administrator.get_by_role("link", name=f"Дрель · {SECOND}")).to_have_count(0)
     administrator.get_by_role("link", name=f"Дрель · {FIRST}").click()

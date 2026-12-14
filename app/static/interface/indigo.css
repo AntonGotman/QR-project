@@ -222,16 +222,30 @@ dialog { border-color: var(--line); background: var(--paper); color: var(--ink);
 .page-head p { margin-top: 12px; color: var(--muted); }
 .catalog-search { padding: clamp(16px, 3vw, 24px); }
 .catalog-searchbox { position: relative; }
-.user-search { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
-.user-search .catalog-field { flex: 1 1 180px; }
-.user-search .catalog-field:first-child { flex: 3 1 320px; }
-.search-symbol { position: absolute; inset: 0 auto 0 0; width: 44px; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
+.user-search { margin-bottom: 18px; }
+.user-filters {
+  display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 250px) auto;
+  align-items: end; justify-content: start; gap: 12px; margin-top: 16px;
+}
+@media (max-width: 650px) {
+  .user-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .user-filters .catalog-reset { grid-column: 1 / -1; justify-self: end; }
+}
+.search-symbol {
+  position: absolute; inset: 0 14px 0 16px; display: flex; align-items: center; gap: 8px;
+  color: var(--muted); pointer-events: none;
+}
+.search-symbol span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-search input::placeholder { color: transparent; }
+.user-search input:not(:placeholder-shown) + .search-symbol { justify-content: end; }
+.user-search input:not(:placeholder-shown) + .search-symbol span { display: none; }
 .search-submit, .search-submit:hover {
   position: absolute; top: 50%; left: 0; transform: translateY(-50%); padding: 0;
   width: 44px; color: var(--muted); background: transparent;
 }
 .search-submit:focus-visible { outline-offset: -4px; }
 .catalog-field .catalog-searchbox input { padding: 11px 15px 11px 44px; text-overflow: ellipsis; }
+.user-search .catalog-searchbox input { padding-inline: 15px 44px; }
 .catalog-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; margin-top: 16px; }
 .catalog-field { min-width: 0; position: relative; }
 .catalog-filter-toggle { display: none; }
@@ -523,7 +537,6 @@ button.copy-row:hover { background: transparent; color: var(--accent-text); }
 
 .panel + .panel { margin-top: .9rem; }
 .profile-layout > .panel + .panel { margin-top: 0; }
-.exact-catalog-field { margin-top: .8rem; max-width: 220px; }
 .item-icon-field { min-width: 0; margin: 0 0 20px; padding: 0; border: 0; }
 .item-icon-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 90px), 1fr)); gap: 8px; }
 .item-icon-option { position: relative; display: block; min-width: 0; cursor: pointer; }

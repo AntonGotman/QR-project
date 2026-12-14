@@ -58,7 +58,11 @@ class CatalogTests(TestCase):
         self.assertIsNone(first.holder_id)
         self.assertEqual(first.name, second.name)
         self.assertNotEqual(first.number, second.number)
-        self.assertContains(self.admin.get(reverse("catalog"), {"number": first.number}), first.number)
+        for key in ("q", "number"):
+            page = self.admin.get(reverse("catalog"), {key: first.number})
+            self.assertContains(page, first.number)
+            self.assertNotContains(page, 'id="catalog-number"')
+            self.assertEqual(page.context["form"]["q"].value(), first.number)
 
         for invalid_number in (FIRST, "1", "０００００００３"):
             response = self.admin.post(reverse("create_instance"), {"number": invalid_number, "name": "Дрель"})

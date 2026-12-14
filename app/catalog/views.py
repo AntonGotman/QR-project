@@ -24,18 +24,21 @@ def employee_catalog(request):
 
 
 def render_catalog(request, *, administrator=False):
-    form = CatalogSearchForm(request.GET)
-    number = request.GET.get("number", "").strip() if administrator else ""
+    parameters = request.GET.copy()
+    # Keep old administrator bookmarks visible in the unified search field.
+    if administrator and parameters.get("number") and not parameters.get("q"):
+        parameters["q"] = parameters["number"]
+    form = CatalogSearchForm(parameters)
     if form.is_valid():
         instances, places = filter_catalog(
             form.cleaned_data["q"], form.cleaned_data["availability"], form.cleaned_data["place"],
-            form.cleaned_data["sort"], number, category=form.cleaned_data["category"],
+            form.cleaned_data["sort"], category=form.cleaned_data["category"],
             tree=form.fields["place"].tree, direct=form.cleaned_data["direct"],
         )
     else:
         instances, places = Instance.objects.none(), Place.objects.none()
     return render(request, "catalog/workspace_catalog.html", {
-        "form": form, "instances": instances, "places": places, "number": number,
+        "form": form, "instances": instances, "places": places,
         "has_records": Instance.objects.exists() or Place.objects.exists(),
         "grid_view": form.is_valid() and form.cleaned_data["view"] == "grid",
         "administrator": administrator,
@@ -43,7 +46,7 @@ def render_catalog(request, *, administrator=False):
         "place_route": "catalog_place" if administrator else "place_register",
         "catalog_route": "catalog" if administrator else "employee_catalog",
         "desk_registered": administrator and Place.objects.filter(inspection_desk=True).exists(),
-        **catalog_links(request.GET, administrator),
+        **catalog_links(parameters, administrator),
     })
 
 

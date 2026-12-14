@@ -178,6 +178,26 @@ class ProfileSecurityTests(TestCase):
         self.assertEqual(self.client.get(reset).status_code, 400)
         self.assertFalse(AccountLink.objects.filter(profile=self.profile, purpose=PASSWORD_RESET).exists())
 
+    def test_user_status_filter_matches_badges_and_combines_with_role_and_query(self):
+        url = reverse("users")
+        for status, verified, approved, active in [
+            ("unverified", False, False, True),
+            ("pending", True, False, True),
+            ("open", True, True, True),
+            ("closed", True, True, False),
+        ]:
+            self.profile.email_verified_at = timezone.now() if verified else None
+            self.profile.approved_at = timezone.now() if approved else None
+            self.profile.approved_by = self.operator if approved else None
+            self.profile.save()
+            self.employee.is_active = active
+            self.employee.save()
+            for choice in ("unverified", "pending", "open", "closed"):
+                response = self.admin.get(url, {"q": "rew", "role": "employee", "status": choice})
+                self.assertEqual(("US " + self.profile.number) in response.content.decode(), choice == status)
+            admins = self.admin.get(url, {"role": "administrator", "status": status})
+            self.assertNotContains(admins, "US " + self.profile.number)
+
     def test_live_user_search_matches_profile_fields_and_combines_role(self):
         self.profile.display_name = "Анна Белова"
         self.profile.avatar = b""

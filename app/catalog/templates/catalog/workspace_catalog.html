@@ -3,7 +3,7 @@
 {% block title %}Каталог · QRTrail{% endblock %}
 {% block scripts %}
   {% include 'catalog/photo_assets.html' %}
-  <script src="{% static 'catalog/live-search.js' %}" defer></script>
+  <script src="{% static 'catalog/live-search.js' %}?v=users-2" defer></script>
 {% endblock %}
 {% block employee_content %}
   <div class="page-head">
@@ -53,12 +53,6 @@
       <a class="link-button catalog-reset" href="{% url catalog_route %}">Сбросить</a>
     </div>
     <input type="hidden" name="view" value="{% if grid_view %}grid{% else %}list{% endif %}">
-    {% if administrator %}
-      <div class="catalog-field exact-catalog-field">
-        <label for="catalog-number">Полный номер</label>
-        <input id="catalog-number" name="number" inputmode="numeric" maxlength="10" value="{{ number }}">
-      </div>
-    {% endif %}
   </form>
   <div class="catalog-display">
     <div class="catalog-view" role="group" aria-label="Вид каталога">

@@ -142,6 +142,6 @@ function enhanceChoice(select) {
   updateSelection();
 }
 
-for (const select of document.querySelectorAll(".catalog-filters select, #interface-theme, #user-role, #id_category, #id_parent")) {
+for (const select of document.querySelectorAll(".catalog-filters select, #interface-theme, #user-role, #user-status, #id_category, #id_parent")) {
   enhanceChoice(select);
 }

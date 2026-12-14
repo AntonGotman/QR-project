@@ -105,7 +105,17 @@ def users(request):
     role = request.GET.get("role", "")
     if role in AccessProfile.Role.values:
         queryset = queryset.filter(role=role)
+    status = request.GET.get("status", "")
+    statuses = {
+        "open": ("Доступ открыт", Q(user__is_active=True, approved_at__isnull=False, email_verified_at__isnull=False)),
+        "pending": ("Ожидает одобрения", Q(user__is_active=True, approved_at__isnull=True, email_verified_at__isnull=False)),
+        "unverified": ("Почта не подтверждена", Q(user__is_active=True, email_verified_at__isnull=True)),
+        "closed": ("Доступ закрыт", Q(user__is_active=False)),
+    }
+    if status in statuses:
+        queryset = queryset.filter(statuses[status][1])
     return render(request, "accounts/users.html", {
+        "status": status, "statuses": [(key, label) for key, (label, _) in statuses.items()],
         "query": query, "role": role, "roles": AccessProfile.Role.choices,
         "pending_users": queryset.filter(role=AccessProfile.Role.EMPLOYEE, approved_at__isnull=True),
         "active_users": queryset.filter(approved_at__isnull=False),
