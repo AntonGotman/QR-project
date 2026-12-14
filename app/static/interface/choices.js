@@ -5,6 +5,8 @@ function enhanceChoice(select) {
   trigger.type = "button";
   trigger.id = `${select.id}-button`;
   trigger.className = "catalog-choice";
+  trigger.disabled = select.disabled;
+  if (select.getAttribute("aria-invalid") === "true") trigger.setAttribute("aria-invalid", "true");
   trigger.setAttribute("aria-expanded", "false");
 
   const panel = document.createElement("dialog");
