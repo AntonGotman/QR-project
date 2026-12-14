@@ -134,7 +134,10 @@ def check_navigation(page, url, viewport):
     page.locator("dl").get_by_role("link", name=PLACE_NAME).click()
     expect(page.get_by_role("heading", name=PLACE_NAME)).to_be_visible()
     expect(available).to_be_visible()
-    page.get_by_role("link", name="К результатам поиска").click()
+    back = page.get_by_role("link", name="Назад", exact=True)
+    back.click()
+    expect(page.get_by_role("region", name="Экземпляр")).to_be_visible()
+    back.click()
     assert parse_qs(urlsplit(page.url).query) == {
         "q": ["др-сев"], "availability": ["available"], "place": [PLACE], "view": ["list"],
     }

@@ -95,7 +95,10 @@ def check_catalog_layout(page, url, mobile):
         expect(breadcrumbs).to_contain_text("Карточка предмета")
     page.locator("main dl").get_by_role("link", name="Стеллаж А").click()
     expect(page.get_by_role("region", name="Место хранения").get_by_role("heading", name="Стеллаж А")).to_be_visible()
-    page.get_by_role("link", name="К результатам поиска").click()
+    back = page.get_by_role("link", name="Назад", exact=True)
+    back.click()
+    expect(page.get_by_role("region", name="Экземпляр")).to_be_visible()
+    back.click()
     expect(query).to_have_value("234")
     assert "view=grid" in page.url and "availability=available" in page.url and "sort=number" in page.url
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

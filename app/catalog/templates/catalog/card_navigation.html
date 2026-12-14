@@ -1,8 +1,10 @@
 <div class="back-links">
-  <a class="button secondary" href="{% if catalog_url %}{{ catalog_url }}{% elif administrator %}{% url 'catalog' %}{% else %}{% url 'employee_catalog' %}{% endif %}">К результатам поиска</a>
+  {% if from_item %}
+    {% url instance_route number=from_item as item_url %}
+  {% elif administrator %}
+    {% url 'catalog' as fallback_url %}
+  {% else %}
+    {% url 'employee_catalog' as fallback_url %}
+  {% endif %}
+  <a class="button secondary" href="{% if item_url %}{{ item_url }}{% if catalog_query %}?{{ catalog_query }}{% endif %}{% else %}{{ catalog_url|default:fallback_url }}{% endif %}">Назад</a>
 </div>
-{% if from_item %}
-  <div class="back-links">
-    <a class="button secondary" href="{% url instance_route number=from_item %}{% if catalog_query %}?{{ catalog_query }}{% endif %}">К карточке экземпляра</a>
-  </div>
-{% endif %}
