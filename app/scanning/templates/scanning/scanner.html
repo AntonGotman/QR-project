@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ scan_title|default:"Сканировать предмет или место" }} · QRTrail{% endblock %}
 {% block scripts %}
-  <link rel="stylesheet" href="{% static 'scanning/scanner.css' %}">
+  <link rel="stylesheet" href="{% static 'scanning/scanner.css' %}?v=camera-1">
   <script type="module" src="{% static 'scanning/scanner.js' %}"></script>
 {% endblock %}
 {% block content %}
@@ -46,10 +46,10 @@
           <button type="button" id="camera-torch" aria-pressed="false" disabled>
             {% include 'interface/icon.html' with icon='torch' %} Фонарик
           </button>
-          <label class="camera-choice" id="camera-choice" hidden>
+          <div class="camera-choice" id="camera-choice" hidden>
             {% include 'interface/icon.html' with icon='camera' %}
-            <select id="camera-device" aria-label="Выбрать камеру" disabled></select>
-          </label>
+            <select id="camera-device" data-dynamic-choice aria-label="Выбрать камеру" disabled></select>
+          </div>
         </div>
         <button type="button" id="capture-photo" disabled hidden>Сделать снимок</button>
       </div>
