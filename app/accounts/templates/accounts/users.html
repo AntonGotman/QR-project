@@ -8,12 +8,8 @@
     <div class="catalog-field">
       <label for="user-number">Найти пользователя</label>
       <div class="catalog-searchbox">
-        {% with hint="Имя, логин, почта или US" %}
-          <input type="search" id="user-number" name="q" placeholder="{{ hint }}" value="{{ query }}">
-          <span class="search-symbol" aria-hidden="true">
-            <span>{{ hint }}</span>{% include 'interface/icon.html' with icon='search' %}
-          </span>
-        {% endwith %}
+        <span class="search-symbol" aria-hidden="true">{% include 'interface/icon.html' with icon='search' %}</span>
+        <input type="search" id="user-number" name="q" placeholder="Имя, логин, почта или US" value="{{ query }}">
       </div>
     </div>
     <div class="user-filters">

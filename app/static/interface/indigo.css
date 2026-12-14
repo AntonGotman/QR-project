@@ -231,21 +231,13 @@ dialog { border-color: var(--line); background: var(--paper); color: var(--ink);
   .user-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .user-filters .catalog-reset { grid-column: 1 / -1; justify-self: end; }
 }
-.search-symbol {
-  position: absolute; inset: 0 14px 0 16px; display: flex; align-items: center; gap: 8px;
-  color: var(--muted); pointer-events: none;
-}
-.search-symbol span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.user-search input::placeholder { color: transparent; }
-.user-search input:not(:placeholder-shown) + .search-symbol { justify-content: end; }
-.user-search input:not(:placeholder-shown) + .search-symbol span { display: none; }
-.search-submit, .search-submit:hover {
+.search-symbol { display: grid; place-items: center; pointer-events: none; }
+.search-symbol, .search-submit, .search-submit:hover {
   position: absolute; top: 50%; left: 0; transform: translateY(-50%); padding: 0;
   width: 44px; color: var(--muted); background: transparent;
 }
 .search-submit:focus-visible { outline-offset: -4px; }
 .catalog-field .catalog-searchbox input { padding: 11px 15px 11px 44px; text-overflow: ellipsis; }
-.user-search .catalog-searchbox input { padding-inline: 15px 44px; }
 .catalog-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; margin-top: 16px; }
 .catalog-field { min-width: 0; position: relative; }
 .catalog-filter-toggle { display: none; }
