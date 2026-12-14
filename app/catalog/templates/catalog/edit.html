@@ -2,14 +2,16 @@
 {% block title %}{{ title }} · QRTrail{% endblock %}
 {% block content %}
   <h1>{{ title }}</h1>
-  {% if instance %}
+  {% if number %}
+    <p>ID <strong>{{ number }}</strong></p>
+  {% elif instance %}
     <p>{{ instance.name }} · {{ instance.number }}</p>
   {% endif %}
   <form class="stack panel" method="post">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    {% for field in form %}
-      {% if field.is_hidden %}{{ field }}
+    {% for field in form.primary_fields|default:form %}
+      {% if field.is_hidden %}{{ field }}{{ field.errors }}
       {% elif field.name == 'icon' %}
         <fieldset class="item-icon-field">
           <legend>{{ field.label }}</legend>
@@ -23,11 +25,20 @@
           </div>
         </fieldset>
       {% else %}
-        <p>{{ field.label_tag }}{{ field }}{{ field.help_text }}</p>{{ field.errors }}
+        {% include "catalog/edit_field.html" %}
       {% endif %}
     {% endfor %}
+    {% if form.additional_fields %}
+      <details class="card-extras"{% if form.errors or form.has_extra_values %} open{% endif %}>
+        <summary>Дополнительная информация</summary>
+        {% for field in form.additional_fields %}
+          {% include "catalog/edit_field.html" %}
+        {% endfor %}
+      </details>
+    {% endif %}
     <div class="action-row">
-      {% if instance %}<a class="button secondary" href="{% url 'catalog_instance' number=instance.number %}">Отмена</a>
+      {% if cancel_url %}<a class="button secondary" href="{{ cancel_url }}">Отмена</a>
+      {% elif instance %}<a class="button secondary" href="{% url 'catalog_instance' number=instance.number %}">Отмена</a>
       {% else %}<a class="button secondary" href="{% url 'catalog' %}">Отмена</a>{% endif %}
       <button type="submit">{{ submit }}</button>
     </div>

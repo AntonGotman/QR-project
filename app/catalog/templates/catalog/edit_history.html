@@ -1,0 +1,14 @@
+{% if administrator and edits %}
+  <section class="panel card-edits" aria-labelledby="card-edits">
+    <h2 id="card-edits">История правок</h2>
+    {% for edit in edits %}
+      <article>
+        <strong>{{ edit.actor.get_username }}</strong> ·
+        <time class="muted" datetime="{{ edit.edited_at|date:'c' }}">{{ edit.edited_at|date:"d.m.Y H:i" }} UTC</time>
+        {% for change in edit.changes %}
+          <div><strong>{{ change.field }}</strong> · {{ change.before|default:"—" }} → {{ change.after|default:"—" }}</div>
+        {% endfor %}
+      </article>
+    {% endfor %}
+  </section>
+{% endif %}

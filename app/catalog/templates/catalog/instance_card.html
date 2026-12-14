@@ -13,6 +13,9 @@
       </div>
       {% if instance.description %}<p class="muted intro">{{ instance.description }}</p>{% endif %}
       <dl class="details">
+        {% for label, value in extra_details %}
+          <dt>{{ label }}</dt><dd>{{ value }}</dd>
+        {% endfor %}
         {% if instance.place_id %}
           <dt>Текущее место</dt>
           <dd>
@@ -54,45 +57,50 @@
           {% elif instance.position == 'under_inspection' %}
             <a class="button" href="{% url 'inspection_result' number=instance.number %}">Завершить проверку</a>
           {% endif %}
+          {% url 'edit_instance' number=instance.number as edit_url %}
+          {% include "catalog/edit_button.html" %}
           {% include "catalog/print_button.html" with kind="item" number=instance.number only %}
         </div>
       {% endif %}
     </section>
-  <section class="panel" aria-labelledby="movement-history">
-    <h2 id="movement-history">История</h2>
-    {% if history %}
-      <ul class="item-history">
-        {% for event in history %}
-          <li>
-            <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d.m.Y H:i" }} UTC</time>
-            <strong>{{ event.operation.get_action_display }} · {{ event.operation.actor.get_username }}</strong>
-            {% if event.operation.to_place %}
-              <a href="{% url place_route number=event.operation.to_place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">{{ event.operation.to_place.name }}</a>
-            {% elif event.from_place %}
-              <a href="{% url place_route number=event.from_place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">{{ event.from_place.name }}</a>
-            {% endif %}
-            {% if event.operation.reason or event.operation.action == 'finish_check' %}
-              <dl>
-                {% if event.operation.action == 'intake' %}
-                  <dt>Прежний держатель</dt>
-                  <dd>{{ event.previous_holder.get_username|default:"Без держателя" }}</dd>
-                {% elif event.operation.action == 'finish_check' %}
-                  <dt>Результат</dt>
-                  <dd>{{ event.operation.get_outcome_display }}</dd>
+    <div>
+      <section class="panel" aria-labelledby="movement-history">
+        <h2 id="movement-history">История</h2>
+        {% if history %}
+          <ul class="item-history">
+            {% for event in history %}
+              <li>
+                <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"d.m.Y H:i" }} UTC</time>
+                <strong>{{ event.operation.get_action_display }} · {{ event.operation.actor.get_username }}</strong>
+                {% if event.operation.to_place %}
+                  <a href="{% url place_route number=event.operation.to_place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">{{ event.operation.to_place.name }}</a>
+                {% elif event.from_place %}
+                  <a href="{% url place_route number=event.from_place.number %}?{% if catalog_query %}{{ catalog_query }}&amp;{% endif %}from_item={{ instance.number }}">{{ event.from_place.name }}</a>
                 {% endif %}
-                {% if event.operation.reason %}
-                  <dt>Причина</dt>
-                  <dd>{{ event.operation.reason }}</dd>
+                {% if event.operation.reason or event.operation.action == 'finish_check' %}
+                  <dl>
+                    {% if event.operation.action == 'intake' %}
+                      <dt>Прежний держатель</dt>
+                      <dd>{{ event.previous_holder.get_username|default:"Без держателя" }}</dd>
+                    {% elif event.operation.action == 'finish_check' %}
+                      <dt>Результат</dt>
+                      <dd>{{ event.operation.get_outcome_display }}</dd>
+                    {% endif %}
+                    {% if event.operation.reason %}
+                      <dt>Причина</dt>
+                      <dd>{{ event.operation.reason }}</dd>
+                    {% endif %}
+                  </dl>
                 {% endif %}
-              </dl>
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p>Пока нет событий.</p>
-    {% endif %}
-  </section>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>Пока нет событий.</p>
+        {% endif %}
+      </section>
+      {% include "catalog/edit_history.html" %}
+    </div>
   </div>
   {% if catalog_url %}<p class="catalog-return"><a href="{{ catalog_url }}">К результатам поиска</a></p>{% endif %}
 {% endblock %}

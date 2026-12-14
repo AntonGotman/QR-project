@@ -11,6 +11,8 @@ INSPECTION_DESK_NAME = "Стол администратора"
 class Place(models.Model):
     number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
+    description = models.CharField(max_length=240, blank=True)
+    description_version = models.PositiveIntegerField(default=0, editable=False)
     inspection_desk = models.BooleanField(null=True, unique=True, editable=False)
 
     class Meta:
@@ -52,6 +54,12 @@ class Instance(models.Model):
     number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
     description = models.CharField(max_length=240, blank=True)
+    description_version = models.PositiveIntegerField(default=0, editable=False)
+    model_name = models.CharField("Модель", max_length=160, blank=True)
+    manufacturer = models.CharField("Производитель", max_length=160, blank=True)
+    inventory_number = models.CharField("Инвентарный номер", max_length=160, blank=True)
+    serial_number = models.CharField("Серийный номер", max_length=160, blank=True)
+    EXTRA_FIELDS = ("model_name", "manufacturer", "inventory_number", "serial_number")
     icon = models.CharField(max_length=12, choices=Icon.choices, default=Icon.BOX)
     place = models.ForeignKey(Place, blank=True, null=True, on_delete=models.PROTECT)
     holder = models.ForeignKey(settings.AUTH_USER_MODEL, blank=True, null=True, on_delete=models.PROTECT)
@@ -94,3 +102,21 @@ class Instance(models.Model):
     @property
     def is_on_inspection_desk(self):
         return self.position in (self.Position.UNDER_INSPECTION, self.Position.CHECK_FAILED)
+
+
+class CardEdit(models.Model):
+    instance = models.ForeignKey(Instance, on_delete=models.PROTECT, null=True, related_name="edits")
+    place = models.ForeignKey(Place, on_delete=models.PROTECT, null=True, related_name="edits")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    edited_at = models.DateTimeField(auto_now_add=True)
+    changes = models.JSONField()
+
+    class Meta:
+        ordering = ["-edited_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(instance__isnull=False, place__isnull=True)
+                | models.Q(instance__isnull=True, place__isnull=False),
+                name="card_edit_one_record",
+            ),
+        ]

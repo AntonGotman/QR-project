@@ -4,6 +4,7 @@ import qrcode
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_safe
 from qrcode.image.svg import SvgPathImage
 
@@ -11,10 +12,10 @@ from accounts.access import administrator_required
 from movements.commands import MovementConflict
 from movements.placement import place_instance_for_first_time
 
-from .forms import InitialPlacementForm, InspectionDeskForm, InstanceForm, PlaceForm
+from .forms import DUPLICATE_NUMBER, InitialPlacementForm, InspectionDeskForm, InstanceForm, PlaceForm
 from .labels import ITEM, PLACE, label_value
 from .models import INSPECTION_DESK_NAME, Instance, Place
-from .views import render_catalog, render_instance_card, render_place_register
+from .views import render_catalog, render_instance_card, render_place_register, search_navigation
 
 LABEL_MODELS = {ITEM: Instance, PLACE: Place}
 
@@ -56,6 +57,7 @@ def register_inspection_desk(request):
 
 
 def create_record(request, form_class, title, detail_route, *, draft=None):
+    navigation = search_navigation(request, True)
     form = form_class(request.POST if request.method == "POST" else None, instance=draft)
     if request.method == "POST" and form.is_valid():
         record = form.save(commit=False)
@@ -67,10 +69,73 @@ def create_record(request, form_class, title, detail_route, *, draft=None):
         except IntegrityError:
             if not form_class.Meta.model.objects.filter(number=record.number).exists():
                 raise
-            form.add_error("number", "Этот номер уже используется.")
+            form.add_error("number", DUPLICATE_NUMBER)
         else:
-            return redirect(detail_route, number=record.number)
-    return render(request, "catalog/edit.html", {"title": title, "form": form, "submit": "Создать"})
+            return redirect(reverse(detail_route, args=[record.number], query=request.GET))
+    return render(request, "catalog/edit.html", {
+        "title": title, "form": form, "submit": "Создать", "cancel_url": navigation.get("catalog_url"), **navigation,
+    })
+
+
+@administrator_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def edit_instance(request, number):
+    return edit_record(request, number, InstanceForm, "Редактирование предмета", "catalog_instance")
+
+
+@administrator_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def edit_place(request, number):
+    return edit_record(request, number, PlaceForm, "Редактирование места", "catalog_place")
+
+
+@transaction.atomic
+def edit_record(request, number, form_class, title, detail_route):
+    records = form_class.Meta.model.objects.all()
+    if form_class is PlaceForm:
+        records = records.filter(inspection_desk__isnull=True)
+    if request.method == "POST":
+        records = records.select_for_update()
+    record = get_object_or_404(records, number=number)
+    navigation = search_navigation(request, True)
+    card_url = reverse(detail_route, args=[number], query=request.GET)
+    form = form_class(request.POST if request.method == "POST" else None, instance=record)
+    status = 200
+    if form.is_valid():
+        if form.cleaned_data["version"] != record.description_version:
+            form.add_error(None, "Карточку уже изменили. Скопируйте свои правки и откройте её заново.")
+            status = 409
+        else:
+            save_description(form, request.user)
+            return redirect(card_url)
+    return render(request, "catalog/edit.html", {
+        "title": title, "form": form, "submit": "Сохранить",
+        "number": number, "cancel_url": card_url, **navigation,
+    }, status=status)
+
+
+def save_description(form, actor):
+    record = form.instance
+    changes = []
+    fields = []
+    for name in form.Meta.fields:
+        if name == "number":
+            continue
+        before = form.initial[name]
+        after = form.cleaned_data[name]
+        if before == after:
+            continue
+        field = form.fields[name]
+        choices = dict(getattr(field, "choices", ()))
+        fields.append(name)
+        changes.append({
+            "field": field.label, "before": choices.get(before, before), "after": choices.get(after, after),
+        })
+    if not fields:
+        return
+    record.description_version += 1
+    record.save(update_fields=[*fields, "description_version"])
+    record.edits.create(actor=actor, changes=changes)
 
 
 @administrator_required
