@@ -47,24 +47,16 @@ if (navigationDrawer) {
   });
 }
 
-const systemTheme = matchMedia("(prefers-color-scheme: dark)");
-function applyTheme(theme) {
-  const effective = theme === "system" ? (systemTheme.matches ? "dark" : "light") : theme;
-  document.documentElement.dataset.theme = effective;
-  document.querySelector('meta[name="theme-color"]').content = effective === "dark" ? "#171625" : "#f5f4fa";
-}
-function selectedTheme() {
-  const theme = localStorage.getItem("qrtrail-theme");
-  return ["dark", "light"].includes(theme) ? theme : "system";
-}
-applyTheme(selectedTheme());
-systemTheme.addEventListener("change", () => applyTheme(selectedTheme()));
 const themePicker = document.querySelector("#interface-theme");
 if (themePicker) {
   themePicker.value = selectedTheme();
   themePicker.disabled = false;
   themePicker.addEventListener("change", () => {
-    localStorage.setItem("qrtrail-theme", themePicker.value);
+    try {
+      localStorage.setItem("qrtrail-theme", themePicker.value);
+    } catch {
+      // Private browsing can restrict persistence. Keep the choice on this page.
+    }
     applyTheme(themePicker.value);
   });
 }

@@ -6,6 +6,11 @@
   --muted: #6b687d;
   --line: #e1dfeb;
   --field-line: #aaa7bb;
+  --field-hover: #f0eefb;
+  --field-hover-line: #aaa1df;
+  --field-focus: #8175db;
+  --field-ring: rgb(99 83 210 / 10%);
+  --control-duration: 160ms;
   --accent: #5548c8;
   --accent-hover: #4537ad;
   --accent-text: #4537ad;
@@ -28,6 +33,10 @@
   --muted: #b9b4ce;
   --line: #3d3955;
   --field-line: #696283;
+  --field-hover: #2c2944;
+  --field-hover-line: #8880ab;
+  --field-focus: #afa0ff;
+  --field-ring: rgb(175 160 255 / 18%);
   --accent: #6859d7;
   --accent-hover: #594ac8;
   --accent-text: #d3cbff;
@@ -47,7 +56,8 @@ button, .button {
   font-size: .9375rem; font-weight: 660;
   background: var(--accent); color: white; text-decoration: none;
 }
-button:hover, .button:hover { background: var(--accent-hover); }
+/* A component background takes priority over the default button hover. */
+button:where(:enabled:hover), .button:hover { background: var(--accent-hover); }
 .secondary, .button.secondary { background: var(--soft); color: var(--accent-text); border-color: var(--line); }
 .secondary:hover, .button.secondary:hover { background: #e6e1fb; border-color: #b6afe9; }
 [data-theme=dark] .secondary:hover { background: #403960; border-color: var(--field-line); }
@@ -55,7 +65,7 @@ button:hover, .button:hover { background: var(--accent-hover); }
   background: transparent; border: 0; color: var(--accent-text);
   padding: 10px 8px; font-size: .9375rem; font-weight: 680; text-decoration: underline; text-underline-offset: 3px;
 }
-:focus-visible, :is(.login-form input:not([type=hidden]), .catalog-searchbox input):focus {
+:focus-visible {
   outline: 3px solid var(--focus); outline-offset: 3px;
 }
 h1 { margin: 0 0 12px; font-size: clamp(1.625rem, 3vw, 2rem); letter-spacing: -.025em; line-height: 1.25; }
@@ -106,12 +116,13 @@ p { margin: 0 0 1rem; }
   color: var(--ink); text-decoration: none; border-radius: 8px; font-size: .9375rem; font-weight: 600;
 }
 .nav-list a svg { color: var(--muted); }
-.nav-list a:hover, .nav-list a[aria-current], .side-account:hover, .side-account[aria-current] {
+.nav-list a:hover, .nav-list a[aria-current], .side-account[aria-current] {
   color: var(--accent-text); background: var(--soft);
 }
 .nav-list a:hover svg, .nav-list a[aria-current] svg { color: var(--accent-text); }
 .side-account-footer { flex: none; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
 .side-account { min-height: 56px; padding: 10px 8px; overflow-wrap: anywhere; }
+.side-account:hover:not([aria-current]) { background: var(--field-hover); }
 .side-account strong { display: block; font-size: .875rem; }
 .side-account small { display: block; color: var(--muted); font-size: .8125rem; font-weight: normal; }
 .breadcrumbs, main {
@@ -170,16 +181,29 @@ html:has(.drawer[open]) { overflow: hidden; }
 .workspace .narrow-panel, .workspace .stack { max-width: 590px; }
 .stack { max-width: none; }
 .stack label, .catalog-field label { display: block; font-weight: 700; font-size: .875rem; margin-bottom: 7px; }
-.stack input:not([type=hidden],[type=checkbox],[type=radio]), .stack select, .stack textarea, .catalog-field input,
-.catalog-field select, .catalog-choice {
+/* Text controls share states across forms, filters and the search inside a choice. */
+:is(.stack, .catalog-field, .catalog-choice-panel) :is(input:where(:not([type=hidden], [type=checkbox], [type=radio])), select, textarea, .catalog-choice) {
   width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px;
   border: 1px solid var(--field-line); border-radius: 10px; background: var(--canvas); color: var(--ink); font: inherit;
+
+  &:enabled:where(:hover) { background: var(--field-hover); border-color: var(--field-hover-line); }
+  &:focus, &[aria-expanded=true] {
+    border-color: var(--field-focus); background: var(--canvas);
+    box-shadow: 0 0 0 3px var(--field-ring);
+    outline: 2px solid transparent; outline-offset: 1px;
+  }
+  &:enabled:is([aria-invalid=true], :user-invalid) {
+    border-color: var(--danger); background: var(--danger-bg);
+  }
+  &:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
 }
-.stack:where(:not(.login-form)) input:focus, .stack select:focus, .stack textarea:focus, .catalog-choice[aria-expanded=true] {
-  border-color: var(--accent); background: var(--soft);
+
+:where(input, select, textarea, .catalog-choice, .catalog-choice-list button, .side-account, .profile-photo) {
+  transition: background-color var(--control-duration), border-color var(--control-duration),
+              box-shadow var(--control-duration), color var(--control-duration);
 }
-.stack input[aria-invalid=true], .stack select[aria-invalid=true], .stack textarea[aria-invalid=true] {
-  border-color: var(--danger); background: var(--danger-bg);
+@media (prefers-reduced-motion: reduce) {
+  :root { --control-duration: 0s; }
 }
 .helptext { display: block; margin: .35rem 0 .75rem; color: var(--muted); font-size: .88rem; }
 .errorlist { color: var(--danger); background: var(--danger-bg); padding: .5rem .85rem .5rem 1.9rem; border-radius: 8px; }
@@ -199,7 +223,7 @@ dialog { border-color: var(--line); background: var(--paper); color: var(--ink);
   width: 44px; color: var(--muted); background: transparent;
 }
 .search-submit:focus-visible { outline-offset: -4px; }
-.catalog-searchbox input { padding: 11px 15px 11px 44px; text-overflow: ellipsis; }
+.catalog-field .catalog-searchbox input { padding: 11px 15px 11px 44px; text-overflow: ellipsis; }
 .catalog-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; margin-top: 16px; }
 .catalog-field { min-width: 0; position: relative; }
 .catalog-filter-toggle { display: none; }
@@ -242,8 +266,8 @@ dialog { border-color: var(--line); background: var(--paper); color: var(--ink);
 .catalog-filter-toggle { max-width: 100%; overflow-wrap: anywhere; }
 .catalog-list .subcategory { margin-left: 20px; }
 .category-path { display: block; margin-top: 5px; color: var(--muted); }
-.catalog-choice-list button:hover, .catalog-choice-list button[aria-pressed=true] { background: var(--soft); color: var(--accent-text); }
-.catalog-choice-list button[aria-pressed=true] { font-weight: 650; }
+.catalog-choice-list button:hover { background: var(--field-hover); color: var(--accent-text); }
+.catalog-choice-list button[aria-pressed=true] { background: var(--soft); color: var(--accent-text); font-weight: 650; }
 .catalog-choice-list button[aria-pressed=true]::after { content: "✓"; }
 .catalog-choice-list button:focus-visible { outline-offset: -2px; }
 .catalog-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -523,6 +547,7 @@ button.copy-row:hover { background: transparent; color: var(--accent-text); }
 }
 
 .profile-photo { position: relative; border: 0; padding: 0; }
+.profile-photo:hover { box-shadow: 0 0 0 4px var(--field-ring); }
 .photo-fallback { display: grid; place-items: center; }
 .photo-fallback svg { width: 29px; height: 29px; }
 .avatar-edit { position: absolute; inset: auto -3px -3px auto; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--paper); background: #5548c8; color: white; }

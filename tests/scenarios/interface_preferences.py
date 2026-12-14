@@ -11,7 +11,7 @@ def check_preferences(page, url, labels):
     page.goto(f"{url}/profile/settings/")
     theme = page.get_by_role("button", name="Тема оформления")
     theme.click()
-    expect(page.get_by_role("button", name="Системная", exact=True)).to_be_focused()
+    expect(page.get_by_role("button", name="Светлая", exact=True)).to_be_focused()
     page.keyboard.press("Escape")
     expect(theme).to_be_focused()
     theme.press("ArrowDown")
