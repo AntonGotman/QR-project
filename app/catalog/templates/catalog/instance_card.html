@@ -48,12 +48,14 @@
         </div>
       {% endif %}
       {% if administrator %}
-        {% if instance.position == 'awaiting_place' %}
-          <a class="button" href="{% url 'initial_placement' number=instance.number %}">Первичное размещение</a>
-        {% elif instance.position == 'under_inspection' %}
-          <a class="button" href="{% url 'inspection_result' number=instance.number %}">Завершить проверку</a>
-        {% endif %}
-        <p><a href="{% url 'print_label' kind='item' number=instance.number %}">Этикетка предмета</a></p>
+        <div class="action-row">
+          {% if instance.position == 'awaiting_place' %}
+            <a class="button" href="{% url 'initial_placement' number=instance.number %}">Первичное размещение</a>
+          {% elif instance.position == 'under_inspection' %}
+            <a class="button" href="{% url 'inspection_result' number=instance.number %}">Завершить проверку</a>
+          {% endif %}
+          {% include "catalog/print_button.html" with kind="item" number=instance.number only %}
+        </div>
       {% endif %}
     </section>
   <section class="panel" aria-labelledby="movement-history">

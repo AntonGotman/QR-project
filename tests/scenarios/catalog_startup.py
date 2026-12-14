@@ -69,12 +69,14 @@ def create_catalog_record(page, action, name, number):
 
 
 def download_label(page, label_name, destination, *, print_preview=False):
-    page.get_by_role("link", name=label_name).click()
-    image = page.get_by_role("img", name="QR-код", exact=False)
+    page.get_by_role("link", name="Распечатать метку").click()
+    image = page.get_by_role("img", name=label_name)
     expect(image).to_be_visible()
-    image.evaluate("(image) => image.decode()")
+    with page.expect_download() as label:
+        page.get_by_role("link", name="Скачать этикетку").click()
+    label.value.save_as(destination.with_suffix(".svg"))
     with page.expect_download() as saved:
-        page.get_by_role("link", name="Скачать PNG").click()
+        page.get_by_role("link", name="Скачать QR в PNG").click()
     saved.value.save_as(destination)
 
     if print_preview:
@@ -84,7 +86,11 @@ def download_label(page, label_name, destination, *, print_preview=False):
         page.emulate_media(media="print")
         expect(image).to_be_visible()
         expect(page.get_by_role("button", name="Печать", exact=True)).to_be_hidden()
-        assert page.pdf().startswith(b"%PDF-")
+        size = image.bounding_box()
+        for dimension, mm in (("width", 59), ("height", 50)):
+            assert abs(size[dimension] * 25.4 / 96 - mm) < 0.01
+        for paper in ({"format": "A4"}, {"width": "59mm", "height": "50mm"}):
+            assert page.pdf(**paper).startswith(b"%PDF-")
         page.emulate_media(media="screen")
 
 
@@ -213,7 +219,8 @@ def check_t07(browser, args, admin_password, employee_password, labels):
     expect(administrator.get_by_role("link", name=f"Дрель · {SECOND}")).to_have_count(0)
     administrator.get_by_role("link", name=f"Дрель · {FIRST}").click()
     download_label(administrator, "Этикетка предмета", labels / "reprint.png")
-    assert (labels / "reprint.png").read_bytes() == (labels / "drill-1.png").read_bytes()
+    for extension in ("png", "svg"):
+        assert (labels / f"reprint.{extension}").read_bytes() == (labels / f"drill-1.{extension}").read_bytes()
     assert checked_catalog_rows(compose) == placed_rows
     print("T07: four records created through forms, unplaced issue requires scan and confirmation, print and restart kept all rows and QR.")
     check_t03(employee, args.url, labels)

@@ -1,22 +1,32 @@
-.qr-label {
-  margin: 0 0 1rem;
-  padding: .5rem;
-  width: fit-content;
-  text-align: center;
-  color: #000;
-  background: #fff;
+.label-preview > svg {
+  display: block;
+  margin: auto;
+  color-scheme: light;
 }
 
-.qr-label img {
-  display: block;
-  width: min(12rem, 75vw);
-  height: auto;
-  margin: auto;
+@media screen {
+  .label-preview > svg { max-width: 100%; height: auto; }
 }
+
+@media screen and (max-width: 600px) {
+  .label-preview + .no-print .action-row > * { width: 100%; }
+}
+
+@page { margin: 0; }
 
 @media print {
-  :root { background: #fff; }
-  .site-header, .print-controls { display: none; }
-  main { width: auto; margin: 0; }
-  .qr-label { break-inside: avoid; }
+  :root, body { background: white; min-height: 0; }
+  main > :not(.label-preview) { display: none; }
+  .label-preview > svg { overflow: visible; }
+  .panel.label-preview {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    print-color-adjust: exact;
+  }
 }

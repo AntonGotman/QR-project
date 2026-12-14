@@ -6,7 +6,7 @@
     {% if catalog_url %}<a class="button secondary" href="{{ catalog_url }}">К результатам поиска</a>{% endif %}
     {% if not catalog_url and not administrator %}<a class="button secondary" href="{% url 'employee_catalog' %}">К результатам поиска</a>{% endif %}
     {% if administrator %}
-      <a class="button secondary" href="{% url 'print_label' kind='place' number=place.number %}">Этикетка места</a>
+      {% include "catalog/print_button.html" with kind="place" number=place.number only %}
       {% if not catalog_url %}<a class="button secondary" href="{% url 'catalog' %}">Каталог</a>{% endif %}
     {% endif %}
   </div>

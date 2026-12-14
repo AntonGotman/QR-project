@@ -1,6 +1,7 @@
 from io import StringIO
 from unittest.mock import patch
 from uuid import uuid4
+from xml.etree import ElementTree
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -67,7 +68,7 @@ class CatalogTests(TestCase):
         for route, args in (
             ("catalog", []), ("create_place", []), ("create_instance", []),
             ("initial_placement", [drill.number]), ("print_label", [ITEM, drill.number]),
-            ("label_png", [ITEM, drill.number]),
+            ("label_png", [ITEM, drill.number]), ("label_svg", [ITEM, drill.number]),
         ):
             url = reverse(route, args=args)
             self.assertEqual(self.client.get(url).status_code, 403)
@@ -135,9 +136,53 @@ class CatalogTests(TestCase):
         for kind in (ITEM, PLACE):
             page = reverse("print_label", args=[kind, FIRST])
             png = reverse("label_png", args=[kind, FIRST])
-            self.assertContains(self.admin.get(page), FIRST)
+            preview = self.admin.get(page)
+            self.assertContains(preview, FIRST)
+            svg = reverse("label_svg", args=[kind, FIRST])
+            label = self.admin.get(svg)
+            self.assertEqual(label.headers["Content-Type"], "image/svg+xml")
+            self.assertContains(preview, label.content.strip())
+            self.assertEqual(self.admin.get(svg).content, label.content)
+            for url in (page, svg, png):
+                self.assertEqual(self.client.get(url).status_code, 403)
+                self.assertEqual(self.admin.post(url).status_code, 405)
             initial = self.admin.get(png)
             self.assertEqual(initial.headers["Content-Type"], "image/png")
             self.assertEqual(self.admin.get(png).content, initial.content)
             self.assertEqual(read_qr(SimpleUploadedFile("label.png", initial.content)), label_value(kind, FIRST))
         self.assertEqual(ledger(), before)
+
+    def test_svg_preserves_zeroes_and_type_for_matching_item_and_place_numbers(self):
+        for number in ("00001234", "10000000", "12345678"):
+            self.create_drill(number)
+            Place.objects.create(number=number, name="Стеллаж")
+            paths = []
+            for kind, badge in ((ITEM, "ПРЕДМЕТ"), (PLACE, "МЕСТО")):
+                response = self.admin.get(reverse("label_svg", args=[kind, number]))
+                svg = ElementTree.fromstring(response.content)
+                self.assertEqual((svg.get("width"), svg.get("height")), ("59mm", "50mm"))
+                self.assertEqual(
+                    [node.text for node in svg.findall(".//{*}text")],
+                    [badge, f"ID {number[:4]}", number[4:]],
+                )
+                paths.append(svg.find(".//{*}path").get("d"))
+            self.assertNotEqual(*paths)
+
+    def test_reprinting_lost_item_preserves_label_holder_and_loss_event(self):
+        drill = self.create_drill()
+        label = reverse("label_svg", args=[ITEM, drill.number])
+        original = self.admin.get(label).content
+        self.client.post(reverse("scanner"), {"code": label_value(ITEM, drill.number)})
+        self.client.post(reverse("take_instance", args=[drill.number]), {"key": self.client.session[TAKE_SCAN]["key"]})
+        drill.refresh_from_db()
+        self.client.post(reverse("confirm_loss", args=[drill.number]), {
+            "key": uuid4(), "position_version": drill.position_version,
+        })
+        history = list(MovementEvent.objects.order_by("pk").values())
+        self.assertEqual(len(history), 2)
+
+        self.assertEqual(self.admin.get(label).content, original)
+        drill.refresh_from_db()
+        self.assertTrue(drill.is_lost)
+        self.assertEqual(drill.holder, self.employee)
+        self.assertEqual(list(MovementEvent.objects.order_by("pk").values()), history)

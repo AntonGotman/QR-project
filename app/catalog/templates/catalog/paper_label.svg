@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="59mm" height="50mm" viewBox="0 0 59 50"
+     role="img" aria-label="Этикетка {% if kind == 'item' %}предмета{% else %}места{% endif %} {{ number }}"
+     font-family="Arial, sans-serif" font-weight="bold" fill="black">
+  <rect x=".225" y=".225" width="58.55" height="49.55" rx="3.575"
+        fill="white" stroke="black" stroke-width=".45"/>
+  <svg x="2.45" y="2.35" width="23" height="7" viewBox="0 0 80 24">
+    <rect x=".5" y=".5" width="79" height="23" rx="11.5" stroke="black"
+          fill="{% if kind == 'item' %}black{% else %}white{% endif %}"/>
+    <text x="40" y="17" text-anchor="middle" font-size="14"
+          fill="{% if kind == 'item' %}white{% else %}black{% endif %}">{% if kind == 'item' %}ПРЕДМЕТ{% else %}МЕСТО{% endif %}</text>
+  </svg>
+  <text x="56.55" y="7.5" font-size="4.8" text-anchor="end">ID {{ number|slice:":4" }}</text>
+  <svg x="2.45" y="9.5" width="38" height="38" viewBox="0 0 {{ qr_size }} {{ qr_size }}">
+    <path d="{{ qr_path }}"/>
+  </svg>
+  <text transform="translate(53.3 28.5) rotate(-90)" text-anchor="middle" font-size="14">{{ number|slice:"4:" }}</text>
+</svg>

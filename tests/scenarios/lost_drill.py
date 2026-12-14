@@ -86,7 +86,8 @@ def reprint_and_scan(administrator, holder, args, labels, compose):
     check_held_drill(administrator)
     download_label(administrator, "Этикетка предмета", labels / "lost-reprint.png", print_preview=True)
 
-    assert (labels / "drill-1.png").read_bytes() == (labels / "lost-reprint.png").read_bytes()
+    for extension in ("png", "svg"):
+        assert (labels / f"drill-1.{extension}").read_bytes() == (labels / f"lost-reprint.{extension}").read_bytes()
     assert checked_catalog_rows(compose) == marked
     for filename in ("drill-1.png", "lost-reprint.png"):
         holder.goto(f"{args.url}/scanner/")

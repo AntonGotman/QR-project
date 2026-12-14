@@ -1,4 +1,4 @@
-from django.urls import path, re_path
+from django.urls import include, path, re_path
 
 from . import administration, views
 from .labels import ITEM, PLACE, PUBLIC_NUMBER
@@ -18,11 +18,11 @@ urlpatterns = [
         administration.initial_placement, name="initial_placement",
     ),
     re_path(
-        rf"^catalog/labels/(?P<kind>{ITEM}|{PLACE})/(?P<number>{PUBLIC_NUMBER})/$",
-        administration.print_label, name="print_label",
-    ),
-    re_path(
-        rf"^catalog/labels/(?P<kind>{ITEM}|{PLACE})/(?P<number>{PUBLIC_NUMBER})/qr\.png$",
-        administration.label_png, name="label_png",
+        rf"^catalog/labels/(?P<kind>{ITEM}|{PLACE})/(?P<number>{PUBLIC_NUMBER})/",
+        include([
+            path("", administration.print_label, name="print_label"),
+            path("qr.png", administration.label_png, name="label_png"),
+            path("label.svg", administration.label_svg, name="label_svg"),
+        ]),
     ),
 ]
