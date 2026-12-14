@@ -7,8 +7,8 @@
     <div><h1>Каталог</h1><p>Предметы, их состояние и местоположение</p></div>
     {% if administrator %}
     <div class="catalog-actions">
-      <a class="button" href="{% url 'create_instance' %}">{% include 'interface/icon.html' with icon='plus' %} Добавить предмет</a>
-      <a class="button secondary" href="{% url 'create_place' %}">Новое место</a>
+      <a class="button" href="{% url 'create_instance' %}?{{ catalog_query }}">{% include 'interface/icon.html' with icon='plus' %} Добавить предмет</a>
+      <a class="button secondary" href="{% url 'create_place' %}?{{ catalog_query }}">Новое место</a>
       {% if not desk_registered %}<a class="button secondary" href="{% url 'register_inspection_desk' %}">Зарегистрировать стол администратора</a>{% endif %}
       <a class="button secondary" href="{% url 'intake_scan' %}">Приём на стол</a>
     </div>

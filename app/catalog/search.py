@@ -20,8 +20,11 @@ def filter_catalog(query, availability, place, sort, number=""):
     places = Place.objects.order_by(*ordering)
     for term in filter(None, TERM_SEPARATOR.split(query)):
         matches = Q(name__icontains=term) | Q(number__contains=term)
-        instances = instances.filter(matches | Q(description__icontains=term))
+        matches |= Q(description__icontains=term)
         places = places.filter(matches)
+        for field in Instance.EXTRA_FIELDS:
+            matches |= Q(**{f"{field}__icontains": term})
+        instances = instances.filter(matches)
     if place is not None:
         instances = instances.filter(place=place)
         places = places.filter(pk=place.pk)

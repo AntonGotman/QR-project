@@ -67,6 +67,11 @@ def render_instance_card(request, number, *, error=None, status=200, administrat
     return render(
         request, "catalog/instance_card.html",
         {
+            "extra_details": [
+                (instance._meta.get_field(field).verbose_name, getattr(instance, field))
+                for field in Instance.EXTRA_FIELDS if getattr(instance, field)
+            ],
+            "edits": instance.edits.select_related("actor") if administrator else None,
             "instance": instance, "history": history, "error": error, "may_take": may_take,
             "take_key": take_key_for(request.session, instance) if may_take and not navigation else None,
             "administrator": administrator,
@@ -91,6 +96,7 @@ def render_place_register(request, number, *, administrator=False):
     ).order_by("number")
     from_item = request.GET.get("from_item", "")
     return render(request, "catalog/place_register.html", {
+        "edits": place.edits.select_related("actor") if administrator else None,
         "place": place, "instances": instances, "administrator": administrator,
         "from_item": from_item if re.fullmatch(PUBLIC_NUMBER, from_item) else None,
         "instance_route": "catalog_instance" if administrator else "instance_card",

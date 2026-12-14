@@ -509,3 +509,12 @@ button.copy-row:hover { background: transparent; color: var(--accent-text); }
 .photo-body { padding: 16px; }
 .profile-photo-preview { min-height: 168px; display: grid; place-items: center; padding: 12px; background: var(--canvas); border-radius: 10px; color: var(--muted); }
 .profile-photo-preview img { width: min(100%, 210px); aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+
+.card-extras { border-block: 1px solid var(--line); }
+.card-extras summary { padding: 13px 0; cursor: pointer; font-weight: 650; color: var(--link); }
+.card-extras summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.item-detail .details dd, .card-edits { overflow-wrap: anywhere; }
+.card-edits { margin-top: 16px; }
+.card-edits article { padding-top: 12px; border-top: 1px solid var(--line); }
+.card-edits article + article { margin-top: 12px; }
+.card-edits article div { margin-top: 6px; }

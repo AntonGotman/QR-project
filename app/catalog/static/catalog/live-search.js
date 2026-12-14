@@ -20,6 +20,8 @@ async function refreshResults() {
     const next = documentCopy.querySelector("#catalog-results");
     if (controller.signal.aborted || !next) return;
     results.replaceChildren(...next.childNodes);
+    const actions = document.querySelector(".catalog-actions");
+    if (actions) actions.replaceChildren(...documentCopy.querySelector(".catalog-actions").childNodes);
     history.replaceState(null, "", url);
   } catch (error) {
     if (error.name !== "AbortError") form.requestSubmit();

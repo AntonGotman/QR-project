@@ -1,0 +1,3 @@
+<a class="button secondary" href="{{ edit_url }}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">
+  {% include "interface/icon.html" with icon="edit" %} Редактировать
+</a>

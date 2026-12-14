@@ -4,7 +4,10 @@ from .access import VIEW_INSTANCE, profile_for
 from .models import AccessProfile
 
 
-ITEM_PAGES = {"instance_card", "place_register", "take_instance", "catalog_instance", "catalog_place", "create_instance", "create_place", "initial_placement", "print_label"}
+ITEM_PAGES = {
+    "instance_card", "place_register", "take_instance", "catalog_instance", "catalog_place",
+    "create_instance", "create_place", "initial_placement", "print_label", "edit_instance", "edit_place",
+}
 RETURN_PAGES = {"return_scan", "confirm_return", "start_return"}
 PROFILE_PAGES = {"profile", "edit_profile", "preferences", "request_email_change", "edit_password", "user_guide"}
 USER_PAGES = {"users", "user_profile", "edit_user", "admin_email_change", "approval_queue"}
@@ -59,6 +62,7 @@ def breadcrumbs(current, catalog_route, kwargs):
         return [workspace, ("Каталог", "")]
     if current in ITEM_PAGES:
         label = {
+            "edit_instance": "Редактирование предмета", "edit_place": "Редактирование места",
             "print_label": "Печать этикетки",
             "place_register": "Ведомость места", "catalog_place": "Ведомость места",
             "create_place": "Новое место", "create_instance": "Добавить предмет", "initial_placement": "Первичное размещение",
