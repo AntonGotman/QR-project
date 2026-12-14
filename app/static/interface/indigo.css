@@ -200,7 +200,7 @@ dialog { border-color: var(--line); background: var(--paper); color: var(--ink);
 }
 .search-submit:focus-visible { outline-offset: -4px; }
 .catalog-searchbox input { padding: 11px 15px 11px 44px; text-overflow: ellipsis; }
-.catalog-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-top: 16px; }
+.catalog-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; margin-top: 16px; }
 .catalog-field { min-width: 0; position: relative; }
 .catalog-filter-toggle { display: none; }
 .catalog-reset { white-space: nowrap; }
@@ -214,12 +214,20 @@ dialog { border-color: var(--line); background: var(--paper); color: var(--ink);
   overflow: hidden; box-shadow: 0 6px 20px rgb(36 33 57 / 15%);
 }
 .catalog-choice-panel[open] { display: flex; flex-direction: column; }
-.catalog-choice-panel input { margin: 4px 4px 6px; width: calc(100% - 8px); }
+.stack .catalog-choice-panel input[type=search], .catalog-choice-panel input { margin: 4px 4px 6px; width: calc(100% - 8px); }
 .catalog-choice-list { display: grid; gap: 2px; padding: 2px; overflow-y: auto; overscroll-behavior: contain; }
 .catalog-choice-list button {
   justify-content: space-between; width: 100%; min-height: 44px; padding: 9px 10px; border: 0;
   border-radius: 6px; text-align: left; background: transparent; color: var(--ink); font-size: .9375rem; font-weight: 500;
 }
+.catalog-choice-list button.subcategory { padding-left: 28px; font-weight: 400; }
+.catalog-choice-list button, .category-path { overflow-wrap: anywhere; }
+.category-directory { overflow-wrap: anywhere; }
+.category-directory .stack { margin-bottom: 16px; }
+.category-directory .catalog-list { margin-top: 12px; }
+.catalog-filter-toggle { max-width: 100%; overflow-wrap: anywhere; }
+.catalog-list .subcategory { margin-left: 20px; }
+.category-path { display: block; margin-top: 5px; color: var(--muted); }
 .catalog-choice-list button:hover, .catalog-choice-list button[aria-pressed=true] { background: var(--soft); color: var(--accent-text); }
 .catalog-choice-list button[aria-pressed=true] { font-weight: 650; }
 .catalog-choice-list button[aria-pressed=true]::after { content: "✓"; }

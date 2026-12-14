@@ -20,6 +20,7 @@ function enhanceChoice(select) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = option.text;
+    if (option.dataset.child) button.classList.add("subcategory");
     button.setAttribute("aria-label", option.text);
     button.addEventListener("click", () => {
       select.value = option.value;
@@ -32,12 +33,13 @@ function enhanceChoice(select) {
   });
 
   const search = document.createElement("input");
-  if (select.name === "place") {
+  const category = select.name === "category";
+  if (select.name === "place" || category) {
     search.type = "search";
-    search.placeholder = "Найти место";
-    search.setAttribute("aria-label", "Найти место в списке");
+    search.placeholder = category ? "Найти категорию" : "Найти место";
+    search.setAttribute("aria-label", search.placeholder + " в списке");
     const empty = document.createElement("p");
-    empty.textContent = "Мест не найдено";
+    empty.textContent = category ? "Категорий не найдено" : "Мест не найдено";
     empty.setAttribute("role", "status");
     empty.hidden = true;
     search.addEventListener("input", () => {
@@ -138,6 +140,6 @@ function enhanceChoice(select) {
   updateSelection();
 }
 
-for (const select of document.querySelectorAll(".catalog-filters select, #interface-theme")) {
+for (const select of document.querySelectorAll(".catalog-filters select, #interface-theme, #id_category, #id_parent")) {
   enhanceChoice(select);
 }

@@ -1,4 +1,7 @@
+from hashlib import sha256
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 
@@ -27,7 +30,51 @@ class Place(models.Model):
         return f"{self.name} · {self.number}"
 
 
+class Category(models.Model):
+    name = models.CharField("Название", max_length=120)
+    parent = models.ForeignKey(
+        "self", verbose_name="Общая категория", null=True, blank=True,
+        on_delete=models.PROTECT, related_name="children",
+    )
+    # A non-null scope also enforces uniqueness for roots on MySQL.
+    sibling_key = models.CharField(max_length=64, unique=True, editable=False)
+
+    @classmethod
+    def tree(cls):
+        return cls.objects.select_related("parent").order_by(
+            models.functions.Coalesce("parent__name", "name"), "parent_id", "name",
+        )
+
+    def clean(self):
+        self.name = " ".join(self.name.split())
+        if not self.name:
+            raise ValidationError({"name": "Введите название."})
+        if self.parent_id:
+            if self.parent_id == self.pk or self.parent.parent_id:
+                raise ValidationError({"parent": "Выберите общую категорию верхнего уровня."})
+            if self.pk and self.children.exists():
+                raise ValidationError({"parent": "Сначала перенесите подкатегории. Допустимы только два уровня."})
+        scope = f"{self.parent_id or 0}:{self.name.casefold()}"
+        self.sibling_key = sha256(scope.encode()).hexdigest()
+        if Category.objects.exclude(pk=self.pk).filter(sibling_key=self.sibling_key).exists():
+            raise ValidationError({"name": "На этом уровне уже есть категория с таким названием."})
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        if kwargs.get("update_fields"):
+            kwargs["update_fields"] = {*kwargs["update_fields"], "name", "parent", "sibling_key"}
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.parent.name} → {self.name}" if self.parent_id else self.name
+
+
 class Instance(models.Model):
+    category = models.ForeignKey(
+        Category, verbose_name="Категория", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="items", help_text="Можно выбрать общую группу или уточнить её",
+    )
+
     class Icon(models.TextChoices):
         BOX = "box", "Коробка"
         TOOL = "tool", "Дрель"

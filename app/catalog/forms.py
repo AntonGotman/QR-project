@@ -2,7 +2,7 @@ from django import forms
 
 from photos import MAX_BYTES
 
-from .models import Instance, Place
+from .models import Category, Instance, Place
 from .photos import prepare_photo
 
 
@@ -50,7 +50,7 @@ class CardForm(forms.ModelForm):
         if self.instance.pk:
             for name in self.Meta.fields:
                 if name != "number" and name not in self.data and not self.fields[name].required:
-                    cleaned[name] = self.initial[name]
+                    cleaned[name] = getattr(self.instance, name)
         return cleaned
 
 
@@ -67,7 +67,22 @@ class PlaceForm(CardForm):
         }
 
 
+class CategorySelect(forms.Select):
+    children = ()
+
+    def create_option(self, name, value, *args, **kwargs):
+        option = super().create_option(name, value, *args, **kwargs)
+        if (getattr(value, "instance", None) and value.instance.parent_id) or str(value) in self.children:
+            option["attrs"]["data-child"] = "true"
+        return option
+
+
 class InstanceForm(CardForm):
+    category = forms.ModelChoiceField(
+        label="Категория", queryset=Category.tree(), required=False, empty_label="Без категории",
+        widget=CategorySelect, help_text=Instance._meta.get_field("category").help_text,
+    )
+
     icon = forms.ChoiceField(
         label="Иконка предмета", choices=Instance.Icon.choices,
         initial=Instance.Icon.BOX, required=False, widget=forms.RadioSelect,
@@ -75,7 +90,7 @@ class InstanceForm(CardForm):
 
     class Meta(PlaceForm.Meta):
         model = Instance
-        fields = ("name", "number", "icon", "description", *Instance.EXTRA_FIELDS)
+        fields = ("name", "number", "category", "icon", "description", *Instance.EXTRA_FIELDS)
 
     extra_fields = Instance.EXTRA_FIELDS
 
@@ -107,6 +122,8 @@ class InitialPlacementForm(forms.Form):
 
 
 class CatalogSearchForm(forms.Form):
+    category = forms.ChoiceField(required=False, label="Категория предмета", widget=CategorySelect)
+
     view = forms.ChoiceField(required=False, choices=(("list", "Список"), ("grid", "Сетка")))
     sort = forms.ChoiceField(required=False, label="Сортировка", choices=(
         ("", "По умолчанию"), ("name", "Название: А–Я"), ("name-desc", "Название: Я–А"),
@@ -126,3 +143,12 @@ class CatalogSearchForm(forms.Form):
         required=False, to_field_name="number", label="Место", empty_label="Все места",
         queryset=Place.objects.order_by("name", "number"),
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        groups = Category.tree()
+        self.fields["category"].widget.children = {str(group.pk) for group in groups if group.parent_id}
+        self.fields["category"].choices = [
+            ("", "Все категории"), ("none", "Без категории"),
+            *((str(group.pk), str(group)) for group in groups),
+        ]

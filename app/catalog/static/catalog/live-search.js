@@ -1,5 +1,15 @@
 const form = document.querySelector("#catalog-search");
 const results = document.querySelector("#catalog-results");
+const filterLabel = document.querySelector("#catalog-filter-toggle span");
+
+function showCategory() {
+  const category = form.elements.category;
+  filterLabel.textContent = category.value ? "Фильтры · " + category.selectedOptions[0].text : "Фильтры";
+}
+
+showCategory();
+form.elements.category.addEventListener("change", showCategory);
+
 let pending;
 let delay;
 

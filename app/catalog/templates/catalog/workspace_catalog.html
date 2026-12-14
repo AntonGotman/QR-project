@@ -12,6 +12,7 @@
     <div class="catalog-actions">
       <a class="button" href="{% url 'create_instance' %}?{{ catalog_query }}">{% include 'interface/icon.html' with icon='plus' %} Добавить предмет</a>
       <a class="button secondary" href="{% url 'create_place' %}?{{ catalog_query }}">Новое место</a>
+      <a class="button secondary" href="{% url 'categories' %}?{{ catalog_query }}">Категории</a>
       {% if not desk_registered %}<a class="button secondary" href="{% url 'register_inspection_desk' %}">Зарегистрировать стол администратора</a>{% endif %}
       <a class="button secondary" href="{% url 'intake_scan' %}">Приём на стол</a>
     </div>
@@ -27,7 +28,7 @@
       {{ form.q.errors }}
     </div>
     <button type="button" class="secondary catalog-filter-toggle" id="catalog-filter-toggle" aria-expanded="false" aria-controls="catalog-filters" hidden>
-      {% include 'interface/icon.html' with icon='settings' %} Фильтры
+      {% include 'interface/icon.html' with icon='settings' %} <span>Фильтры</span>
     </button>
     <div class="catalog-filters" id="catalog-filters">
       <div class="catalog-field">
@@ -39,6 +40,10 @@
         <label for="{{ form.place.id_for_label }}">{{ form.place.label }}</label>
         {{ form.place }}
         {{ form.place.errors }}
+      </div>
+      <div class="catalog-field">
+        <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+        {{ form.category }}{{ form.category.errors }}
       </div>
       <div class="catalog-field">
         <label for="{{ form.sort.id_for_label }}">{{ form.sort.label }}</label>
