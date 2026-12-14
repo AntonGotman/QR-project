@@ -7,6 +7,8 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from identifiers.models import NumberUnavailable
+
 from .access import administrator_required, employee_required, profile_for
 from .approval import EmailNotVerified, approve_employee
 from .forms import RegistrationForm
@@ -31,6 +33,8 @@ def register(request):
     if request.method == "POST" and form.is_valid():
         try:
             profile = register_employee(form)
+        except NumberUnavailable as error:
+            form.add_error(None, str(error))
         except IntegrityError:
             form.add_error(None, "Логин или электронная почта уже используются.")
         else:

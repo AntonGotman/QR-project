@@ -113,9 +113,9 @@ class CategoryTests(TestCase):
         self.assertFalse(Category.objects.filter(pk=self.child.pk).exists())
 
     def test_assign_on_create_preserve_when_omitted_and_clear_with_history(self):
-        data = {"name": "Новая", "number": "00000004", "category": self.child.pk}
+        data = {"name": "Новая", "category": self.child.pk}
         self.assertEqual(self.client.post(reverse("create_instance"), data).status_code, 302)
-        item = Instance.objects.get(number=data["number"])
+        item = Instance.objects.get(name=data["name"])
         self.assertEqual(item.category, self.child)
         url = reverse("edit_instance", args=[item.number])
         self.client.post(url, {"name": "Новая", "version": 0})

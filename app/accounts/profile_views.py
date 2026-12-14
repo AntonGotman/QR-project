@@ -8,7 +8,7 @@ from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models.lookups import IsNull
+from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -17,6 +17,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from identifiers import PROFILE_DIGITS
 from photos import oriented_photo, webp
 
 from .access import administrator_required, approved_for, profile_for
@@ -92,9 +93,17 @@ def profile_page(request, profile_id=None):
 @never_cache
 def users(request):
     queryset = AccessProfile.objects.select_related("user").defer("avatar").annotate(
-        has_avatar=IsNull("avatar", False),
+        has_avatar=Q(avatar__isnull=False),
     ).order_by("user__username")
+    query = request.GET.get("q", "").strip()
+    if query:
+        digits = query.upper().removeprefix("US").strip().removeprefix("-").strip()
+        if digits.isascii() and digits.isdecimal() and len(digits) <= PROFILE_DIGITS:
+            queryset = queryset.filter(number__contains=digits)
+        else:
+            queryset = queryset.none()
     return render(request, "accounts/users.html", {
+        "query": query,
         "pending_users": queryset.filter(role=AccessProfile.Role.EMPLOYEE, approved_at__isnull=True),
         "active_users": queryset.filter(approved_at__isnull=False),
     })

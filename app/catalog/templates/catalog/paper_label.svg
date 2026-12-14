@@ -9,9 +9,9 @@
     <text x="40" y="17" text-anchor="middle" font-size="14"
           fill="{% if kind == 'item' %}white{% else %}black{% endif %}">{% if kind == 'item' %}ПРЕДМЕТ{% else %}МЕСТО{% endif %}</text>
   </svg>
-  <text x="56.55" y="7.5" font-size="4.8" text-anchor="end">ID {{ number|slice:":4" }}</text>
+  <text x="56.55" y="7.5" font-size="4.8" text-anchor="end">ID {{ number|slice:":-4" }}</text>
   <svg x="2.45" y="9.5" width="38" height="38" viewBox="0 0 {{ qr_size }} {{ qr_size }}">
     <path d="{{ qr_path }}"/>
   </svg>
-  <text transform="translate(53.3 28.5) rotate(-90)" text-anchor="middle" font-size="14">{{ number|slice:"4:" }}</text>
+  <text transform="translate(53.3 28.5) rotate(-90)" text-anchor="middle" font-size="14">{{ number|slice:"-4:" }}</text>
 </svg>

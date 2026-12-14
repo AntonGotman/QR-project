@@ -2,10 +2,18 @@
 {% block title %}Пользователи · QRTrail{% endblock %}
 {% block content %}
   <div class="page-head"><div><h1>Пользователи</h1><p>Заявки и доступ сотрудников</p></div></div>
+  <form class="catalog-search" method="get" role="search">
+    <div class="catalog-field">
+      <label for="user-number">Номер пользователя</label>
+      <input id="user-number" name="q" placeholder="US 01234567 или часть номера" value="{{ query }}">
+    </div>
+    <button type="submit">Найти</button>
+    {% if query %}<a href="{% url 'users' %}">Сбросить</a>{% endif %}
+  </form>
   <section class="content-stack" aria-label="Пользователи системы">
     {% if pending_users %}<h2>Заявки</h2>
     {% include 'accounts/user_rows.html' with records=pending_users empty="Заявок пока нет." %}{% endif %}
     <h2>Пользователи с доступом</h2>
-    {% include 'accounts/user_rows.html' with records=active_users empty="Пользователей пока нет." %}
+    {% include 'accounts/user_rows.html' with records=active_users empty="Пользователи не найдены." %}
   </section>
 {% endblock %}

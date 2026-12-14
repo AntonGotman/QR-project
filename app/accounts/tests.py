@@ -133,7 +133,10 @@ class AccessTests(TestCase):
 
     def test_first_admin_bootstrap_repeats_without_creating_or_replacing_an_account(self):
         first = self.create_admin()
-        self.assertEqual(self.create_admin().pk, first.pk)
+        self.assertRegex(first.access_profile.number, r"^[0-9]{8}$")
+        repeated = self.create_admin()
+        self.assertEqual(repeated.pk, first.pk)
+        self.assertEqual(repeated.access_profile.number, first.access_profile.number)
         with self.assertRaisesMessage(CommandError, "Первый администратор уже существует"):
             call_command("bootstrap_admin", username="other", email="other@example.test", stdout=StringIO())
         self.assertFalse(first.is_superuser)

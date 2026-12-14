@@ -5,18 +5,29 @@ from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 
-from .labels import NUMBER_LENGTH, PUBLIC_NUMBER
+from identifiers.models import NumberedRecord
+
+from .labels import LEGACY_NUMBER, NUMBER_LENGTH, PUBLIC_NUMBER
 
 validate_public_number = RegexValidator(rf"\A{PUBLIC_NUMBER}\Z")
 INSPECTION_DESK_NAME = "Стол администратора"
 
 
-class Place(models.Model):
+class CatalogRecord(NumberedRecord):
+    legacy_pattern = LEGACY_NUMBER
+    number = models.CharField(
+        max_length=NUMBER_LENGTH, unique=True, editable=False, validators=[validate_public_number],
+    )
+
+    class Meta:
+        abstract = True
+
+
+class Place(CatalogRecord):
     parent = models.ForeignKey(
         "self", verbose_name="Находится в", on_delete=models.PROTECT, related_name="children",
         null=True, blank=True,
     )
-    number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
     description = models.CharField(max_length=240, blank=True)
     description_version = models.PositiveIntegerField(default=0, editable=False)
@@ -77,7 +88,7 @@ class Category(models.Model):
         return f"{self.parent.name} → {self.name}" if self.parent_id else self.name
 
 
-class Instance(models.Model):
+class Instance(CatalogRecord):
     category = models.ForeignKey(
         Category, verbose_name="Категория", null=True, blank=True, on_delete=models.PROTECT,
         related_name="items", help_text="Можно выбрать общую группу или уточнить её",
@@ -106,7 +117,6 @@ class Instance(models.Model):
     UNPLACED_POSITIONS = (Position.AWAITING_PLACEMENT, Position.RELEASED)
     AVAILABLE_POSITIONS = (Position.AT_PLACE, *UNPLACED_POSITIONS)
 
-    number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
     description = models.CharField(max_length=240, blank=True)
     description_version = models.PositiveIntegerField(default=0, editable=False)

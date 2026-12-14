@@ -3,11 +3,14 @@ from dataclasses import dataclass
 
 from django.conf import settings
 
+from identifiers import CATALOG_DIGITS
+
 # The canonical origin uses lowercase DNS names, with no port or trailing slash.
 DNS_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 HTTPS_ORIGIN = re.compile(rf"https://{DNS_LABEL}(?:\.{DNS_LABEL})+")
-NUMBER_LENGTH = 8
-PUBLIC_NUMBER = rf"[0-9]{{{NUMBER_LENGTH}}}"
+NUMBER_LENGTH = CATALOG_DIGITS
+LEGACY_NUMBER = re.compile(r"[0-9]{8}")
+PUBLIC_NUMBER = rf"(?:{LEGACY_NUMBER.pattern}|[0-9]{{{NUMBER_LENGTH}}})"
 ITEM = "item"
 PLACE = "place"
 LABEL = re.compile(

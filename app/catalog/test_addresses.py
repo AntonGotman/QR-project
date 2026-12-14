@@ -91,13 +91,13 @@ class AddressTests(TestCase):
 
     def test_create_nested_and_reject_employee_desk_self_and_descendant(self):
         desk = Place.objects.create(name="Стол", number="00000007", inspection_desk=True)
-        data = {"name": "Коробка", "number": "00000008", "parent": self.drawer.pk}
+        data = {"name": "Коробка", "parent": self.drawer.pk}
         create = reverse("create_place")
         self.assertEqual(self.worker.post(create, data).status_code, 403)
         self.assertEqual(self.worker.post(edit_url(self.cabinet), data).status_code, 403)
         self.assertEqual(self.client.post(edit_url(desk), data).status_code, 404)
         self.assertEqual(self.client.post(create, data).status_code, 302)
-        box = Place.objects.get(number=data["number"])
+        box = Place.objects.get(name=data["name"])
         self.assertEqual(box.parent, self.drawer)
         for parent in [box, self.cabinet, self.drawer, desk]:
             response = self.client.post(edit_url(self.cabinet), {"version": 0, "name": "X", "parent": parent.pk})

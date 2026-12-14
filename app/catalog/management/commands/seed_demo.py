@@ -26,18 +26,23 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--labels-dir", type=Path, help="Write sample PNG labels to this directory.")
+        parser.add_argument("--legacy", action="store_true", help="Load the original T01 fixtures with matching IDs.")
 
-    def handle(self, *args, labels_dir, **options):
+    def handle(self, *args, labels_dir, legacy, **options):
         if not settings.DEMO_MODE:
             raise CommandError("Seed data requires QRTRAIL_DEMO=1.")
 
         with transaction.atomic():
             self.create_demo_employee()
-            first_place = self.create_drill_at_place("00000001", "Стеллаж А")
-            second_place = self.create_drill_at_place("00000002", "Стеллаж Б")
+            # Existing phone stands must keep their printed labels and issued items.
+            legacy = legacy or Instance.objects.filter(number="00000001", name=DRILL_NAME).exists()
+            first = self.create_drill_at_place(1, "Стеллаж А", legacy)
+            second = self.create_drill_at_place(2, "Стеллаж Б", legacy)
 
         if labels_dir:
-            self.write_labels(labels_dir, first_place.number, second_place.number)
+            self.write_labels(labels_dir, first, second)
+        for drill, place in (first, second):
+            self.stdout.write(f"{drill.name} {drill.number} · {place.name} {place.number}")
         self.stdout.write(self.style.SUCCESS("Demo data ready: demo-employee, two drills, two places."))
 
     def create_demo_employee(self):
@@ -69,28 +74,33 @@ class Command(BaseCommand):
             raise CommandError("The existing demo-employee profile differs from the demo profile.")
         grant_employee_permissions(employee)
 
-    def create_drill_at_place(self, number, place_name):
-        place, _ = Place.objects.get_or_create(number=number, defaults={"name": place_name})
-        drill, _ = Instance.objects.get_or_create(
-            number=number, defaults={"name": DRILL_NAME, "place": place}
-        )
+    def create_drill_at_place(self, index, place_name, legacy):
+        if legacy:
+            place_key = item_key = {"number": f"{index:08d}"}
+        else:
+            place_key = {"description": f"QRTrail demo M{index}"}
+            item_key = {"inventory_number": f"QRTrail demo D{index}"}
+        place, _ = Place.objects.get_or_create(**place_key, defaults={"name": place_name})
+        drill, _ = Instance.objects.get_or_create(**item_key, defaults={"name": DRILL_NAME, "place": place})
         if place.name != place_name or drill.name != DRILL_NAME:
-            raise CommandError(f"Existing demo data differs at number {number}.")
-        return place
+            raise CommandError(f"Existing demo data differs at pair {index}.")
+        return drill, place
 
-    def write_labels(self, directory, first_number, second_number):
+    def write_labels(self, directory, first, second):
+        first_drill, first_place = first
+        second_drill, second_place = second
         foreign_origin = "https://qrtrail-b.example"
         if settings.QR_ORIGIN == foreign_origin:
             foreign_origin = "https://qrtrail-a.example"
 
         labels = {
-            "drill-1": label_value(ITEM, first_number),
-            "drill-1-copy": label_value(ITEM, first_number),
-            "drill-2": label_value(ITEM, second_number),
-            "place-1": label_value(PLACE, first_number),
-            "place-2": label_value(PLACE, second_number),
-            "foreign-drill-1": label_value(ITEM, first_number, origin=foreign_origin),
-            "foreign-place-2": label_value(PLACE, second_number, origin=foreign_origin),
+            "drill-1": label_value(ITEM, first_drill.number),
+            "drill-1-copy": label_value(ITEM, first_drill.number),
+            "drill-2": label_value(ITEM, second_drill.number),
+            "place-1": label_value(PLACE, first_place.number),
+            "place-2": label_value(PLACE, second_place.number),
+            "foreign-drill-1": label_value(ITEM, first_drill.number, origin=foreign_origin),
+            "foreign-place-2": label_value(PLACE, second_place.number, origin=foreign_origin),
         }
         directory.mkdir(parents=True, exist_ok=True)
         for name, value in labels.items():

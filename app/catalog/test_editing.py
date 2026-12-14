@@ -49,11 +49,11 @@ class CardEditingTests(TestCase):
             "name": "Дрель", "icon": "tool", "description": "Сетевая", "model_name": "Удар-234",
             "manufacturer": "Зенит", "inventory_number": "АБ-00234", "serial_number": "00-X-234",
         }
-        number = "00000002"
         self.client.post(reverse("create_place"), {
-            "name": "Стеллаж", "number": number, "description": "У окна",
+            "name": "Стеллаж", "description": "У окна",
         })
-        response = self.client.post(reverse("create_instance"), {**details, "number": number})
+        response = self.client.post(reverse("create_instance"), details)
+        number = Instance.objects.get(model_name=details["model_name"]).number
         self.assertRedirects(response, reverse("catalog_instance", args=[number]))
         drill = Instance.objects.get(number=number)
         for field, value in details.items():
@@ -62,7 +62,7 @@ class CardEditingTests(TestCase):
             result = self.worker.get(reverse("employee_catalog"), {"q": query})
             self.assertEqual(list(result.context["instances"]), [drill])
         result = self.worker.get(reverse("employee_catalog"), {"q": "окна"})
-        self.assertEqual([place.number for place in result.context["places"]], [number])
+        self.assertEqual([place.number for place in result.context["places"]], [Place.objects.get(description="У окна").number])
         self.assertFalse(CardEdit.objects.exists())
 
     def test_omitted_optional_details_are_preserved_and_explicit_empty_values_are_logged(self):

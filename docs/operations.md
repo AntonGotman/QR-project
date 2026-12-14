@@ -23,6 +23,8 @@ docker compose -p "$project" --env-file "$release_env" -f ops/deploy/compose.rel
 
 ## Обновление в прежней папке
 
+Перед переходом на автоматическую нумерацию сохраните резервную копию по T12. На копии пройдите [проверку миграций](testing/public-numbers.md). Остановите запись, сохраните имя проекта Compose, том, QR-домен и настройки. Обычный запуск применит миграции. Убедитесь, что прежние метки читаются и у профилей появились номера US. Повторять seed_demo на заполненной базе для обновления не требуется. После появления десятизначных номеров прежний код их не распознаёт. Для отката используйте соответствующую версию кода и резервную копию до перехода. Сначала отдельно сохраните новые операции.
+
 После обновления кода запустите Compose из той же папки, в которой поднимали стенд Э1. Если при первом запуске использовали `-p` или `COMPOSE_PROJECT_NAME`, сохраните прежнее значение. Compose подключит существующий том MySQL, а Django применит недостающие миграции. Та же команда подходит для повторного запуска.
 
 ```sh
@@ -59,10 +61,12 @@ docker compose -f ops/deploy/compose.installation.yaml --env-file "$previous_env
 
 ```sh
 docker compose -p qrtrail-demo up --build -d --wait
-docker compose -p qrtrail-demo exec -T web python app/manage.py seed_demo --labels-dir /tmp/qrtrail-labels
+docker compose -p qrtrail-demo exec -T web python app/manage.py seed_demo --legacy --labels-dir /tmp/qrtrail-labels
 mkdir -p .demo-labels
 docker compose -p qrtrail-demo cp web:/tmp/qrtrail-labels/. .demo-labels
 ```
+
+Для сценариев с заранее известными кодами флаг `--legacy` загружает прежние тестовые пары. На чистой базе без этого флага создаются четыре случайных десятизначных номера. Сверяйте их по выводу команды, используйте файлы из того же запуска. Для повторного заполнения сохраните служебные описания демонстрационных мест и инвентарные номера демонстрационных дрелей. В реальной установке заполнение отключено.
 
 Откройте `http://127.0.0.1:8030/`. Для входа используйте `demo-employee` и `qrtrail-demo-only`. Команда добавляет вымышленного сотрудника с подтверждённым профилем и правами просмотра и выдачи. На копии старого демонстрационного стенда повторите `seed_demo` после миграции, чтобы обновить доступ этого сотрудника и получить те же тестовые метки. Повторное заполнение сохраняет выданные дрели у держателя. `docker compose -p qrtrail-demo down` останавливает стенд и сохраняет том с данными.
 
@@ -127,7 +131,7 @@ docker compose -p qrtrail-t06 exec web python app/manage.py bootstrap_admin --us
 Зарегистрируйте сотрудника, откройте письмо в Mailpit и подтвердите адрес. В отдельном сеансе войдите как администратор и одобрите заявку. Страница «Мой доступ» меняется после каждого подтверждения. Для автоматизированного прогона задайте `QRTRAIL_T06_ADMIN_PASSWORD` и `QRTRAIL_T06_EMPLOYEE_PASSWORD`. Параметр `--with-e1` проверяет сканер и прямой POST выдачи. В этой копии стенда нужна свободная Д1 с номером `00000001`. Сценарий оставляет её выданной.
 
 ```sh
-docker compose -p qrtrail-t06 exec -T web python app/manage.py seed_demo
+docker compose -p qrtrail-t06 exec -T web python app/manage.py seed_demo --legacy
 python tests/scenarios/employee_access.py --with-e1 --chromium /usr/bin/chromium
 ```
 
@@ -142,17 +146,12 @@ docker compose -p qrtrail-t07 up --build -d --wait
 docker compose -p qrtrail-t07 exec web python app/manage.py bootstrap_admin --username t07-admin --email admin@example.test
 ```
 
-1. Войдите как администратор и откройте «Мой доступ» → «Каталог». Через «Новое место» заведите «Стеллаж А» и «Стеллаж Б» с номерами `00000001` и `00000002`.
-2. Через «Новый предмет» заведите две карточки «Дрель» с теми же номерами в разделе предметов. В каждой карточке выберите «Первичное размещение» и укажите один из стеллажей. Д1 разместите на М1, Д2 на М2.
+1. Войдите как администратор и откройте «Мой доступ» → «Каталог». Через «Новое место» заведите «Стеллаж А» и «Стеллаж Б» и запишите назначенные номера.
+2. Через «Новый предмет» заведите две карточки «Дрель» и сверьте два новых номера. В каждой карточке выберите «Первичное размещение» и укажите один из стеллажей. Д1 разместите на М1, Д2 на М2.
 3. Откройте «Этикетка предмета» или «Этикетка места» и нажмите «Печать». По кнопке «Скачать PNG» можно сохранить QR, например для сканирования через «Выбрать файл». Для повторной печати найдите запись по полному номеру в каталоге и откройте её этикетку.
 4. Зарегистрируйтесь как сотрудник в отдельном сеансе, подтвердите адрес через Mailpit и одобрите сотрудника из аккаунта администратора. Сотрудник сканирует QR Д1 и нажимает «Взять». В «Моих предметах» начинает возврат и сканирует метку М2, затем метку Д1.
 
-Для автоматизированного прогона подготовьте администратора и не добавляйте места, предметы или сотрудника вручную. Задайте `QRTRAIL_T07_ADMIN_PASSWORD` и `QRTRAIL_T07_EMPLOYEE_PASSWORD`. Сценарий создаёт каталог через формы, перезапускает Django и MySQL в указанном проекте, затем оставляет Д1 и Д2 на М2.
-
-```sh
-python tests/scenarios/catalog_startup.py --compose-project qrtrail-t07 --chromium /usr/bin/chromium
-docker compose -p qrtrail-t07 exec -T web python app/manage.py test accounts catalog scanning movements --noinput
-```
+Для проверки обоих поколений меток используйте отдельную установку с демонстрационными данными и [сценарий публичных номеров](testing/public-numbers.md). Старые сценарии, использующие ручной ввод и совпадающие номера при создании, воспроизводятся на соответствующих исторических версиях.
 
 [Методика T07](acceptance.md#t07)
 
@@ -239,7 +238,7 @@ python tests/scenarios/installation_recovery.py "$settings" \
 docker compose -p qrtrail-demo config -q
 docker compose -p qrtrail-demo exec -T web python app/manage.py check
 docker compose -p qrtrail-demo exec -T web python app/manage.py makemigrations --check --dry-run
-docker compose -p qrtrail-demo exec -T web python app/manage.py test accounts catalog scanning movements --noinput
+docker compose -p qrtrail-demo exec -T web python app/manage.py test identifiers accounts catalog scanning movements --noinput
 ```
 
 Django создаёт отдельную MySQL-базу `qrtrailtest` и удаляет её после прогона. Права на неё выдаются при создании тома стенда. [Права тестовой БД](../ops/deploy/mysql-init.sql) · [Проверки сканера](../app/scanning/tests.py) · [Проверки выдачи](../app/movements/tests.py)
@@ -266,7 +265,7 @@ python -m venv .venv
 .venv/bin/python tests/scenarios/take_drill.py
 ```
 
-Для сквозного T03 с проверками T04 возьмите отдельную копию стенда, где обе дрели на исходных местах и история пуста. Подготовьте метки через `seed_demo --labels-dir` и добавьте второго тестового сотрудника с правом чтения. Команды ниже рассчитаны на первый запуск в этой копии. Сценарий оставляет Д1 на М2 с двумя событиями.
+Для сквозного T03 с проверками T04 возьмите отдельную копию стенда, где обе дрели на исходных местах и история пуста. Подготовьте метки через `seed_demo --legacy --labels-dir` и добавьте второго тестового сотрудника с правом чтения. Команды ниже рассчитаны на первый запуск в этой копии. Сценарий оставляет Д1 на М2 с двумя событиями.
 
 ```sh
 export QRTRAIL_T04_OTHER_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(18))')"

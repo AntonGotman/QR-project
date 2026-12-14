@@ -1,4 +1,4 @@
-"""Capture a clean demo installation with an administrator and seed_demo data."""
+"""Capture a clean demo installation with an administrator and seed_demo --legacy data."""
 
 import argparse
 import os

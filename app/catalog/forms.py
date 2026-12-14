@@ -7,9 +7,6 @@ from .models import Category, Instance, Place
 from .photos import prepare_photo
 
 
-DUPLICATE_NUMBER = "Этот номер уже используется."
-
-
 class CardForm(forms.ModelForm):
     extra_fields = ()
     photo_file = forms.FileField(
@@ -33,7 +30,6 @@ class CardForm(forms.ModelForm):
         if not self.instance.pk or not self.initial_photo_id:
             self.fields.pop("remove_photo", None)
         if self.instance.pk:
-            del self.fields["number"]
             self.fields["version"] = forms.IntegerField(
                 initial=self.instance.description_version, widget=forms.HiddenInput,
             )
@@ -50,7 +46,7 @@ class CardForm(forms.ModelForm):
             raise forms.ValidationError("Форма содержит недоступные для изменения поля.")
         if self.instance.pk:
             for name in self.Meta.fields:
-                if name != "number" and name not in self.data and not self.fields[name].required:
+                if name not in self.data and not self.fields[name].required:
                     cleaned[name] = getattr(self.instance, name)
         return cleaned
 
@@ -74,12 +70,9 @@ class PlaceForm(CardForm):
 
     class Meta:
         model = Place
-        fields = ("name", "number", "parent", "description")
-        labels = {"name": "Название", "number": "Полный номер", "description": "Описание"}
-        error_messages = {"number": {"unique": DUPLICATE_NUMBER}}
-        help_texts = {"number": "Восемь цифр, включая начальные нули."}
+        fields = ("name", "parent", "description")
+        labels = {"name": "Название", "description": "Описание"}
         widgets = {
-            "number": forms.TextInput(attrs={"inputmode": "numeric"}),
             "description": forms.Textarea(attrs={"rows": 3}),
         }
 
@@ -107,7 +100,7 @@ class InstanceForm(CardForm):
 
     class Meta(PlaceForm.Meta):
         model = Instance
-        fields = ("name", "number", "category", "icon", "description", *Instance.EXTRA_FIELDS)
+        fields = ("name", "category", "icon", "description", *Instance.EXTRA_FIELDS)
 
     extra_fields = Instance.EXTRA_FIELDS
 
@@ -130,7 +123,7 @@ class InspectionDeskForm(PlaceForm):
     remove_photo = None
 
     class Meta(PlaceForm.Meta):
-        fields = ("number",)
+        fields = ()
 
 
 class InitialPlacementForm(forms.Form):

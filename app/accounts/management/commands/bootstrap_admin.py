@@ -11,6 +11,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from accounts.models import AccessProfile
+from identifiers.models import NumberUnavailable
 
 
 class Command(BaseCommand):
@@ -56,6 +57,8 @@ class Command(BaseCommand):
                     user=user, email=email, role=AccessProfile.Role.ADMINISTRATOR,
                     email_verified_at=now, approved_at=now, approved_by=user, first_admin=True,
                 )
+        except NumberUnavailable as error:
+            raise CommandError(str(error)) from error
         except IntegrityError as error:
             raise CommandError("Первый администратор уже создан либо логин или адрес заняты.") from error
         self.stdout.write("Первый администратор создан.")
