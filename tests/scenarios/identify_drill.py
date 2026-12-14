@@ -52,14 +52,13 @@ def check_files(browser, url, labels):
         check_card(page, number, place)
         page.get_by_role("link", name="Сканировать предмет").click()
 
-    for label, message in (
-        ("place-1", "Это метка места."),
-        ("place-2", "Это метка места."),
-        ("foreign-drill-1", "Метка другой установки."),
-    ):
-        choose_file(page, labels / f"{label}.png")
-        expect(page.get_by_role("alert")).to_contain_text(message)
-        expect(page).to_have_url(SCANNER)
+    for index in (1, 2):
+        choose_file(page, labels / f"place-{index}.png")
+        expect(page).to_have_url(re.compile(rf"/places/{index:08}/$"))
+        page.get_by_role("link", name="Сканировать предмет").click()
+    choose_file(page, labels / "foreign-drill-1.png")
+    expect(page.get_by_role("alert")).to_contain_text("Метка другой установки.")
+    expect(page).to_have_url(SCANNER)
 
     choose_file(page, labels / "no-qr.png")
     expect(page.get_by_role("status")).to_contain_text("Не удалось прочитать QR-код на устройстве.")
@@ -68,7 +67,7 @@ def check_files(browser, url, labels):
     choose_file(page, labels / "drill-2.png")
     check_card(page, "00000002", "Стеллаж Б")
     page.close()
-    print("T01/T02: file picker, two cards, duplicate, wrong type/installation, unreadable photo and retry passed.")
+    print("T01/T02: file picker, two cards, duplicate, place registers, foreign installation, unreadable photo and retry passed.")
 
 
 def check_denied_camera(browser, url, labels):
@@ -167,9 +166,8 @@ def check_automatic_camera(chromium, executable, url, labels):
         page = browser.new_page()
         log_in(page, url)
         page.get_by_role("button", name="Включить камеру").click()
-        expect(page.get_by_role("alert")).to_contain_text("Это метка места.")
-        expect(page).to_have_url(SCANNER)
-    print("T01/T02: automatic camera opened both drill cards and rejected a place label.")
+        expect(page).to_have_url(re.compile(r"/places/00000001/$"))
+    print("T01/T02: automatic camera opened both drill cards and the place register.")
 
 
 def wait_for_visible_label(page):

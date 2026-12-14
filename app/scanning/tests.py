@@ -50,12 +50,11 @@ class IdentifyDrillTests(TestCase):
                 self.assertContains(detail, place)
         self.assertEqual(list(Instance.objects.order_by("number").values()), before)
 
-    def test_place_label_with_existing_item_number_keeps_scanner_open(self):
+    def test_place_label_with_existing_item_number_opens_only_place_register(self):
         response = self.client.post(
             self.scanner, {"code": "https://qrtrail-a.example/q/place/00000001/"}
         )
-        self.assertContains(response, "Это метка места.")
-        self.assertContains(response, "Выбрать файл")
+        self.assertRedirects(response, reverse("place_register", args=["00000001"]))
 
     def test_foreign_label_with_existing_item_number_keeps_scanner_open(self):
         response = self.client.post(

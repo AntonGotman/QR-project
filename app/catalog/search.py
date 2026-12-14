@@ -7,12 +7,12 @@ from django.urls import reverse
 from .models import Instance, Place
 
 
-FILTER_NAMES = ("q", "availability", "place", "category", "sort", "view")
+FILTER_NAMES = ("q", "availability", "place", "direct", "category", "sort", "view")
 SEARCH_ORIGIN = ("from_catalog", "1")
 TERM_SEPARATOR = re.compile(r"[\s\-‐‑‒–—]+")
 
 
-def filter_catalog(query, availability, place, sort, number="", category=""):
+def filter_catalog(query, availability, place, sort, number="", category="", *, tree, direct=False):
     ordering = {"number": ("number",), "number-desc": ("-number",), "name-desc": ("-name", "number")}.get(sort, ("name", "number"))
     instances = Instance.objects.select_related("category__parent", "place", "holder__access_profile").defer(
         "holder__access_profile__avatar",
@@ -21,7 +21,9 @@ def filter_catalog(query, availability, place, sort, number="", category=""):
     for term in filter(None, TERM_SEPARATOR.split(query)):
         matches = Q(name__icontains=term) | Q(number__contains=term)
         matches |= Q(description__icontains=term)
-        places = places.filter(matches)
+        address_matches = [pk for pk, path in tree.paths.items() if term.casefold() in path.casefold()]
+        places = places.filter(matches | Q(pk__in=address_matches))
+        matches |= Q(place_id__in=address_matches)
         matches |= Q(category__name__icontains=term) | Q(category__parent__name__icontains=term)
         for field in Instance.EXTRA_FIELDS:
             matches |= Q(**{f"{field}__icontains": term})
@@ -33,8 +35,9 @@ def filter_catalog(query, availability, place, sort, number="", category=""):
         else:
             instances = instances.filter(Q(category_id=category) | Q(category__parent_id=category))
     if place is not None:
-        instances = instances.filter(place=place)
-        places = places.filter(pk=place.pk)
+        ids = tree.scope(place.pk, direct=direct)
+        instances = instances.filter(place_id__in=ids)
+        places = places.filter(pk__in=ids)
     if availability == "available":
         instances = instances.filter(position__in=Instance.AVAILABLE_POSITIONS)
     elif availability == "unavailable":
@@ -42,6 +45,9 @@ def filter_catalog(query, availability, place, sort, number="", category=""):
     if number:
         instances = instances.filter(number=number)
         places = places.filter(number=number)
+    tree.show_addresses(instances)
+    for result in places:
+        result.address = tree.paths[result.pk]
     return instances, places
 
 

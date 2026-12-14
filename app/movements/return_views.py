@@ -3,6 +3,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.access import employee_required
+from catalog.addresses import PlaceTree
 from catalog.labels import InvalidLabel
 from catalog.models import Instance, Place
 from scanning.input import scan_label
@@ -46,6 +47,7 @@ def return_scan(request, number, key):
     scan_place = not scan["place_id"]
     if not scan_place and scan["item_scanned"]:
         place = get_object_or_404(Place, pk=scan["place_id"], number=scan["place_number"])
+        place.address = PlaceTree().paths[place.pk]
         return render(
             request, "movements/return_confirm.html",
             {"instance": instance, "place": place, "key": key},

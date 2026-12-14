@@ -45,7 +45,14 @@ function queueSearch(event) {
 }
 
 form.elements.q.addEventListener("input", queueSearch);
-for (const select of form.querySelectorAll("select")) select.addEventListener("change", queueSearch);
+for (const field of form.querySelectorAll("select, [name=direct]")) field.addEventListener("change", queueSearch);
+function updateScope() {
+  const direct = form.elements.direct;
+  direct.closest("label").hidden = !form.elements.place.value;
+  if (!form.elements.place.value) direct.checked = false;
+}
+form.elements.place.addEventListener("change", updateScope);
+updateScope();
 form.addEventListener("submit", () => {
   clearTimeout(delay);
   pending?.abort();

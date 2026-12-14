@@ -12,6 +12,10 @@ INSPECTION_DESK_NAME = "Стол администратора"
 
 
 class Place(models.Model):
+    parent = models.ForeignKey(
+        "self", verbose_name="Находится в", on_delete=models.PROTECT, related_name="children",
+        null=True, blank=True,
+    )
     number = models.CharField(max_length=NUMBER_LENGTH, unique=True, validators=[validate_public_number])
     name = models.CharField(max_length=160)
     description = models.CharField(max_length=240, blank=True)
@@ -20,6 +24,10 @@ class Place(models.Model):
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(inspection_desk=None) | models.Q(parent=None)),
+                name="ordinary_place_parent",
+            ),
             models.CheckConstraint(
                 condition=models.Q(inspection_desk__isnull=True) | models.Q(inspection_desk=True),
                 name="inspection_desk_marker",

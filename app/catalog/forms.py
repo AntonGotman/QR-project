@@ -2,6 +2,7 @@ from django import forms
 
 from photos import MAX_BYTES
 
+from .addresses import PlaceChoice, PlaceTree
 from .models import Category, Instance, Place
 from .photos import prepare_photo
 
@@ -55,9 +56,25 @@ class CardForm(forms.ModelForm):
 
 
 class PlaceForm(CardForm):
+    parent = PlaceChoice(
+        label="Находится в", required=False, empty_label="Без родительского места",
+        queryset=Place.objects.filter(inspection_desk=None).order_by("name", "number"),
+        error_messages={"invalid_choice": "Выберите обычное место вне перемещаемой ветви."},
+    )
+    confirm_move = forms.CharField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args, tree=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "parent" not in self.fields:
+            return
+        field = self.fields["parent"]
+        field.tree = tree or PlaceTree()
+        if self.instance.pk:
+            field.queryset = field.queryset.exclude(pk__in=list(field.tree.branch(self.instance.pk)))
+
     class Meta:
         model = Place
-        fields = ("name", "number", "description")
+        fields = ("name", "number", "parent", "description")
         labels = {"name": "Название", "number": "Полный номер", "description": "Описание"}
         error_messages = {"number": {"unique": DUPLICATE_NUMBER}}
         help_texts = {"number": "Восемь цифр, включая начальные нули."}
@@ -107,6 +124,8 @@ class InstanceForm(CardForm):
 
 
 class InspectionDeskForm(PlaceForm):
+    parent = None
+    confirm_move = None
     photo_file = None
     remove_photo = None
 
@@ -115,7 +134,7 @@ class InspectionDeskForm(PlaceForm):
 
 
 class InitialPlacementForm(forms.Form):
-    place = forms.ModelChoiceField(
+    place = PlaceChoice(
         queryset=Place.objects.filter(inspection_desk__isnull=True).order_by("name", "number"), label="Место",
     )
     key = forms.UUIDField(widget=forms.HiddenInput)
@@ -139,7 +158,8 @@ class CatalogSearchForm(forms.Form):
         required=False, label="Доступность",
         choices=(("", "Любая"), ("available", "Только доступные"), ("unavailable", "Только недоступные")),
     )
-    place = forms.ModelChoiceField(
+    direct = forms.BooleanField(required=False, label="Только это место", widget=forms.CheckboxInput(attrs={"value": "1"}))
+    place = PlaceChoice(
         required=False, to_field_name="number", label="Место", empty_label="Все места",
         queryset=Place.objects.order_by("name", "number"),
     )

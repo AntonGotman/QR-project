@@ -1,0 +1,9 @@
+<section class="notice place-move" role="status" tabindex="-1" data-signature="{{ move.signature }}">
+  <h2>Перенос места</h2>
+  <dl>
+    <dt>Прежний адрес</dt><dd>{{ move.before }}</dd>
+    <dt>Новый адрес</dt><dd>{{ move.after }}</dd>
+  </dl>
+  <p>Вложенных мест: {{ move.nested }} · Экземпляров: {{ move.items }}</p>
+  {% if form.files %}<p>Для одновременной замены фотографии выберите файл ещё раз.</p>{% endif %}
+</section>

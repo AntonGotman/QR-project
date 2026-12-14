@@ -9,6 +9,7 @@ from accounts.access import can_take_instance, employee_required
 from movements.models import MovementEvent
 from movements.scan import take_key_for
 
+from .addresses import PlaceTree
 from .forms import CatalogSearchForm
 from .labels import PUBLIC_NUMBER
 from .models import Instance, Place
@@ -29,6 +30,7 @@ def render_catalog(request, *, administrator=False):
         instances, places = filter_catalog(
             form.cleaned_data["q"], form.cleaned_data["availability"], form.cleaned_data["place"],
             form.cleaned_data["sort"], number, category=form.cleaned_data["category"],
+            tree=form.fields["place"].tree, direct=form.cleaned_data["direct"],
         )
     else:
         instances, places = Instance.objects.none(), Place.objects.none()
@@ -63,6 +65,8 @@ def render_instance_card(request, number, *, error=None, status=200, administrat
         photo_id=F("photo__pk"), place_photo_id=F("place__photo__pk"),
     )
     instance = get_object_or_404(records, number=number)
+    if instance.place_id:
+        PlaceTree().show_addresses([instance])
     may_take = instance.is_available and can_take_instance(request.user)
     navigation = search_navigation(request, administrator)
     history = MovementEvent.objects.filter(operation__instance=instance).select_related(
@@ -95,12 +99,23 @@ def place_register(request, number):
 
 def render_place_register(request, number, *, administrator=False):
     place = get_object_or_404(Place.objects.annotate(photo_id=F("photo__pk")), number=number)
-    instances = place.instance_set.select_related("category__parent", "place", "holder__access_profile").defer(
-        "holder__access_profile__avatar",
-    ).annotate(photo_id=F("photo__pk")).order_by("number")
+    tree = PlaceTree()
+    place.address = tree.paths[place.pk]
+    children = [tree.places[pk] for pk in tree.children[place.pk]]
+    descendants = request.GET.get("contents") == "all"
+    ids = tree.scope(place.pk, direct=not descendants)
+    instances = Instance.objects.filter(place_id__in=ids).select_related(
+        "category__parent", "place", "holder__access_profile",
+    ).defer("holder__access_profile__avatar").annotate(photo_id=F("photo__pk")).order_by("number")
+    tree.show_addresses(instances)
+    query = request.GET.copy()
+    query.pop("contents", None)
     from_item = request.GET.get("from_item", "")
     return render(request, "catalog/place_register.html", {
         "edits": place.edits.select_related("actor") if administrator else None,
+        "parent": tree.places.get(place.parent_id), "children": children,
+        "descendants": descendants, "contents_query": query.urlencode(),
+        "place_route": "catalog_place" if administrator else "place_register",
         "place": place, "instances": instances, "administrator": administrator,
         "from_item": from_item if re.fullmatch(PUBLIC_NUMBER, from_item) else None,
         "instance_route": "catalog_instance" if administrator else "instance_card",

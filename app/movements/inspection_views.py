@@ -6,6 +6,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from accounts.access import administrator_required
+from catalog.addresses import PlaceChoice
 from catalog.models import Instance, Place
 
 from .commands import MovementConflict
@@ -20,7 +21,7 @@ class InspectionForm(forms.Form):
         label="Результат",
         choices=[("", "Выберите результат"), *((outcome.value, outcome.label) for outcome in RESULT_POSITIONS)],
     )
-    place = forms.ModelChoiceField(
+    place = PlaceChoice(
         label="Место назначения", required=False,
         queryset=Place.objects.filter(inspection_desk__isnull=True).order_by("name", "number"),
         help_text="Заполните при успешной проверке с назначением места.",

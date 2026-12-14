@@ -13,6 +13,7 @@ from accounts.access import administrator_required
 from movements.commands import MovementConflict
 from movements.placement import place_instance_for_first_time
 
+from .addresses import PlaceTree
 from .forms import DUPLICATE_NUMBER, InitialPlacementForm, InspectionDeskForm, InstanceForm, PlaceForm
 from .labels import ITEM, PLACE, label_value
 from .models import INSPECTION_DESK_NAME, Instance, Place
@@ -95,25 +96,38 @@ def edit_place(request, number):
 @transaction.atomic
 def edit_record(request, number, form_class, title, detail_route):
     records = form_class.Meta.model.objects.annotate(photo_id=F("photo__pk"))
+    options = {}
     if form_class is PlaceForm:
+        # Always lock in the same order, before locking either end of a move.
+        options["tree"] = PlaceTree(lock=request.method == "POST")
         records = records.filter(inspection_desk__isnull=True)
     if request.method == "POST":
         records = records.select_for_update()
     record = get_object_or_404(records, number=number)
     navigation = search_navigation(request, True)
     card_url = reverse(detail_route, args=[number], query=request.GET)
-    form = form_class(request.POST if request.method == "POST" else None, request.FILES or None, instance=record)
+    form = form_class(request.POST if request.method == "POST" else None, request.FILES or None, instance=record, **options)
+    move = None
     status = 200
     if form.is_valid():
         if form.cleaned_data["version"] != record.description_version:
             form.add_error(None, "Карточку уже изменили. Скопируйте свои правки и откройте её заново.")
             status = 409
         else:
-            save_description(form, request.user)
-            return redirect(card_url)
+            if form_class is PlaceForm and form.initial["parent"] != record.parent_id:
+                move = options["tree"].move_preview(record)
+            if request.headers.get("X-Place-Preview"):
+                if not move:
+                    return HttpResponse(status=204)
+                return render(request, "catalog/place_move.html", {"move": move})
+            if not move or form.cleaned_data["confirm_move"] == move["signature"]:
+                save_description(form, request.user)
+                return redirect(card_url)
+            form.data = form.data.copy()
+            form.data["confirm_move"] = move["signature"]
     return render(request, "catalog/edit.html", {
         "title": title, "form": form, "submit": "Сохранить",
-        "number": number, "cancel_url": card_url, **navigation,
+        "move": move, "number": number, "cancel_url": card_url, **navigation,
     }, status=status)
 
 
@@ -127,7 +141,12 @@ def save_description(form, actor):
         field = form.fields[name]
         before = form.initial[name]
         after = form.cleaned_data[name]
-        if name == "category":
+        if name == "parent":
+            if before == record.parent_id:
+                continue
+            before = field.tree.label(field.tree.places[before]) if before else field.empty_label
+            after = field.tree.label(after) if after else field.empty_label
+        elif name == "category":
             if before == record.category_id:
                 continue
             before = str(field.queryset.get(pk=before)) if before else "Без категории"

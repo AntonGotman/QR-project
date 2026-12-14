@@ -40,6 +40,7 @@
         <label for="{{ form.place.id_for_label }}">{{ form.place.label }}</label>
         {{ form.place }}
         {{ form.place.errors }}
+        <label class="direct-place">{{ form.direct }} {{ form.direct.label }}</label>
       </div>
       <div class="catalog-field">
         <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
@@ -105,7 +106,7 @@
                 <span class="tile">{% include 'interface/icon.html' with icon='pin' %}</span>
               {% endif %}
               <strong><a class="record-link" href="{% url place_route number=place.number %}?{{ catalog_query }}"
-                         aria-label="{{ place.name }} · {{ place.number }}">{{ place.name }}</a></strong>
+                         aria-label="{{ place.address }} · {{ place.number }}">{{ place.address }}</a></strong>
               {% include "catalog/number.html" with number=place.number %}
             </li>
           {% endfor %}
