@@ -31,6 +31,10 @@ python app/manage.py makemigrations --check --dry-run
 
 Физический телефон, объективы и фонарик, перезапуск пользовательского PowerShell-стенда и полный исторический прогон Compose T07–T10 не проверялись. На стенде владельца команды не выполнялись.
 
+## Уточнение компоновки каталога
+
+В обеих темах проверены ширины 320, 355, 356, 360, 375, 390, 440, 441, 768, 820, 821 и 1366 px. «Добавить» находится слева на одной линии со «Список / Сетка». На 320 px зазор 31 px, на 390 px — 57 px. До 355 px включительно в переключателе администратора остаются текстовые подписи без иконок. На 390 и 1366 px проверены все три перехода из общего меню и возврат с запросом «Дре», доступностью «Только доступные» и сеткой. У сотрудника меню отсутствует. После этой правки прошли все 59 тестов `python app/manage.py test catalog movements.test_intake --noinput` на MySQL.
+
 ## Снимки Chromium
 
 В каждой ячейке оригинальные PNG. В разных прогонах номера отличаются из-за независимых тестовых данных.
@@ -38,7 +42,7 @@ python app/manage.py makemigrations --check --dry-run
 | Экран | 390 × 844 | 1366 × 900 |
 | --- | --- | --- |
 | Каталог | [Светлая](screenshots/scanner-desk/catalog-390-light.png) · [Тёмная](screenshots/scanner-desk/catalog-390-dark.png) | [Светлая](screenshots/scanner-desk/catalog-1366-light.png) · [Тёмная](screenshots/scanner-desk/catalog-1366-dark.png) |
-| Меню «Добавить» | [Светлая](screenshots/scanner-desk/add-390-light.png) · [Тёмная](screenshots/scanner-desk/add-390-dark.png) | Три действия видны в каталоге |
+| Меню «Добавить» | [Светлая](screenshots/scanner-desk/add-390-light.png) · [Тёмная](screenshots/scanner-desk/add-390-dark.png) | [Светлая](screenshots/scanner-desk/add-1366-light.png) · [Тёмная](screenshots/scanner-desk/add-1366-dark.png) |
 | Меню администратора | [Светлая](screenshots/scanner-desk/menu-390-light.png) · [Тёмная](screenshots/scanner-desk/menu-390-dark.png) | [Светлая](screenshots/scanner-desk/navigation-1366-light.png) · [Тёмная](screenshots/scanner-desk/navigation-1366-dark.png) |
 | До регистрации | [Светлая](screenshots/scanner-desk/new-390-light.png) · [Тёмная](screenshots/scanner-desk/new-390-dark.png) | [Светлая](screenshots/scanner-desk/new-1366-light.png) · [Тёмная](screenshots/scanner-desk/new-1366-dark.png) |
 | После регистрации | [Светлая](screenshots/scanner-desk/empty-390-light.png) · [Тёмная](screenshots/scanner-desk/empty-390-dark.png) | [Светлая](screenshots/scanner-desk/empty-1366-light.png) · [Тёмная](screenshots/scanner-desk/empty-1366-dark.png) |

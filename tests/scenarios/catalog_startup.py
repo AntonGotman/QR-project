@@ -60,7 +60,9 @@ def register_and_approve(
 
 
 def create_catalog_record(page, action, name, number):
-    page.get_by_role("link", name=action, exact=True).click()
+    page.get_by_role("button", name="Добавить", exact=True).click()
+    option = {"Новое место": "Место хранения", "Добавить предмет": "Предмет"}[action]
+    page.get_by_role("link", name=option, exact=True).click()
     page.get_by_label("Название").fill(name)
     page.get_by_label("Полный номер").fill(number)
     page.get_by_role("button", name="Создать", exact=True).click()
