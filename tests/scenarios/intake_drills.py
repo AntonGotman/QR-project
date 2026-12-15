@@ -15,22 +15,24 @@ from identify_drill import check_card, choose_file, log_in
 from lost_drill import OTHER_EMPLOYEE, check_t08
 from return_drill import FIRST, SECOND, post_from_browser
 
-DESK = "00000003"
 DESK_NAME = "Стол администратора"
 FOUND = "Д1 найдена после утери"
 CLOSED_ACCESS = "Д2 доставлена после закрытия доступа"
 
 
+def open_desk(administrator):
+    navigation = administrator.get_by_role("navigation", name="Основная навигация")
+    navigation.get_by_role("link", name=DESK_NAME, exact=True).click()
+
+
 def register_desk(administrator):
-    administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
-    administrator.get_by_role("link", name="Приём на стол").click()
-    expect(administrator.get_by_role("alert")).to_contain_text("Зарегистрируйте стол администратора")
-    administrator.get_by_role("link", name="Зарегистрировать стол администратора").click()
-    administrator.get_by_label("Полный номер").fill(DESK)
-    administrator.get_by_role("button", name="Создать", exact=True).click()
-    expect(administrator.get_by_role("heading", name=DESK_NAME)).to_be_visible()
-    administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
-    administrator.get_by_role("link", name="Приём на стол").click()
+    open_desk(administrator)
+    administrator.get_by_role("button", name="Зарегистрировать стол").click()
+    expect(administrator.get_by_text("На столе пока нет предметов")).to_be_visible()
+    number = administrator.locator(".place-intro .catalog-number").text_content()
+    assert number.isdecimal() and len(number) == 10
+    administrator.get_by_role("link", name="Принять предмет").click()
+    return number
 
 
 def check_intake(administrator, employee, image, number, holder, reason, compose):
@@ -38,20 +40,21 @@ def check_intake(administrator, employee, image, number, holder, reason, compose
     choose_file(administrator, image)
     expect(administrator.get_by_role("heading", name="Подтвердить приём")).to_be_visible()
     expect(administrator.get_by_text(f"Дрель · {number}", exact=True)).to_be_visible()
-    expect(administrator.get_by_text(f"{DESK_NAME} · {DESK}", exact=True)).to_be_visible()
+    desk_number = administrator.locator("[name=desk_number]").input_value()
+    expect(administrator.get_by_text(f"{DESK_NAME} · {desk_number}", exact=True)).to_be_visible()
     expect(administrator.locator("dl").get_by_text(holder, exact=True)).to_be_visible()
     assert checked_catalog_rows(compose) == before
 
-    form = {"desk_number": DESK, "reason": reason}
+    form = {"desk_number": desk_number, "reason": reason}
     confirmation = administrator.url
     assert post_from_browser(employee, confirmation, form).status == 403
     assert checked_catalog_rows(compose) == before
     administrator.get_by_label("Причина").fill(reason)
     administrator.get_by_role("button", name="Подтвердить приём").click()
 
-    expect(administrator.get_by_text(number, exact=True)).to_be_visible()
+    expect(administrator.locator(".detail-title .catalog-number")).to_have_text(number)
     details = administrator.locator("dl.details")
-    expect(details.get_by_text("Проверяется", exact=True)).to_be_visible()
+    expect(administrator.locator(".detail-status")).to_contain_text("Проверяется")
     expect(details.get_by_role("link", name=DESK_NAME)).to_be_visible()
     expect(details.get_by_text("Держатель", exact=True)).to_have_count(0)
     expect(details.get_by_text("Утерян", exact=True)).to_have_count(0)
@@ -91,11 +94,11 @@ def check_t09(browser, args, admin_password, employee_password, other_password, 
     login(administrator, args.url, ADMINISTRATOR, admin_password)
     log_in(employee, args.url, username=EMPLOYEE, password=employee_password)
     log_in(other, args.url, username=OTHER_EMPLOYEE, password=other_password)
-    register_desk(administrator)
+    desk_number = register_desk(administrator)
 
     before = checked_catalog_rows(compose)
     direct_url = f"{args.url}/intake/{FIRST}/{uuid4()}/"
-    direct = post_from_browser(administrator, direct_url, {"desk_number": DESK, "reason": FOUND})
+    direct = post_from_browser(administrator, direct_url, {"desk_number": desk_number, "reason": FOUND})
     assert direct.status == 409 and "Сначала отсканируйте" in direct.text()
     choose_file(administrator, labels / "place-2.png")
     expect(administrator.get_by_role("alert")).to_contain_text("Это метка места")
@@ -117,12 +120,12 @@ def check_t09(browser, args, admin_password, employee_password, other_password, 
     expect(other.get_by_text("Предмет у вас.", exact=True)).to_be_visible()
     close_holder_access(other, args.url, compose)
 
-    administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
-    administrator.get_by_role("link", name="Приём на стол").click()
+    open_desk(administrator)
+    administrator.get_by_role("link", name="Принять предмет").click()
     check_intake(administrator, employee, labels / "drill-2.png", SECOND, OTHER_EMPLOYEE, CLOSED_ACCESS, compose)
-    administrator.locator("dl.details").get_by_role("link", name=DESK_NAME).click()
+    administrator.get_by_role("link", name="К столу администратора").click()
     for number in (FIRST, SECOND):
-        row = administrator.get_by_role("listitem").filter(has_text=f"Дрель · {number}")
+        row = administrator.locator(".item-row").filter(has_text=number)
         expect(row.get_by_text("Проверяется", exact=True)).to_be_visible()
     print("T09: blocking D2 holder kept the assignment until intake; both drills shown under inspection at the registered desk.")
 

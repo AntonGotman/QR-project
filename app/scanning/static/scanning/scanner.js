@@ -26,7 +26,7 @@ function openScanner() {
     if (dialog && !dialog.open) dialog.showModal();
 }
 openScanner();
-if (dialog && document.referrer) {
+if (dialog?.querySelector("[data-return-to-referrer]") && document.referrer) {
     const previous = new URL(document.referrer);
     if (previous.origin === location.origin && previous.pathname !== location.pathname && previous.pathname !== "/login/") {
         dialog.querySelector("#stop-camera").href = previous.href;

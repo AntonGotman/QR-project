@@ -1,19 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Подтвердить приём · QRTrail{% endblock %}
 {% block content %}
-  <h1>Подтвердить приём</h1>
-  <dl class="details">
-    <dt>Предмет</dt>
-    <dd>{{ instance.name }} · {{ instance.number }}</dd>
-    <dt>Место приёма</dt>
-    <dd>{{ desk.name }} · {{ desk.number }}</dd>
-    <dt>Прежний держатель</dt>
-    <dd>{{ instance.holder.get_username|default:"Без держателя" }}</dd>
-  </dl>
-  <form method="post" class="stack movement-form">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Подтвердить приём</button>
-    <a href="{% url 'intake_scan' %}">Начать заново</a>
-  </form>
+  <section class="panel narrow-panel">
+    <h1>Подтвердить приём</h1>
+    <dl class="details">
+      <dt>Предмет</dt>
+      <dd>{{ instance.name }} · {{ instance.number }}</dd>
+      <dt>Место приёма</dt>
+      <dd>{{ desk.name }} · {{ desk.number }}</dd>
+      <dt>Прежний держатель</dt>
+      <dd>{{ instance.holder.get_username|default:"Без держателя" }}</dd>
+    </dl>
+    <form method="post" class="stack movement-form">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Подтвердить приём</button>
+      <div class="action-row">
+        <button type="submit" class="secondary" name="cancel" formnovalidate>Отмена</button>
+        <a href="{% url 'intake_scan' %}">Начать заново</a>
+      </div>
+    </form>
+  </section>
 {% endblock %}

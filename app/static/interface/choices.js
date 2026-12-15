@@ -1,3 +1,34 @@
+function anchorPanel(trigger, panel, list, closePanel) {
+  const compact = panel.hasAttribute("popover");
+  function positionPanel() {
+    if (compact ? !panel.matches(":popover-open") : !panel.open) return;
+    const rect = trigger.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const left = viewport?.offsetLeft ?? 0;
+    const top = viewport?.offsetTop ?? 0;
+    const width = viewport?.width ?? innerWidth;
+    const bottom = top + (viewport?.height ?? innerHeight);
+    if (!rect.width || rect.bottom < top || rect.top > bottom) {
+      closePanel(false);
+      return;
+    }
+    const panelWidth = Math.min(compact ? 212 : Math.max(rect.width, 250), width - 16);
+    const below = bottom - rect.bottom - 12;
+    const above = rect.top - top - 12;
+    const desired = Math.min(340, list.scrollHeight + (panel.querySelector("input") ? 64 : 10));
+    const opensBelow = below >= desired || below >= above;
+    panel.style.width = panelWidth + "px";
+    panel.style.left = Math.min(Math.max(rect.left, left + 8), left + width - panelWidth - 8) + "px";
+    panel.style.maxHeight = Math.min(340, Math.max(0, opensBelow ? below : above)) + "px";
+    panel.style.top = (opensBelow ? rect.bottom + 5 : rect.top - panel.offsetHeight - 5) + "px";
+  }
+
+  window.addEventListener("scroll", positionPanel, true);
+  window.addEventListener("resize", positionPanel);
+  window.visualViewport?.addEventListener("resize", positionPanel);
+  return positionPanel;
+}
+
 function enhanceChoice(select) {
   const field = select.parentElement;
   const label = select.labels[0];
@@ -79,32 +110,7 @@ function enhanceChoice(select) {
     if (restoreFocus) trigger.focus();
   }
 
-  function positionPanel() {
-    if (!panel.open) return;
-    const rect = trigger.getBoundingClientRect();
-    const viewport = window.visualViewport;
-    const left = viewport?.offsetLeft ?? 0;
-    const top = viewport?.offsetTop ?? 0;
-    const width = viewport?.width ?? innerWidth;
-    const bottom = top + (viewport?.height ?? innerHeight);
-    if (rect.bottom < top || rect.top > bottom) {
-      closePanel(false);
-      return;
-    }
-    const panelWidth = Math.min(Math.max(rect.width, 250), width - 16);
-    const below = bottom - rect.bottom - 12;
-    const above = rect.top - top - 12;
-    const desired = Math.min(340, list.scrollHeight + (search.isConnected ? 64 : 10));
-    const opensBelow = below >= desired || below >= above;
-    panel.style.width = panelWidth + "px";
-    panel.style.left = Math.min(Math.max(rect.left, left + 8), left + width - panelWidth - 8) + "px";
-    panel.style.maxHeight = Math.min(340, Math.max(0, opensBelow ? below : above)) + "px";
-    panel.style.top = (opensBelow ? rect.bottom + 5 : rect.top - panel.offsetHeight - 5) + "px";
-  }
-
-  window.addEventListener("scroll", positionPanel, true);
-  window.addEventListener("resize", positionPanel);
-  window.visualViewport?.addEventListener("resize", positionPanel);
+  const positionPanel = anchorPanel(trigger, panel, list, closePanel);
   trigger.addEventListener("click", () => {
     if (panel.open) {
       closePanel(true);
@@ -163,4 +169,12 @@ function enhanceChoice(select) {
 
 for (const select of document.querySelectorAll(".catalog-filters select, #interface-theme, #user-role, #user-status, #id_category, #id_parent, [data-dynamic-choice]")) {
   enhanceChoice(select);
+}
+
+const addMenu = document.querySelector("#add-menu");
+if (addMenu) {
+  const trigger = document.querySelector('[popovertarget="add-menu"]');
+  const list = addMenu.querySelector(".catalog-choice-list");
+  const positionMenu = anchorPanel(trigger, addMenu, list, () => addMenu.hidePopover());
+  addMenu.addEventListener("toggle", positionMenu);
 }

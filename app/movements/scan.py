@@ -1,6 +1,7 @@
 from uuid import uuid4
 
 TAKE_SCAN = "take_scan"
+INTAKE_SCAN = "intake_scan"
 SCAN_REQUIRED = "Сначала отсканируйте метку этого предмета."
 
 
@@ -10,8 +11,9 @@ def remember_take_scan(session, instance):
     }
 
 
-def clear_take_scan(session):
+def clear_pending_scans(session):
     session.pop(TAKE_SCAN, None)
+    session.pop(INTAKE_SCAN, None)
 
 
 def take_key_for(session, instance):

@@ -3,7 +3,7 @@
 {% block title %}{{ scan_title|default:"Сканировать предмет или место" }} · QRTrail{% endblock %}
 {% block scripts %}
   <link rel="stylesheet" href="{% static 'scanning/scanner.css' %}?v=camera-1">
-  <script type="module" src="{% static 'scanning/scanner.js' %}"></script>
+  <script type="module" src="{% static 'scanning/scanner.js' %}?v=desk"></script>
 {% endblock %}
 {% block content %}
   {% if return_step %}{% include 'movements/return_heading.html' with return_item=return_instance step=return_step %}{% endif %}
@@ -16,7 +16,7 @@
         {% else %}<h1 id="scanner-title">{{ scan_title|default:"Сканировать предмет или место" }}</h1>{% endif %}
       </div>
       {% if not return_step %}
-        <a href="{% url 'home' %}" class="button secondary camera-close" id="stop-camera" aria-label="Закрыть сканер" autofocus>
+        <a href="{% if close_url %}{{ close_url }}{% else %}{% url 'home' %}{% endif %}" {% if not close_url %}data-return-to-referrer{% endif %} class="button secondary camera-close" id="stop-camera" aria-label="Закрыть сканер" autofocus>
           {% include 'interface/icon.html' with icon='close' %}
         </a>
       {% else %}

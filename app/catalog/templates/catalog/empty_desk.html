@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Стол администратора · QRTrail{% endblock %}
+{% block content %}
+  <div class="page-head"><h1>Стол администратора</h1></div>
+  <section class="catalog-empty">
+    <span class="tile">{% include 'interface/icon.html' with icon='desk' %}</span>
+    <h2>Стол администратора ещё не зарегистрирован</h2>
+    <p>Зарегистрируйте место для приёма и проверки предметов.</p>
+    <form method="post" action="{% url 'register_inspection_desk' %}">
+      {% csrf_token %}
+      <button type="submit">{% include 'interface/icon.html' with icon='plus' %} Зарегистрировать стол</button>
+    </form>
+  </section>
+{% endblock %}

@@ -29,7 +29,7 @@
       <span class="tile">{% include 'interface/icon.html' with icon='box' %}</span>
       <h2>У вас пока нет предметов</h2>
       <p>Предметы появятся здесь после выдачи.</p>
-      <a class="button secondary" href="{% url scanner_route %}">Открыть сканер</a>
+      <a class="button secondary" href="{% url 'scanner' %}">Открыть сканер</a>
     </section>
   {% endif %}
 {% endblock %}

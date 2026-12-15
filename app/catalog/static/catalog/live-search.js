@@ -33,7 +33,11 @@ async function refreshResults() {
     if (controller.signal.aborted || !next) return;
     results.replaceChildren(...next.childNodes);
     const actions = document.querySelector(".catalog-actions");
-    if (actions) actions.replaceChildren(...documentCopy.querySelector(".catalog-actions").childNodes);
+    if (actions) {
+      // Keep the open menu and keyboard focus while updating the return filters.
+      const query = documentCopy.querySelector(".catalog-actions a").search;
+      for (const link of actions.querySelectorAll("a")) link.search = query;
+    }
     history.replaceState(null, "", url);
   } catch (error) {
     if (error.name !== "AbortError") form.requestSubmit();

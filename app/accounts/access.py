@@ -23,6 +23,19 @@ def approved_for(user, role):
     return profile is not None and profile.role == role and profile.is_approved
 
 
+def catalog_access_required(view):
+    @login_required
+    @wraps(view)
+    def protected(request, *args, **kwargs):
+        user = request.user
+        if not approved_for(user, AccessProfile.Role.ADMINISTRATOR) and not (
+            approved_for(user, AccessProfile.Role.EMPLOYEE) and user.has_perm(VIEW_INSTANCE)
+        ):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+    return protected
+
+
 def grant_employee_permissions(user):
     permissions = Permission.objects.filter(
         content_type__app_label="catalog",

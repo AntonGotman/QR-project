@@ -19,7 +19,7 @@ from .forms import InitialPlacementForm, InspectionDeskForm, InstanceForm, Place
 from .labels import ITEM, PLACE, label_value
 from .models import INSPECTION_DESK_NAME, Instance, Place
 from .photos import apply_photo
-from .views import render_catalog, render_instance_card, render_place_register, search_navigation
+from .views import get_place, render_catalog, render_instance_card, render_place_register, search_navigation
 
 LABEL_MODELS = {ITEM: Instance, PLACE: Place}
 
@@ -43,21 +43,29 @@ def create_instance(request):
 
 
 @administrator_required
+@require_safe
+def inspection_desk(request):
+    desk = Place.objects.annotate(photo_id=F("photo__pk")).filter(inspection_desk=True).first()
+    if desk is None:
+        return render(request, "catalog/empty_desk.html")
+    return render_place_register(request, desk, administrator=True, desk_workspace=True)
+
+
+@administrator_required
 @require_http_methods(["GET", "HEAD", "POST"])
 def register_inspection_desk(request):
-    desk = Place.objects.filter(inspection_desk=True).first()
-    if desk is not None:
-        return redirect("catalog_place", number=desk.number)
+    if request.method != "POST" or Place.objects.filter(inspection_desk=True).exists():
+        return redirect("inspection_desk")
     try:
         return create_record(
-            request, InspectionDeskForm, INSPECTION_DESK_NAME, "catalog_place",
+            request, InspectionDeskForm, INSPECTION_DESK_NAME, "inspection_desk",
             draft=Place(name=INSPECTION_DESK_NAME, inspection_desk=True),
         )
     except IntegrityError:
         desk = Place.objects.filter(inspection_desk=True).first()
         if desk is None:
             raise
-        return redirect("catalog_place", number=desk.number)
+        return redirect("inspection_desk")
 
 
 def create_record(request, form_class, title, detail_route, *, draft=None):
@@ -74,9 +82,12 @@ def create_record(request, form_class, title, detail_route, *, draft=None):
         except NumberUnavailable as error:
             form.add_error(None, str(error))
         else:
+            if detail_route == "inspection_desk":
+                return redirect(detail_route)
             return redirect(reverse(detail_route, args=[record.number], query=request.GET))
     return render(request, "catalog/edit.html", {
-        "title": title, "form": form, "submit": "Создать", "cancel_url": navigation.get("catalog_url"), **navigation,
+        "title": title, "form": form, "submit": "Создать", **navigation,
+        "cancel_url": reverse("inspection_desk") if draft else navigation.get("catalog_url"),
     })
 
 
@@ -174,7 +185,7 @@ def catalog_instance(request, number):
 @administrator_required
 @require_safe
 def catalog_place(request, number):
-    return render_place_register(request, number, administrator=True)
+    return render_place_register(request, get_place(number), administrator=True)
 
 
 @administrator_required
