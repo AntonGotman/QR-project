@@ -12,7 +12,13 @@ RETURN_PAGES = {"return_scan", "confirm_return", "start_return"}
 PROFILE_PAGES = {"profile", "edit_profile", "preferences", "request_email_change", "edit_password", "user_guide"}
 USER_PAGES = {"users", "user_profile", "edit_user", "admin_email_change", "approval_queue"}
 APPEAL_PAGES = {"appeals", "create_appeal", "appeal_detail", "resolve_appeal"}
-SCANNER_PAGES = {"scanner", "intake_scan", "intake_confirmation"}
+DESK_PAGES = {
+    "inspection_desk": "Стол администратора",
+    "register_inspection_desk": "Регистрация стола",
+    "intake_scan": "Принять предмет на стол",
+    "intake_confirmation": "Подтвердить приём",
+    "inspection_result": "Завершить проверку",
+}
 
 
 def navigation(request):
@@ -29,12 +35,13 @@ def navigation(request):
     current = request.resolver_match.url_name if request.resolver_match else ""
     catalog_route = "catalog" if administrator else "employee_catalog"
     work = [
-        ("Сканер", "intake_scan" if administrator else "scanner", "scan", SCANNER_PAGES),
+        ("Сканер", "scanner", "scan", {"scanner"}),
         ("Каталог", catalog_route, "catalog", ITEM_PAGES | {catalog_route}),
         ("Мои предметы", "my_items", "box", RETURN_PAGES | {"my_items", "loss_confirmation"}),
     ]
     management = [
         ("Пользователи", "users", "users", USER_PAGES),
+        ("Стол администратора", "inspection_desk", "desk", DESK_PAGES),
         ("Обращения", "appeals", "messages", APPEAL_PAGES),
     ] if administrator else []
     return {
@@ -79,6 +86,11 @@ def breadcrumbs(current, catalog_route, kwargs):
         return [profile, (name, "")]
     if current == "user_guide":
         return [profile, ("Общие настройки", reverse("preferences")), ("Документация", "")]
+    if current in DESK_PAGES:
+        crumbs = [admin]
+        if current != "inspection_desk":
+            crumbs.append((DESK_PAGES["inspection_desk"], reverse("inspection_desk")))
+        return [*crumbs, (DESK_PAGES[current], "")]
     if current in USER_PAGES:
         if current == "users":
             return [admin, ("Пользователи", "")]

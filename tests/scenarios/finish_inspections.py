@@ -15,7 +15,7 @@ from catalog_startup import (
 )
 from employee_access import login
 from identify_drill import check_card, choose_file, log_in
-from intake_drills import DESK_NAME, check_intake, check_t09
+from intake_drills import DESK_NAME, check_intake, check_t09, open_desk
 from return_drill import FIRST, SECOND, post_from_browser
 
 THIRD = "00000003"
@@ -40,8 +40,8 @@ def prepare_independent_checks(administrator, employee, labels, compose):
     administrator.get_by_role("link", name="Первичное размещение").click()
     administrator.get_by_label("Место").select_option(label=f"{FIRST_PLACE} · {FIRST}")
     administrator.get_by_role("button", name="Разместить", exact=True).click()
-    administrator.get_by_role("navigation", name="Основная навигация").get_by_role("link", name="Каталог", exact=True).click()
-    administrator.get_by_role("link", name="Приём на стол").click()
+    open_desk(administrator)
+    administrator.get_by_role("link", name="Принять предмет").click()
     check_intake(
         administrator, employee, labels / "drill-3.png", THIRD, "Без держателя",
         "Д3 доставлена для проверки", compose,

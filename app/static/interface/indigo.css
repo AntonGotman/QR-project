@@ -268,7 +268,7 @@ dialog { border-color: var(--line); background: var(--paper); color: var(--ink);
 .catalog-choice-panel[open] { display: flex; flex-direction: column; }
 .stack .catalog-choice-panel input[type=search], .catalog-choice-panel input { margin: 4px 4px 6px; width: calc(100% - 8px); }
 .catalog-choice-list { display: grid; gap: 2px; padding: 2px; overflow-y: auto; overscroll-behavior: contain; }
-.catalog-choice-list button {
+.catalog-choice-list :is(button, a) {
   justify-content: space-between; width: 100%; min-height: 44px; padding: 9px 10px; border: 0;
   border-radius: 6px; text-align: left; background: transparent; color: var(--ink); font-size: .9375rem; font-weight: 500;
 }
@@ -280,12 +280,15 @@ dialog { border-color: var(--line); background: var(--paper); color: var(--ink);
 .catalog-filter-toggle { max-width: 100%; overflow-wrap: anywhere; }
 .catalog-list .subcategory { margin-left: 20px; }
 .category-path { display: block; margin-top: 5px; color: var(--muted); }
-.catalog-choice-list button:hover { background: var(--field-hover); color: var(--accent-text); }
+.catalog-choice-list :is(button, a):hover { background: var(--field-hover); color: var(--accent-text); }
 .catalog-choice-list button[aria-pressed=true] { background: var(--soft); color: var(--accent-text); font-weight: 650; }
 .catalog-choice-list button[aria-pressed=true]::after { content: "✓"; }
-.catalog-choice-list button:focus-visible { outline-offset: -2px; }
-.catalog-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.catalog-display { display: flex; justify-content: flex-end; margin-top: 16px; }
+.catalog-choice-list :is(button, a):focus-visible { outline-offset: -2px; }
+#add-menu { overflow-y: auto; }
+#add-menu a { display: flex; align-items: center; justify-content: flex-start; gap: 10px; text-decoration: none; }
+#add-menu .ui-icon { color: var(--accent-text); }
+.catalog-actions { margin-right: auto; }
+.catalog-display { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
 .catalog-view { display: flex; gap: 4px; padding: 3px; background: var(--soft); border-radius: 12px; }
 .catalog-view button { min-height: 40px; border-color: transparent; background: transparent; padding: 7px 10px; }
 .catalog-view button:is([aria-pressed=true], [aria-pressed=true]:hover) { background: var(--accent); color: white; }
@@ -513,10 +516,14 @@ button.copy-row:hover { background: transparent; color: var(--accent-text); }
   .catalog-grid .item-row :is(.catalog-status, .loss-badge) .ui-icon { display: block; }
 }
 @media (max-width: 440px) {
+  .add-trigger { padding-inline: 10px; gap: 5px; }
+  .catalog-actions + .catalog-view button { padding-inline: 7px; gap: 5px; }
   .place-result { flex-wrap: wrap; }
   .place-result .catalog-number { margin-left: 58px; }
 }
 @media (max-width: 355px) {
+  .catalog-actions + .catalog-view svg { display: none; }
+  .desk-heading { flex-direction: column; align-items: flex-start; }
   .catalog-filters, .catalog-grid, .catalog-row.item-row { grid-template-columns: minmax(0, 1fr); }
   .item-row > span:nth-child(2) { margin-left: 49px; }
   .catalog-grid .item-row > span:nth-child(2) { margin-left: 0; }

@@ -3,20 +3,11 @@
 {% block title %}Каталог · QRTrail{% endblock %}
 {% block scripts %}
   {% include 'catalog/photo_assets.html' %}
-  <script src="{% static 'catalog/live-search.js' %}?v=users-2" defer></script>
+  <script src="{% static 'catalog/live-search.js' %}?v=desk" defer></script>
 {% endblock %}
 {% block employee_content %}
   <div class="page-head">
     <div><h1>Каталог</h1><p>Предметы, их состояние и местоположение</p></div>
-    {% if administrator %}
-    <div class="catalog-actions">
-      <a class="button" href="{% url 'create_instance' %}?{{ catalog_query }}">{% include 'interface/icon.html' with icon='plus' %} Добавить предмет</a>
-      <a class="button secondary" href="{% url 'create_place' %}?{{ catalog_query }}">Новое место</a>
-      <a class="button secondary" href="{% url 'categories' %}?{{ catalog_query }}">Категории</a>
-      {% if not desk_registered %}<a class="button secondary" href="{% url 'register_inspection_desk' %}">Зарегистрировать стол администратора</a>{% endif %}
-      <a class="button secondary" href="{% url 'intake_scan' %}">Приём на стол</a>
-    </div>
-    {% endif %}
   </div>
   <form id="catalog-search" class="catalog-search" action="{% url catalog_route %}" method="get" aria-label="Поиск и фильтры">
     <div class="catalog-field">
@@ -55,6 +46,18 @@
     <input type="hidden" name="view" value="{% if grid_view %}grid{% else %}list{% endif %}">
   </form>
   <div class="catalog-display">
+    {% if administrator %}
+      <div class="catalog-actions">
+        <button type="button" class="add-trigger" popovertarget="add-menu">{% include 'interface/icon.html' with icon='plus' %} Добавить</button>
+        <div id="add-menu" class="catalog-choice-panel" popover>
+          <div class="catalog-choice-list">
+            <a href="{% url 'create_instance' %}?{{ catalog_query }}">{% include 'interface/icon.html' with icon='box' %} Предмет</a>
+            <a href="{% url 'create_place' %}?{{ catalog_query }}">{% include 'interface/icon.html' with icon='pin' %} Место хранения</a>
+            <a href="{% url 'categories' %}?{{ catalog_query }}">{% include 'interface/icon.html' with icon='catalog' %} Категория</a>
+          </div>
+        </div>
+      </div>
+    {% endif %}
     <div class="catalog-view" role="group" aria-label="Вид каталога">
       <button type="submit" class="secondary" form="catalog-search" name="view" value="list" aria-pressed="{% if grid_view %}false{% else %}true{% endif %}">
         {% include 'interface/icon.html' with icon='list' %} Список

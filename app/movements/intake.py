@@ -6,8 +6,8 @@ from catalog.models import Instance, Place
 
 from .commands import MovementConflict, lock_administrator, lock_instance, previous_outcome, record_movement
 from .models import MovementOperation
+from .scan import INTAKE_SCAN
 
-INTAKE_SCAN = "intake_scan"
 SCAN_REQUIRED = "Сначала отсканируйте метку этого предмета для приёма."
 DESK_REQUIRED = "Зарегистрируйте стол администратора для приёма предметов."
 STALE_SCAN = "Положение предмета изменилось. Отсканируйте метку заново."

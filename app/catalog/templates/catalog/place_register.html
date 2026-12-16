@@ -2,16 +2,23 @@
 {% block title %}{{ place.name }} · QRTrail{% endblock %}
 {% block scripts %}{% include 'catalog/photo_assets.html' %}{% endblock %}
 {% block employee_content %}
-  {% include "catalog/card_navigation.html" %}
+  {% if not desk_workspace %}{% include "catalog/card_navigation.html" %}{% endif %}
   <section class="panel place-intro" aria-label="Место хранения">
-    <div class="place-heading">
-      <span class="tile">{% include 'interface/icon.html' with icon='pin' %}</span>
+    <div class="place-heading{% if desk_workspace %} desk-heading{% endif %}">
+      <span class="tile">{% include 'interface/icon.html' with icon=desk_workspace|yesno:'desk,pin' %}</span>
       <h1>{{ place.name }}</h1>
     </div>
     {% include "catalog/number.html" with number=place.number %}
     {% if administrator %}
-      {% if not place.inspection_desk %}{% url 'edit_place' number=place.number as edit_url %}{% endif %}
-      {% include "catalog/card_actions.html" with kind="place" number=place.number %}
+      {% if desk_workspace %}
+        <div class="action-row">
+          <a class="button" href="{% url 'intake_scan' %}">{% include 'interface/icon.html' with icon='scan' %} Принять предмет</a>
+          {% include "catalog/print_button.html" with kind="place" number=place.number %}
+        </div>
+      {% else %}
+        {% if not place.inspection_desk %}{% url 'edit_place' number=place.number as edit_url %}{% endif %}
+        {% include "catalog/card_actions.html" with kind="place" number=place.number %}
+      {% endif %}
     {% endif %}
     {% if place.parent_id %}
       <p class="place-address">{{ place.address }}</p>
@@ -43,14 +50,18 @@
       {% endif %}
     </div>
   {% endif %}
-  <div class="results-heading"><h2>{% if descendants %}Всё содержимое{% else %}В этом месте{% endif %}</h2><span>Экземпляров: {{ instances|length }}</span></div>
+  <div class="results-heading"><h2>{% if desk_workspace %}На столе{% elif descendants %}Всё содержимое{% else %}В этом месте{% endif %}</h2><span>Экземпляров: {{ instances|length }}</span></div>
   {% if instances %}
     {% include "catalog/employee_instances.html" %}
   {% else %}
     <section class="catalog-empty">
       <span class="tile">{% include 'interface/icon.html' with icon='box' %}</span>
-      <h2>На этом месте нет предметов.</h2>
-      <p>Здесь появятся размещённые или возвращённые экземпляры.</p>
+      {% if desk_workspace %}
+        <h2>На столе пока нет предметов</h2>
+      {% else %}
+        <h2>На этом месте нет предметов.</h2>
+        <p>Здесь появятся размещённые или возвращённые экземпляры.</p>
+      {% endif %}
     </section>
   {% endif %}
   {% if administrator %}

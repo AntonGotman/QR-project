@@ -45,7 +45,6 @@ def render_catalog(request, *, administrator=False):
         "instance_route": "catalog_instance" if administrator else "instance_card",
         "place_route": "catalog_place" if administrator else "place_register",
         "catalog_route": "catalog" if administrator else "employee_catalog",
-        "desk_registered": administrator and Place.objects.filter(inspection_desk=True).exists(),
         **catalog_links(parameters, administrator),
     })
 
@@ -97,11 +96,14 @@ def render_instance_card(request, number, *, error=None, status=200, administrat
 @employee_required
 @require_safe
 def place_register(request, number):
-    return render_place_register(request, number)
+    return render_place_register(request, get_place(number))
 
 
-def render_place_register(request, number, *, administrator=False):
-    place = get_object_or_404(Place.objects.annotate(photo_id=F("photo__pk")), number=number)
+def get_place(number):
+    return get_object_or_404(Place.objects.annotate(photo_id=F("photo__pk")), number=number)
+
+
+def render_place_register(request, place, *, administrator=False, desk_workspace=False):
     tree = PlaceTree()
     place.address = tree.paths[place.pk]
     children = [tree.places[pk] for pk in tree.children[place.pk]]
@@ -120,7 +122,7 @@ def render_place_register(request, number, *, administrator=False):
             Q(from_place=place) | Q(operation__to_place=place),
         ).select_related("operation__actor", "operation__instance", "previous_holder")
     return render(request, "catalog/place_register.html", {
-        "history": history,
+        "desk_workspace": desk_workspace, "history": history,
         "edits": place.edits.select_related("actor") if administrator else None,
         "parent": tree.places.get(place.parent_id), "children": children,
         "descendants": descendants, "contents_query": query.urlencode(),

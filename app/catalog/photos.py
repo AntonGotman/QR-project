@@ -1,13 +1,11 @@
-from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 from PIL import Image
 
-from accounts.access import VIEW_INSTANCE, approved_for
-from accounts.models import AccessProfile
+from accounts.access import catalog_access_required
 from photos import oriented_photo, webp
 
 from .models import CardPhoto, Instance
@@ -40,14 +38,9 @@ def apply_photo(form):
 
 
 @never_cache
-@login_required
+@catalog_access_required
 @require_safe
 def picture(request, photo_id, *, thumbnail=False):
-    user = request.user
-    if not approved_for(user, AccessProfile.Role.ADMINISTRATOR) and not (
-        approved_for(user, AccessProfile.Role.EMPLOYEE) and user.has_perm(VIEW_INSTANCE)
-    ):
-        raise PermissionDenied
     field = "thumbnail" if thumbnail else "image"
     content = get_object_or_404(CardPhoto.objects.values_list(field, flat=True), pk=photo_id)
     return HttpResponse(bytes(content), content_type="image/webp")

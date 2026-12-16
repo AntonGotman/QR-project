@@ -12,9 +12,9 @@ from accounts.testing import create_approved_profile
 from catalog.labels import ITEM, PLACE, label_value
 from catalog.models import INSPECTION_DESK_NAME, Instance, Place
 
-from .intake import INTAKE_SCAN, SCAN_REQUIRED, STALE_SCAN, intake_instance
+from .intake import SCAN_REQUIRED, STALE_SCAN, intake_instance
 from .models import MovementEvent, MovementOperation
-from .scan import TAKE_SCAN
+from .scan import INTAKE_SCAN, TAKE_SCAN
 
 
 class IntakeTests(TestCase):
@@ -47,7 +47,8 @@ class IntakeTests(TestCase):
         response = self.client.get(url)
         self.assertContains(response, "У вас пока нет предметов")
         self.assertNotContains(response, self.drill.number)
-        self.assertContains(response, reverse("intake_scan"))
+        self.assertContains(response, reverse("scanner"))
+        self.assertNotContains(response, reverse("intake_scan"))
 
         self.drill.holder = self.administrator
         self.drill.is_lost = False
@@ -56,6 +57,81 @@ class IntakeTests(TestCase):
         self.assertContains(response, reverse("catalog_instance", args=[self.drill.number]))
         self.assertNotContains(response, reverse("start_return", args=[self.drill.number]))
         self.assertEqual(self.client.post(reverse("start_return", args=[self.drill.number])).status_code, 403)
+
+    def test_general_scanner_identifies_without_a_desk_or_operation(self):
+        self.desk.delete()
+        scanner = reverse("scanner")
+        self.assertContains(self.client.get(scanner), "Выбрать файл")
+        for kind, route in ((ITEM, "catalog_instance"), (PLACE, "catalog_place")):
+            response = self.client.post(scanner, {"code": label_value(kind, self.drill.number)})
+            self.assertRedirects(response, reverse(route, args=[self.drill.number]))
+            self.assertNotIn(TAKE_SCAN, self.client.session)
+            self.assertNotIn(INTAKE_SCAN, self.client.session)
+        self.assertEqual(self.client.post(reverse("take_instance", args=[self.drill.number])).status_code, 403)
+        self.drill.refresh_from_db()
+        self.assertTrue(self.drill.is_lost)
+        self.assertEqual(self.drill.holder, self.holder)
+        self.assertFalse(MovementOperation.objects.exists())
+
+    def test_catalog_navigation_separates_identification_and_intake(self):
+        admin = self.client.get(reverse("catalog"))
+        self.assertContains(admin, reverse("scanner"))
+        self.assertContains(admin, reverse("inspection_desk"))
+        self.assertContains(admin, 'popovertarget="add-menu"')
+        self.assertNotContains(admin, self.scan_url)
+        self.assertNotContains(admin, reverse("register_inspection_desk"))
+        employee = self.employee.get(reverse("employee_catalog"))
+        self.assertContains(employee, reverse("scanner"))
+        self.assertNotContains(employee, reverse("inspection_desk"))
+        self.assertNotContains(employee, 'popovertarget="add-menu"')
+
+    def test_desk_registration_returns_to_the_single_workspace(self):
+        self.desk.delete()
+        Place.objects.create(number="00000002", name=INSPECTION_DESK_NAME)
+        self.assertContains(self.client.get(self.scan_url), "Зарегистрируйте стол", status_code=409)
+        url = reverse("inspection_desk")
+        self.assertContains(self.client.get(url), "Стол администратора ещё не зарегистрирован")
+        for _ in range(2):
+            self.assertRedirects(self.client.post(reverse("register_inspection_desk")), url)
+        desk = Place.objects.get(inspection_desk=True)
+        self.assertRegex(desk.number, r"^[0-9]{10}$")
+        response = self.client.get(url)
+        for text in (desk.number, "На столе пока нет предметов", "Распечатать метку", self.scan_url):
+            self.assertContains(response, text)
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Place.objects.create(number="00000004", name=INSPECTION_DESK_NAME, inspection_desk=True)
+
+    def test_scanning_the_desk_label_opens_a_register_without_starting_intake(self):
+        label = label_value(PLACE, self.desk.number)
+        response = self.client.post(reverse("scanner"), {"code": label}, follow=True)
+        self.assertRedirects(response, reverse("catalog_place", args=[self.desk.number]))
+        self.assertContains(response, self.desk.number)
+        self.assertNotContains(response, self.scan_url)
+        self.assertNotIn(INTAKE_SCAN, self.client.session)
+        employee = self.employee.post(reverse("scanner"), {"code": label})
+        self.assertRedirects(employee, reverse("place_register", args=[self.desk.number]))
+        self.assertFalse(MovementEvent.objects.exists())
+
+    def test_employee_cannot_use_desk_actions(self):
+        for url in (
+            reverse("inspection_desk"), reverse("register_inspection_desk"), self.scan_url,
+            self.scan_drill(), reverse("inspection_result", args=[self.drill.number]),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(self.employee.get(url).status_code, 403)
+                self.assertEqual(self.employee.post(url, self.form).status_code, 403)
+        self.assertFalse(MovementOperation.objects.exists())
+
+    def test_cancel_or_general_scan_invalidates_pending_intake(self):
+        url = self.scan_drill()
+        self.assertRedirects(self.client.post(url, {"cancel": "1"}), reverse("inspection_desk"))
+        self.assertEqual(self.client.post(url, self.form).status_code, 409)
+        url = self.scan_drill()
+        response = self.client.post(reverse("scanner"), {"code": label_value(ITEM, self.drill.number)})
+        self.assertRedirects(response, reverse("catalog_instance", args=[self.drill.number]))
+        self.assertEqual(self.client.post(url, self.form).status_code, 409)
+        self.assertFalse(MovementOperation.objects.exists())
 
     def scan_drill(self):
         response = self.client.post(self.scan_url, {"code": label_value(ITEM, self.drill.number)})
@@ -78,6 +154,9 @@ class IntakeTests(TestCase):
         self.assertEqual(self.drill.place, self.desk)
         self.assertEqual(self.drill.position, Instance.Position.UNDER_INSPECTION)
         self.assertEqual(self.drill.position_version, 3)
+        desk = self.client.get(reverse("inspection_desk"))
+        for text in (self.drill.number, "Проверяется", self.form["reason"]):
+            self.assertContains(desk, text)
         event = MovementEvent.objects.get()
         self.assertEqual(event.previous_holder, self.holder)
         self.assertEqual(event.operation.actor, self.administrator)
@@ -157,18 +236,6 @@ class IntakeTests(TestCase):
         self.assertTrue(self.drill.is_lost)
         self.assertIsNone(self.drill.place_id)
         self.assertFalse(MovementOperation.objects.exists())
-
-    def test_intake_requires_a_registered_desk_and_registration_is_singleton(self):
-        self.desk.delete()
-        Place.objects.create(number="00000002", name=INSPECTION_DESK_NAME)
-        self.assertContains(self.client.get(self.scan_url), "Зарегистрируйте стол", status_code=409)
-        url = reverse("register_inspection_desk")
-        self.assertEqual(self.client.post(url, {}).status_code, 302)
-        self.assertEqual(self.client.post(url, {}).status_code, 302)
-        self.assertRegex(Place.objects.get(inspection_desk=True).number, r"^[0-9]{10}$")
-        with self.assertRaises(IntegrityError), transaction.atomic():
-            Place.objects.create(number="00000004", name=INSPECTION_DESK_NAME, inspection_desk=True)
-        self.assertEqual(self.employee.post(url, {"number": "00000005"}).status_code, 403)
 
     def test_ordinary_return_and_first_placement_cannot_use_the_desk(self):
         self.drill.is_lost = False

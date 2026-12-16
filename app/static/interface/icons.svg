@@ -37,4 +37,5 @@
   <symbol id="edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 16 10-10 3 3-10 10H5Zm10-10 2-2 3 3-2 2"/></symbol>
   <symbol id="device" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
   <symbol id="bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0v4l-2 3h16l-2-3ZM10 20h4"/></symbol>
+  <symbol id="desk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18v3H3zM5 12v8m14-8v8M6 9V4h7v5m1 3v5h5m-3-2.5h1"/></symbol>
 </svg>

@@ -69,6 +69,7 @@
       {% elif instance.position == 'under_inspection' %}
         <div class="action-row">
           <a class="button" href="{% url 'inspection_result' number=instance.number %}">Завершить проверку</a>
+          <a class="button secondary" href="{% url 'inspection_desk' %}">К столу администратора</a>
         </div>
       {% endif %}
     </section>
